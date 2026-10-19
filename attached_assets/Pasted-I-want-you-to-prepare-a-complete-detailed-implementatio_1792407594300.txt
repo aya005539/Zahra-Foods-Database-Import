@@ -1,0 +1,373 @@
+I want you to prepare a complete, detailed implementation plan for the Zahra Foods project before starting development.
+
+**IMPORTANT: Planning only. Do not build UI pages, implement features, modify source data, or start coding the application yet. First, review the existing Excel workbook, all previous analysis, the six identified assumptions, and the requirements below. Then produce a complete, updated plan for the team's review and approval.**
+
+## 1. Project Context
+
+Zahra Foods is a packaged snacks manufacturer producing roasted nuts, dried fruit, and spice blends. The company has 85 employees, two production lines, and a regional supermarket contract that has tripled order volume.
+
+Current problems:
+- Production data is handwritten and later re-entered into a shared spreadsheet.
+- The quality team needs traceability reports linking raw ingredient lots to production batches and finished lots within 24 hours.
+- Orders arrive through WhatsApp and phone calls and may be logged late, causing occasional double-booked production capacity.
+- Two production supervisors record data differently.
+- One supervisor, Yousef, is skeptical of digital tools after a failed barcode scanner pilot and is concerned about extra work and being blamed for errors.
+
+The application must make production recording fast and practical, improve traceability, prevent new capacity overbooking, and provide transparent correction history without creating a punitive or surveillance-oriented experience.
+
+## 2. Review the Existing Excel Workbook
+
+The workbook contains seven original tables. Preserve their original data and structure during the import process.
+
+Expected source tables and record counts from the previous analysis:
+
+- production_lines: 2 records
+- raw_ingredient_lots: 15 records
+- batch_records: 41 records
+- whatsapp_orders: 30 records
+- production_schedule: 26 records
+- finished_lots: 12 records
+- finished_lot_batches: 31 records
+
+Expected total: 157 records across the seven tables.
+
+Original columns:
+
+production_lines:
+- line_id
+- line_name
+- supervisor_name
+
+raw_ingredient_lots:
+- lot_id
+- ingredient_name
+- supplier
+- received_date
+- expiry_date
+
+batch_records:
+- batch_id
+- line_id
+- product_name
+- ingredient_lot_id
+- shift
+- produced_qty_kg
+- produced_at
+- entered_at
+- expiry_date
+- notes
+
+whatsapp_orders:
+- order_id
+- customer_name
+- channel
+- message_text
+- requested_product
+- requested_qty_kg
+- order_received_at
+- logged_at
+- taken_by
+- status
+
+production_schedule:
+- schedule_id
+- line_id
+- schedule_date
+- committed_kg
+- capacity_kg
+
+finished_lots:
+- finished_lot_id
+- product_name
+- ship_date
+- customer_name
+
+finished_lot_batches:
+- finished_lot_id
+- batch_id
+
+First verify these details against the actual uploaded workbook. If the workbook is unavailable, ask me to upload it instead of assuming that the listed data is complete.
+
+## 3. Review All Six Previously Identified Assumptions
+
+Revisit all six assumptions from the previous analysis. For each one, explicitly classify it as:
+- Confirmed by the source data.
+- A proposed business rule.
+- An unresolved question requiring team approval.
+
+Do not silently treat proposed business rules as confirmed requirements.
+
+At minimum, revisit:
+- The two production batches without raw ingredient lot references.
+- The two historically over-capacity schedules: schedule 15 (420/350 kg) and schedule 20 (335/300 kg).
+- The recorded production-entry delays of approximately 1–50 hours.
+- The mixed order statuses, including statuses that combine fulfillment state and late logging.
+- The need to link orders to production reservations and actual production.
+- The need to support multiple raw ingredient lots per production batch and maintain transparent correction history.
+
+If the previous analysis contains six separately numbered assumptions, reproduce and review each one individually rather than replacing the list with a general summary.
+
+## 4. Design and Update the Complete Database Schema
+
+Do not limit the design to the seven original Excel tables.
+
+Evaluate whether additional tables, columns, relationships, constraints, indexes, or status fields are necessary. Include all justified additions in the proposed schema and explain why each is needed.
+
+For every proposed table or column, specify:
+- Name and purpose.
+- Data type.
+- Primary key and foreign keys.
+- Relationships and cardinality.
+- Required versus optional fields.
+- Validation rules, uniqueness rules, and relevant constraints.
+- Whether it is required for the MVP or can be deferred.
+- Any unresolved business decision that needs approval.
+
+Evaluate these proposed additions:
+
+### A. Multiple raw ingredient lots per production batch
+Consider adding `batch_ingredient_lots` to support many-to-many relationships between `batch_records` and `raw_ingredient_lots`.
+
+An optional `used_qty_kg` field may be included only if the business can record actual usage quantities reliably.
+
+Preserve the original `batch_records.ingredient_lot_id` values. Define how the legacy column and the new junction table will coexist during migration and how new records will avoid conflicting or duplicate links.
+
+Do not invent additional historical ingredient relationships.
+
+### B. Orders and production capacity
+Consider adding `production_reservations` to connect customer orders to scheduled production capacity.
+
+Define the reservation lifecycle, reserved quantity, cancellation behavior, timestamps, and capacity validation rules.
+
+Evaluate whether `reservation_batches` is needed to link reservations to actual production batches. Explain the proposed relationship and ask the team to confirm it if the actual fulfillment workflow is unclear.
+
+Do not invent historical links between existing orders, reservations, schedules, and production batches.
+
+### C. Audit history
+Evaluate adding `audit_logs` to record important changes, including:
+- Actor and timestamp.
+- Entity and action.
+- Before-and-after values where appropriate.
+- Reason for corrections where required.
+
+Define how unauthorized corrections are prevented and how audit records are protected against inappropriate modification.
+
+### D. Roles and permissions
+Define the necessary user roles and permissions for production operators, supervisors, sales staff, quality/compliance staff, managers, and administrators as appropriate.
+
+Avoid creating unnecessary roles. Specify which permissions are enforced on the server and which actions require approval.
+
+### E. Other justified additions
+Identify any further tables or fields required for a complete, reliable MVP, including any necessary relationships for finished goods, inventory status, shipment tracking, incomplete traceability, or import tracking.
+
+Do not add tables merely for the sake of complexity. Distinguish essential requirements from optional future enhancements.
+
+## 5. Clarify Production Quantities and Finished Lots
+
+Explicitly address the difference between a production batch and a finished lot.
+
+For example, if a production batch records 200 kg and a finished lot contains 120 kg, the remaining 80 kg must not automatically be treated as waste, shipped inventory, or another finished lot.
+
+Determine what the available source data supports and identify the missing business rules. Propose how the system should represent quantities that are:
+- Available as finished goods.
+- Awaiting packaging or further processing.
+- Assigned to another finished lot.
+- Recorded as actual production loss, if supported by the business process.
+- Unexplained because the available records are insufficient.
+
+Do not invent quantities, inventory movements, or loss reasons. Explain whether the MVP requires additional inventory or packaging records, or whether these should be deferred until the business workflow is confirmed.
+
+## 6. Data Import and Migration Plan
+
+Provide a safe, step-by-step import plan for the seven original tables.
+
+Include:
+- Preserving an unchanged copy of the source workbook.
+- Correctly handling text-based identifiers such as `B-0091` and `RM-2026-0101`.
+- Appropriate numeric types for quantities, such as PostgreSQL NUMERIC rather than floating-point types.
+- Correct conversion of Excel dates and timestamps.
+- A timezone decision that requires confirmation where necessary.
+- Primary key, foreign key, duplicate, and null-value validation.
+- Preservation of historically incomplete relationships and unusual status values.
+- Atomic import or rollback if the import fails.
+- Verification of row counts and important field values after import.
+- A safe, idempotent rerun strategy that prevents duplicate records or overwriting application changes.
+- A clear distinction between original imported data and newly created application records.
+
+Do not perform the import yet. Specify the proposed procedure and verification criteria.
+
+## 7. Application Architecture and Project Setup
+
+Recommend a suitable architecture for a small team of three developers.
+
+The previously proposed stack is:
+- Frontend: React, TypeScript, and Vite.
+- UI: Tailwind CSS and reusable components.
+- Backend: Node.js, Express, and TypeScript.
+- Database: PostgreSQL with Drizzle ORM.
+- Validation: Zod.
+- Testing: Vitest, database integration tests, and Playwright.
+
+Evaluate this stack and confirm or adjust it based on the project requirements.
+
+Describe the proposed application structure, authentication approach, shared contracts, database migrations, API conventions, error handling, environment configuration, and testing setup.
+
+If the project does not yet exist, plan the setup as a new application. Do not assume that an existing application or database is available.
+
+## 8. Divide Work Between Three Team Members
+
+Each member should own a complete feature, including UI, API/service logic, and tests.
+
+### Member 1: Traceability and Recall
+Owns the traceability workflow, primarily working with:
+- `raw_ingredient_lots`
+- `batch_records` (read access as needed)
+- `batch_ingredient_lots`
+- `finished_lots`
+- `finished_lot_batches`
+
+Responsibilities:
+- Forward traceability from finished lot to production batches and raw ingredient lots.
+- Reverse traceability from raw ingredient lot to production batches and affected finished lots/customers.
+- Creating finished lots and linking them to production batches.
+- Clearly identifying incomplete traceability.
+- Producing a printable or exportable traceability report.
+
+### Member 2: Orders and Production Capacity
+Owns the order and reservation workflow, primarily working with:
+- `whatsapp_orders`
+- `production_schedule`
+- `production_reservations`
+- `production_lines` as needed
+- `reservation_batches`, if approved
+
+Responsibilities:
+- Manual entry of phone and WhatsApp orders.
+- Displaying remaining production capacity.
+- Creating and cancelling reservations safely.
+- Preventing new overbooking, including concurrent requests and duplicate submissions.
+- Displaying historical over-capacity schedules without altering historical data.
+
+This member should coordinate the shared database schema, migrations, and import plan with the other members.
+
+### Member 3: Production Capture and Adoption
+Owns the production-entry workflow, primarily working with:
+- `batch_records`
+- `production_lines`
+- `raw_ingredient_lots`
+- `batch_ingredient_lots`
+- `audit_logs` requirements in coordination with the team
+
+Responsibilities:
+- A fast, low-friction production-entry form.
+- Selecting one or multiple raw ingredient lots where appropriate.
+- Validation and useful error messages.
+- Keeping actual production time (`produced_at`) separate from server-generated entry time (`entered_at`).
+- Authorized corrections with actor, timestamp, reason, and before-and-after history.
+- Showing delays neutrally, without blame-oriented messaging.
+
+For each member, specify proposed modules, responsibilities, dependencies, API contracts, database access, tests, and acceptance criteria.
+
+Use the actual project file structure after setup rather than assuming that proposed file paths already exist.
+
+## 9. Shared Team Decisions and Integration
+
+List all decisions that must be agreed on before parallel development, including:
+- Database schema and migration ownership.
+- API contracts and error formats.
+- Role and permission definitions.
+- Status transitions and cancellation rules.
+- Timezone and shift boundaries.
+- Quantity and inventory semantics.
+- Ownership of shared files and components.
+- Branching or isolation strategy to prevent conflicting edits.
+
+Define the complete end-to-end workflow:
+
+Customer order → production reservation → actual production batch → raw ingredient lot links → finished lot → traceability report.
+
+Identify which parts of this workflow cannot be finalized until business rules are confirmed.
+
+## 10. Testing and Acceptance Criteria
+
+Create a feature-by-feature acceptance test plan, including:
+
+Traceability:
+- Forward and reverse tracing.
+- One finished lot linked to multiple production batches.
+- One production batch linked to multiple raw ingredient lots.
+- Incomplete historical ingredient references.
+- Prevention of falsely reporting incomplete traceability as complete.
+
+Orders and capacity:
+- Valid reservations within capacity.
+- Rejection of new reservations exceeding capacity.
+- Concurrent booking attempts.
+- Repeated submissions and duplicate prevention.
+- Cancellation restoring reserved capacity exactly once.
+- Historical over-capacity schedules remaining unchanged.
+
+Production:
+- Valid and invalid production entries.
+- Correct handling of actual production time and entry time.
+- Multiple ingredient lot links where supported.
+- Authorized corrections and complete audit history.
+- Protection against unauthorized edits.
+
+Import and database:
+- Correct row counts and preserved source values.
+- Referential integrity.
+- Idempotent re-import behavior.
+- Rollback on import failure.
+- Correct decimal and timestamp handling.
+
+Usability:
+- A supervisor should be able to enter a production batch quickly with minimal typing.
+- The interface should use consistent terminology and clear validation.
+- Corrections should be transparent and practical.
+- The workflow should not depend on barcode scanning or direct WhatsApp integration for the MVP.
+
+## 11. MVP Scope and Success Metrics
+
+The MVP should prioritize:
+1. Reliable production capture.
+2. Traceability and recall reporting.
+3. Manual order entry and production reservations.
+4. Capacity validation.
+5. Transparent corrections and audit history.
+6. Basic dashboards and clear indicators of incomplete data.
+
+Do not add AI, demand forecasting, barcode/QR scanning, or direct WhatsApp integration unless a concrete MVP requirement justifies it. List them as potential future enhancements.
+
+Preserve these business success metrics:
+- Full traceability report for any finished lot in under four hours.
+- Zero new double-booked production runs during a month.
+- Batch data entered during the same shift instead of being retyped hours later.
+- Both supervisors actively logging batches within two weeks without a mandate.
+
+Explain how each metric can be measured. Distinguish technical acceptance tests from real-world adoption measurements.
+
+## 12. Required Deliverables
+
+Return one complete, organized implementation plan containing:
+
+1. Executive summary and recommended MVP scope.
+2. Review of the six assumptions, individually classified.
+3. Current-state summary of the seven original tables.
+4. Proposed complete database schema, including all justified new tables and columns.
+5. Relationship map or ER diagram in Mermaid syntax.
+6. Original-versus-proposed schema comparison.
+7. Data migration and verification plan.
+8. Architecture and project setup plan.
+9. Team responsibilities and module ownership.
+10. API and integration plan.
+11. Acceptance test matrix.
+12. Implementation phases and dependencies.
+13. Risks, unresolved questions, and decisions requiring team approval.
+14. Explicit confirmation of what must not be changed or invented in the source data.
+
+For each proposed database change, identify whether it is essential for the MVP, recommended but deferrable, or a future enhancement.
+
+End with a clear list of questions that the team must resolve before implementation.
+
+**Final instruction:** Produce the complete plan first. Do not build UI pages, execute migrations, import data, or start feature implementation. Wait for my review and explicit approval before proceeding.
