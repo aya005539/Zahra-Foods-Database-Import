@@ -1,6 +1,6 @@
 # Zahra Foods — Database Import
 
-Current scope is database import only: the seven original Excel tables. Do not build screens, APIs, extra tables, or application features without a new request.
+Current authorized scope is the seven original Excel tables plus seven approved empty operational tables. Do not enter, copy, seed, or backfill data into the new tables, or build screens, APIs, or application features without a new request.
 
 ## Run & Operate
 
@@ -8,8 +8,8 @@ Current scope is database import only: the seven original Excel tables. Do not b
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- Do not run Drizzle schema push while its schema is empty: the imported tables are defined in `lib/db/zahra-schema.sql`.
-- Import/verify: `node lib/db/import-zahra.mjs .local/conversation-workspace/files/attached_assets/Zahra_Foods_data_1792405357248.xlsx`
+- Do not run Drizzle schema push while its schema is empty: the original tables are defined in `lib/db/zahra-schema.sql` and the approved additions in `lib/db/zahra-additional-tables.sql`.
+- The original importer `lib/db/import-zahra.mjs` assumes exactly seven public tables. Do not rerun it against the expanded database; it will safely reject the additional tables. The additive SQL has already been applied and intentionally fails on repeat execution.
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
