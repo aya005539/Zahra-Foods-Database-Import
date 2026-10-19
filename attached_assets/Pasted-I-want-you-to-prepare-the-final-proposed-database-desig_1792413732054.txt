@@ -1,0 +1,48 @@
+I want you to prepare the final proposed database design and team work plan. Do not implement any changes yet.
+
+### 1. Review the current database
+
+1. Review the seven tables imported from the Excel workbook and their existing data. Preserve all current records. Do not delete or replace any existing table or record.
+2. Identify the additional tables, columns, relationships, keys, and constraints that are genuinely needed.
+3. Ensure the proposed design supports:
+   - Linking one production batch to multiple raw ingredient lots, and vice versa.
+   - Linking one finished lot to multiple production batches, and vice versa.
+   - Tracing raw ingredient lots through production batches to finished lots and customers.
+   - Preserving historical imported WhatsApp orders while creating all new orders through our application.
+   - Using one unified order model for historical and new orders without data loss or duplication, while keeping the original WhatsApp table as a historical archive.
+   - Linking orders to production reservations, and reservations to actual production batches where needed.
+   - Managing users, roles, and permissions.
+   - Recording important changes in an audit log.
+   - Preventing new reservations from exceeding production capacity while preserving existing historical over-capacity records unchanged.
+
+### 2. Present the proposed database design
+
+Show me:
+
+- Which existing tables will remain unchanged.
+- Every proposed additional table and why it is needed.
+- The proposed final structure of every additional table: column names, data types, nullability, primary keys, foreign keys, and important constraints.
+-
+- Any unresolved business decisions that require my confirmation instead of assumptions.
+
+### 3. Divide the work among our team
+
+There are three team members. Based on the proposed design, assign three clear and independent responsibilities:
+
+1. Traceability & Recall.
+2. Orders & Capacity Management.
+3. Production & Batch Management.
+
+For each member, specify the tables they own, the tables they read from or connect to, their responsibilities, key tests, and dependencies on other members. Also identify shared files or components that require coordination, and specify who coordinates database changes and final integration.
+
+### Required response
+
+Keep your response concise and well organized. Include only:
+
+1. A summary of proposed additional tables.
+2. The proposed final table structures and relationships.
+3. The three-member work allocation plan.
+
+Do not run migrations, create or modify tables, or start building UI or features yet. Preserve all imported data.
+
+**After presenting the plan, stop and wait for my final approval before making any database changes.**
