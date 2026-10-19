@@ -1,0 +1,24 @@
+Before I give final approval for the proposed database changes, please clarify the following unresolved business rules.
+
+Do not modify the database, run migrations, or start building features. Keep your response concise and answer each point directly.
+
+1. **Production lines:** Are Line 1 and Line 2 independent, or can a product pass through both lines as sequential production stages? What database changes would be needed for each case?
+
+2. **Historical orders and capacity:** The existing `production_schedule.committed_kg` may already include some historical orders. How can we prevent double-counting when migrating `whatsapp_orders` into `orders` and creating new reservations? Explain how historical orders will be reviewed without automatically creating reservations.
+
+3. **Reservation fulfillment:** Should one production batch be allowed to fulfill multiple reservations, and one reservation be fulfilled by multiple production batches? Is the proposed `reservation_batches` table necessary for our MVP, or would a simpler relationship be sufficient?
+
+4. **Units of measurement:** The current data uses kilograms. Should the MVP use kilograms only, while keeping the schema adaptable to other units later, or should we support configurable units from the beginning? Recommend the simplest practical approach.
+
+5. **User roles and line assignments:** Are the proposed roles (`production`, `supervisor`, `sales`, `quality`, `manager`, `admin`) sufficient? Does every user need a line assignment, and should production-correction permissions be separate from normal data-entry permissions?
+
+6. **Existing data and migration:** Confirm the exact steps for preserving all seven original tables and their 157 records, migrating historical orders without duplicates, preserving original status values, and verifying data integrity after migration.
+
+For each point, provide:
+- Your recommended decision for the MVP.
+- Any required database changes.
+- Any assumption that still requires confirmation from us.
+
+Then provide a short final list of the proposed additional tables, marking each as **Required for MVP**, **Optional for MVP**, or **Can be deferred**.
+
+Do not implement anything yet. After presenting your clarification, wait for our final approval.
