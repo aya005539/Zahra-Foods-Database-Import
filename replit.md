@@ -1,6 +1,6 @@
-# [Project name]
+# Zahra Foods — Database Import
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Current scope is database import only: the seven original Excel tables. Do not build screens, APIs, extra tables, or application features without a new request.
 
 ## Run & Operate
 
@@ -8,7 +8,8 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- Do not run Drizzle schema push while its schema is empty: the imported tables are defined in `lib/db/zahra-schema.sql`.
+- Import/verify: `node lib/db/import-zahra.mjs .local/conversation-workspace/files/attached_assets/Zahra_Foods_data_1792405357248.xlsx`
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
@@ -26,7 +27,9 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Preserve workbook anomalies, missing ingredient references, original statuses, and historical over-capacity schedules; do not silently repair them.
+- Excel timestamps have no timezone. Preserve wall-clock values without assigning one, rounding floating-point serial noise to the intended second. Keep the original workbook unchanged.
+- The import is transactional. Re-running it compares all fields and never overwrites records.
 
 ## Product
 

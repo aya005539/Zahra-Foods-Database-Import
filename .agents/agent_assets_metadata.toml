@@ -1,0 +1,17 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "fhA3qPCtq8iLw_u13Wigf"
+uri = "file://.local/conversation-workspace/files/output/Zahra-Foods.pdf"
+type = "pdf"
+title = "Zahra Foods — خطة المشروع"
+description = "ملف PDF منسّق بالعربية من 20 صفحة، مع غلاف وفهرس وجداول وترقيم للصفحات."
+logical_id = "476652e5-38bb-4e9b-a765-9ee166cc180f"
+content_hash = "sha256:e80828628daaaedd9a333ebc76a04534fd0b7fba3cd5988a51d71149a3c1f626"
+size = 402849
+mtime_ms = 1792403652765
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/conversation:7fadcd96-2f01-4b98-8388-a48f8d3729a4/476652e5-38bb-4e9b-a765-9ee166cc180f/a045f2d8-0730-42e2-9c0f-116b3e316b11"
+storage_version_token = "1792403657964274"
+content_type = "application/pdf"
+source_uri = "file://output/Zahra-Foods.pdf"

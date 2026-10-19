@@ -1,0 +1,231 @@
+# Zahra Foods — Database Summary
+## Existing Tables, Relationships, and Proposed Changes
+
+## 1. Existing Database Tables
+
+The current database contains seven tables based on the provided schema.
+
+### 1.1 `production_lines`
+
+**Purpose:** Stores information about the production lines and their supervisors.
+
+| Column | Description |
+|---|---|
+| `line_id` | Unique identifier for a production line. Expected primary key. |
+| `line_name` | Production line name, such as Line 1 or Line 2. |
+| `supervisor_name` | Name of the supervisor responsible for the line. |
+
+**Used for:** Selecting production lines, identifying supervisors, and linking production records and schedules to the correct line.
+
+### 1.2 `raw_ingredient_lots`
+
+**Purpose:** Stores information about incoming raw ingredient batches.
+
+| Column | Description |
+|---|---|
+| `lot_id` | Unique identifier for a raw ingredient lot. Expected primary key. |
+| `ingredient_name` | Ingredient name, such as almonds, raisins, or spices. |
+| `supplier` | Supplier that provided the ingredient. |
+| `received_date` | Date the ingredient lot was received. |
+| `expiry_date` | Expiration date of the raw ingredient lot. |
+
+**Used for:** Identifying ingredient sources, checking expiration dates, and tracing raw materials used in production.
+
+### 1.3 `batch_records`
+
+**Purpose:** Stores production batch records.
+
+| Column | Description |
+|---|---|
+| `batch_id` | Unique identifier for a production batch. Expected primary key. |
+| `line_id` | Production line that produced the batch. |
+| `product_name` | Name of the product produced. |
+| `ingredient_lot_id` | Raw ingredient lot associated with the batch. |
+| `shift` | Shift during which production occurred. |
+| `produced_qty_kg` | Quantity produced in kilograms. |
+| `produced_at` | Actual production timestamp. |
+| `entered_at` | Timestamp when the production record was entered into the system. |
+| `expiry_date` | Expiration date of the resulting product. |
+| `notes` | Additional production notes. |
+
+**Used for:** Recording actual production, connecting production to raw materials and production lines, measuring data-entry delays, and supporting traceability reports.
+
+**Important:** `produced_at` and `entered_at` represent different events. Their difference measures how long it took to record production data.
+
+**Potential limitation:** `ingredient_lot_id` allows only one raw ingredient lot per production record. If a production batch can use multiple ingredient lots, consider introducing a junction table called `batch_ingredient_lots`.
+
+### 1.4 `whatsapp_orders`
+
+**Purpose:** Stores customer orders received through WhatsApp and phone calls.
+
+| Column | Description |
+|---|---|
+| `order_id` | Unique identifier for an order. Expected primary key. |
+| `customer_name` | Customer name. |
+| `channel` | Order channel, such as WhatsApp or phone. |
+| `message_text` | Original customer message, when available. |
+| `requested_product` | Product requested by the customer. |
+| `requested_qty_kg` | Requested quantity in kilograms. |
+| `order_received_at` | When the order was actually received. |
+| `logged_at` | When the order was entered into the system. |
+| `taken_by` | Employee who received or recorded the order. |
+| `status` | Current order status. The valid status values must be defined after inspecting the existing data and code. |
+
+**Used for:** Recording orders promptly, tracking data-entry delays, and monitoring order status.
+
+**Important:** Recording an order does not automatically reserve production capacity. The system needs explicit reservation logic.
+
+### 1.5 `production_schedule`
+
+**Purpose:** Stores production capacity and committed quantities for each production line and date.
+
+| Column | Description |
+|---|---|
+| `schedule_id` | Unique identifier for a schedule record. Expected primary key. |
+| `line_id` | Production line associated with the schedule. |
+| `schedule_date` | Scheduled production date. |
+| `committed_kg` | Quantity already committed or reserved for that line and date. |
+| `capacity_kg` | Available production capacity for that line and date. |
+
+**Used for:** Calculating remaining capacity, validating new orders, and preventing overbooking.
+
+**Example:**
+
+If `capacity_kg = 1000` and `committed_kg = 700`, the remaining capacity is 300 kg. A new 400 kg reservation must not be confirmed on the same line and date unless additional approved capacity becomes available.
+
+The team must inspect how schedule records are organized and prevent conflicting or duplicate capacity records.
+
+### 1.6 `finished_lots`
+
+**Purpose:** Stores information about finished product lots and their shipping details.
+
+| Column | Description |
+|---|---|
+| `finished_lot_id` | Unique identifier for a finished product lot. Expected primary key. |
+| `product_name` | Name of the finished product. |
+| `ship_date` | Shipping date. |
+| `customer_name` | Customer associated with the shipment. |
+
+**Used for:** Identifying finished lots, customers, and shipping dates during traceability and recall investigations.
+
+The provided schema does not include a finished-lot quantity or status. Add these only if the application requires them and they are not already stored elsewhere.
+
+### 1.7 `finished_lot_batches`
+
+**Purpose:** Links finished product lots to the production batches that contributed to them.
+
+| Column | Description |
+|---|---|
+| `finished_lot_id` | Identifier of the finished product lot. |
+| `batch_id` | Identifier of the associated production batch. |
+
+**Used for:** Tracing a finished product lot back to its production batches and, subsequently, to its raw ingredients.
+
+This is a many-to-many relationship between `finished_lots` and `batch_records`.
+
+A composite primary key consisting of `finished_lot_id` and `batch_id` may be appropriate to prevent duplicate associations, provided it matches the existing database design.
+
+---
+
+## 2. Expected Relationships
+
+The following relationships are inferred from the provided column names. Verify actual primary keys, foreign keys, constraints, and data before implementing them.
+
+- `production_lines.line_id` → `batch_records.line_id`
+- `raw_ingredient_lots.lot_id` → `batch_records.ingredient_lot_id`
+- `batch_records.batch_id` → `finished_lot_batches.batch_id`
+- `finished_lots.finished_lot_id` → `finished_lot_batches.finished_lot_id`
+- `production_lines.line_id` → `production_schedule.line_id`
+
+There is no explicit order-to-reservation relationship in the provided schema. This gap must be addressed to track which order reserves which production capacity.
+
+## 3. Proposed Database Changes
+
+These are design proposals, not confirmed existing schema elements. Inspect the current schema and seed data before making changes.
+
+### 3.1 Add Audit Information to Production Records
+
+Potential additions to `batch_records`:
+
+| Column | Purpose |
+|---|---|
+| `created_by` | User who created the record. |
+| `updated_at` | Timestamp of the latest update. |
+| `updated_by` | User who last updated the record. |
+| `status` | Record status, if the workflow requires one. |
+
+The existing `produced_at` and `entered_at` columns already cover production time and data-entry time.
+
+### 3.2 Create `audit_logs`
+
+Purpose: Maintain a transparent history of important changes.
+
+Potential columns:
+
+- `audit_id`: Unique audit entry identifier.
+- `entity_type`: Type of record affected.
+- `entity_id`: Identifier of the affected record.
+- `action`: Operation performed, such as create or update.
+- `changed_by`: User who performed the action.
+- `changed_at`: Timestamp of the action.
+- `old_values`: Previous values, when applicable.
+- `new_values`: Updated values, when applicable.
+- `reason`: Reason for the change, if required.
+
+Audit logs should support accountability and data integrity, not unfair personal monitoring of employees. Access to audit data should be controlled.
+
+### 3.3 Create `batch_ingredient_lots` if Multiple Ingredients Are Allowed per Batch
+
+Potential columns:
+
+- `batch_id`: Production batch identifier.
+- `ingredient_lot_id`: Raw ingredient lot identifier.
+- `used_qty_kg`: Quantity of that ingredient lot used, if required.
+
+This junction table would allow one production batch to use multiple raw ingredient lots.
+
+If adopted, determine whether `batch_records.ingredient_lot_id` should be removed, retained temporarily for compatibility, or retained for a specific business purpose. Do not change the schema without checking existing data and application code.
+
+### 3.4 Create `production_reservations`
+
+Purpose: Explicitly connect customer orders to reserved production capacity.
+
+Potential columns:
+
+- `reservation_id`: Unique reservation identifier.
+- `order_id`: Associated customer order.
+- `schedule_id`: Schedule record being reserved.
+- `reserved_qty_kg`: Quantity reserved by this order.
+- `status`: Reservation status, such as confirmed or cancelled.
+- `created_at`: Reservation creation timestamp.
+
+This design supports one order being split across multiple reservations if necessary.
+
+Capacity validation and reservation updates must be performed atomically, using appropriate database transactions and concurrency controls. Repeated submissions must not create duplicate reservations.
+
+### 3.5 Optional Additions to `finished_lots`
+
+- `quantity_kg`: Finished-lot quantity, if required.
+- `status`: Finished-lot status, if required.
+- `created_at`: Record creation timestamp.
+
+### 3.6 Optional Addition to `raw_ingredient_lots`
+
+- `status`: Ingredient status, such as received, approved for use, or rejected, if the business workflow requires it.
+
+Define allowed statuses explicitly rather than inventing them during implementation.
+
+---
+
+## 4. Recommended Implementation Priorities
+
+1. Inspect the actual database schema, seed data, constraints, and existing code.
+2. Implement and test the traceability path using verified relationships.
+3. Connect customer orders to production reservations.
+4. Prevent capacity overbooking and duplicate reservations.
+5. Build fast and reliable production data entry.
+6. Add audit logging where needed.
+7. Add the multiple-ingredient junction table only if the business scenario requires it.
+8. Add optional fields and dashboards after the core workflows work correctly.
+
+**Key rule:** Do not blindly add every proposed column or table. Make the smallest set of changes needed to support reliable traceability, timely production entry, and safe capacity reservations.

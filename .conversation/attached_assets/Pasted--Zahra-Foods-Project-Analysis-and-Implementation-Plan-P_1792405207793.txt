@@ -1,0 +1,410 @@
+# Zahra Foods — Project Analysis and Implementation Plan
+## Problem Definition, Priorities, Database, Team Responsibilities, and Parallel Development
+
+## 1. Project Background
+
+Zahra Foods is a fictional packaged-snack manufacturer producing roasted nuts, dried fruit, and spice blends. The company has 85 employees, two production lines, and 12 years of operating history.
+
+After winning a contract with a regional supermarket chain, order volume increased dramatically.
+
+However, the company's existing processes have not scaled with demand:
+- Production information is recorded on paper.
+- Paper records are re-entered into a shared spreadsheet at the end of the day.
+- Orders arrive through WhatsApp and phone calls and may be logged late.
+- Production capacity and existing commitments are not always visible when new orders are accepted.
+
+The company needs a practical MVP that improves production traceability, data-entry timeliness, and order-capacity management without slowing down factory operations.
+
+## 2. Main Problem Statement
+
+Zahra Foods lacks a unified and reliable system connecting raw ingredient lots, production batches, finished product lots, customer orders, and production capacity.
+
+This creates three major business risks:
+
+1. The company cannot reliably trace a finished product back to its raw ingredients within the required time.
+2. Delayed or incomplete production records reduce data reliability and make traceability harder.
+3. Orders may be accepted without sufficient production capacity, causing double-booked production runs.
+
+The objective is to build an MVP that connects these workflows, improves data accuracy, and helps the company scale while keeping factory operations simple.
+
+## 3. Stakeholders and Their Needs
+
+### Rana — Owner / General Manager
+- Protect the supermarket contract.
+- Support business growth.
+- Reduce operational errors.
+- See production commitments and capacity clearly.
+
+### Fadi — Quality / Compliance Lead
+- Generate reliable traceability reports on demand.
+- Identify raw ingredients used in finished products.
+- Identify potentially affected products and customers during a recall.
+- Maintain a trustworthy history of important changes.
+- See missing or uncertain data rather than misleadingly complete reports.
+
+### Yousef — Production Supervisor, Line 1
+- Record production without slowing down the factory.
+- Use a simple and fast interface.
+- Avoid a system that unfairly blames employees for missing or delayed data.
+- Correct mistakes through a clear, transparent process.
+
+Yousef is skeptical of computers on the factory floor because a barcode-scanner pilot failed two years ago. The system must address this human and adoption challenge, not only the technical requirements.
+
+### Lina — Sales Coordinator
+- Log orders promptly.
+- See existing commitments before confirming new orders.
+- Understand the available production capacity.
+- Avoid promising delivery dates that the factory cannot meet.
+
+## 4. Problems and Priorities
+
+### P0 — Core Business Workflows
+
+#### Problem A: Unreliable Traceability
+
+**Current situation:** Production and ingredient information is spread across records and spreadsheets, making it difficult to connect raw ingredient lots to finished product lots.
+
+**Solution: Traceability Explorer**
+- Search for a finished lot and identify its production batches and raw ingredients.
+- Search for a raw ingredient lot and identify related production batches and finished lots.
+- Show supplier, production, expiration, and shipping information when available.
+- Identify missing relationships and incomplete data.
+- Avoid presenting incomplete traceability as confirmed.
+
+**Success criterion:** Produce a traceability report for any finished lot in under four hours. The system should aim to generate it within minutes.
+
+#### Problem B: Order and Capacity Conflicts
+
+**Current situation:** Orders may be recorded late, and sales may not know the current commitments when accepting another order.
+
+**Solution: Orders & Capacity Guard**
+- Register orders received through WhatsApp or phone.
+- Preserve the original message when available.
+- Record order-received and system-entry timestamps.
+- Check capacity before confirming a production reservation.
+- Prevent capacity from being overbooked.
+- Offer alternative dates or production lines when appropriate.
+
+Direct WhatsApp API integration is not required for the initial MVP. A fast manual order-entry interface is sufficient.
+
+**Success criterion:** Zero double-booked production runs during a month of actual operation.
+
+### P1 — Reliable Production Capture and User Adoption
+
+#### Problem C: Delayed Production Data Entry
+
+**Current situation:** Employees record production on paper and enter it into a spreadsheet later.
+
+**Solution: Production Capture**
+- Provide a fast production-entry form.
+- Select the production line, product, shift, and raw ingredient lot or lots according to the agreed data model.
+- Enter the quantity, expiration date, and relevant notes.
+- Record actual production time and system-entry time.
+- Validate required fields and invalid values.
+- Display helpful error messages.
+
+**Success criterion:** Production data is entered during the same shift rather than being re-entered hours later.
+
+#### Problem D: Resistance to Digital Tools
+
+**Current situation:** Supervisors use different paper-recording habits, and Yousef distrusts digital tools after a failed scanner pilot.
+
+**Solution: Adoption-Focused Design**
+- Minimize required fields and unnecessary steps.
+- Keep the production-entry interface fast and easy to understand.
+- Involve supervisors in usability testing.
+- Allow authorized corrections without deleting the history of changes.
+- Explain validation errors clearly.
+- Use audit logs for transparency and data integrity, not unfair personal surveillance.
+- Distinguish missing information from proven employee mistakes.
+
+**Success criterion:** Both supervisors, including Yousef, actively use the system within two weeks of launch without being mandated.
+
+### P2 — Operational Visibility
+
+After the core workflows are stable, consider:
+- A dashboard showing orders, commitments, and remaining capacity.
+- Delayed-entry indicators.
+- Alerts for ingredient lots approaching expiration.
+- Incomplete-traceability indicators.
+- Management and quality reports.
+
+### P3 — Future Enhancements
+
+These are not required for the initial MVP:
+- Direct WhatsApp API integration.
+- Barcode or QR-code scanning.
+- Demand forecasting.
+- Advanced production recommendations.
+- Predictive analytics.
+
+Do not prioritize these enhancements before the core data and workflows are reliable.
+
+## 5. Database Overview
+
+The current schema contains seven tables based on the provided column lists:
+
+- `production_lines`: Production lines and supervisors.
+- `raw_ingredient_lots`: Incoming raw ingredient lots.
+- `batch_records`: Actual production batches and timestamps.
+- `whatsapp_orders`: Orders received through WhatsApp and phone.
+- `production_schedule`: Committed quantities and production capacity.
+- `finished_lots`: Finished product lots and shipping details.
+- `finished_lot_batches`: Links between finished lots and production batches.
+
+See the separate **Zahra Foods — Database Summary** for column-level descriptions, expected relationships, and proposed database changes.
+
+The team must inspect the actual SQL schema and seed data before treating inferred relationships as confirmed foreign-key constraints.
+
+## 6. Expected Traceability Flow
+
+The expected raw-material-to-finished-product path is:
+
+1. Find a record in `raw_ingredient_lots`.
+2. Find production batches in `batch_records` that used the ingredient lot.
+3. Find corresponding finished lots through `finished_lot_batches`.
+4. Retrieve product and shipping details from `finished_lots`.
+
+The reverse flow starts with a finished lot and follows the same relationships in the opposite direction.
+
+If any relationship is missing, the report must show that the trace is incomplete.
+
+### Important data-model assumption
+
+The current `batch_records` schema contains only one `ingredient_lot_id` per production record. If one production batch can use multiple ingredient lots, the team should consider a `batch_ingredient_lots` junction table.
+
+## 7. Order-to-Capacity Flow
+
+The expected workflow is:
+
+1. Lina receives a customer order.
+2. The order is entered into `whatsapp_orders`.
+3. The system validates the requested product and quantity.
+4. The system checks the capacity in `production_schedule`.
+5. If capacity is available, the system creates a reservation and confirms the order according to the business rules.
+6. If capacity is insufficient, the system rejects the proposed reservation or offers suitable alternatives.
+7. Production is recorded in `batch_records` when it occurs.
+
+The current schema does not explicitly link an order to its production reservation. Consider adding a `production_reservations` table that links `order_id` to `schedule_id` and records the reserved quantity and reservation status.
+
+Capacity checks and reservations must be concurrency-safe. Two simultaneous requests must not both reserve the same remaining capacity. Repeated submissions must not create duplicate reservations.
+
+## 8. Proposed Team Responsibilities
+
+The team has three members. Each member owns one functional workstream with clearly defined file ownership.
+
+### Member 1 — Traceability & Recall
+
+**Main responsibility:** Build traceability reports for quality and recall investigations.
+
+Responsibilities:
+- Search by finished lot.
+- Show linked production batches and raw ingredient lots.
+- Search by raw ingredient lot and identify affected finished lots.
+- Show supplier, expiration, and shipping information when available.
+- Highlight missing relationships.
+- Test complete and incomplete traceability cases.
+
+Tables used:
+- `raw_ingredient_lots`
+- `batch_records`
+- `finished_lot_batches`
+- `finished_lots`
+
+Deliverables:
+- Traceability UI.
+- Traceability service and queries.
+- Unit tests for correct and incomplete traces.
+
+Boundary:
+- Does not own the production-entry UI or order-reservation logic.
+- May read production records but should not modify the production-entry files owned by Member 3.
+
+### Member 2 — Orders & Capacity
+
+**Main responsibility:** Register orders and prevent production-capacity conflicts.
+
+Responsibilities:
+- Build the order-entry interface.
+- Store order-received and system-entry timestamps.
+- Manage order status.
+- Display capacity by production line and date.
+- Validate requested quantities against remaining capacity.
+- Link orders to reservations.
+- Prevent overbooking under concurrent requests.
+- Avoid duplicate reservations.
+- Offer alternative dates or lines when feasible.
+- Test capacity and reservation edge cases.
+
+Tables used:
+- `whatsapp_orders`
+- `production_schedule`
+- `production_lines`
+- Proposed `production_reservations`, if approved.
+
+Deliverables:
+- Order-management UI.
+- Capacity validation and reservation service.
+- Tests for overbooking and duplicate requests.
+
+Boundary:
+- Does not own traceability reports or production-entry UI.
+
+### Member 3 — Production Capture & Adoption
+
+**Main responsibility:** Record actual production accurately and make the system practical for factory supervisors.
+
+Responsibilities:
+- Build the production-entry form.
+- Select production line, product, shift, and ingredient lot or lots.
+- Enter production quantity, expiration date, and notes when appropriate.
+- Correctly record `produced_at` and `entered_at`.
+- Validate required fields and invalid input.
+- Display clear error messages.
+- Support authorized corrections and suitable audit logging.
+- Keep the interface fast and easy to use.
+- Test valid and invalid production records.
+
+Tables used:
+- `batch_records`
+- `production_lines`, read-only for line selection.
+- `raw_ingredient_lots`, read-only for ingredient selection.
+
+Deliverables:
+- Production-entry UI.
+- Production validation logic.
+- Tests for data-entry accuracy and timestamp behavior.
+
+Boundary:
+- Does not own traceability-report files or order-reservation files.
+
+### Shared responsibility
+
+The team must agree on database migrations, shared data contracts, and any changes to common configuration or routing files. No member should independently modify a shared file without coordination.
+
+## 9. Parallel Development Without File Conflicts
+
+Replit Tasks or working within one account does not automatically prevent overlapping edits. Parallel work requires explicit boundaries.
+
+### Rule 1: Establish file ownership
+
+Inspect the current project structure before assigning actual file paths. Each member should own their unit's service, routes, UI components, and tests.
+
+### Rule 2: Agree on shared contracts
+
+Before implementation, define:
+- Shared database field names.
+- Expected input and output formats.
+- Error-handling conventions.
+- Valid order and reservation statuses.
+- Missing-data behavior.
+- Any approved schema additions.
+
+### Rule 3: Use independent test data
+
+Each member should be able to test their unit using fixtures or sample records that follow the agreed contracts.
+
+### Rule 4: Coordinate schema changes
+
+Document proposed schema changes before implementing them. Apply shared migrations through an agreed process rather than having multiple members modify the same schema files independently.
+
+### Rule 5: Integrate and test
+
+After the independent units are ready:
+1. Merge the work.
+2. Run each unit's tests.
+3. Test interactions between the units.
+4. Test the end-to-end business workflow.
+5. Fix integration issues.
+
+## 10. Implementation Plan
+
+### Phase 0 — Inspect and Agree
+
+Work in parallel without modifying shared files:
+- Member 1 inspects traceability tables and relationships.
+- Member 2 inspects orders, schedules, and capacity data.
+- Member 3 inspects production records, timestamps, and entry requirements.
+
+The team then agrees on:
+- Actual schema and relationships.
+- Required assumptions and schema changes.
+- Data contracts.
+- File ownership.
+- Acceptance criteria.
+
+### Phase 1 — Build Independent Units
+
+All three members can develop concurrently:
+
+- Member 1: Traceability & Recall.
+- Member 2: Orders & Capacity.
+- Member 3: Production Capture & Adoption.
+
+Each member develops and tests their unit independently using the agreed contracts.
+
+### Phase 2 — Unit Testing
+
+Member 1 tests:
+- A finished lot linked to multiple production batches.
+- An ingredient lot used by multiple batches.
+- Missing links and incomplete traceability.
+- Customer and shipping information when available.
+
+Member 2 tests:
+- A reservation within available capacity.
+- A request exceeding capacity.
+- Two concurrent requests competing for the same capacity.
+- Duplicate submissions and cancelled reservations.
+
+Member 3 tests:
+- Valid production entry.
+- Missing required fields.
+- Correct production and entry timestamps.
+- Invalid quantities and relevant date validation.
+- Authorized corrections and audit history.
+
+### Phase 3 — Integration Testing
+
+Test the complete workflow:
+
+1. Register a customer order.
+2. Check production capacity.
+3. Create a reservation linked to the order.
+4. Record the production batch.
+5. Link the production batch to the raw ingredient lots used.
+6. Link the production batch to a finished lot.
+7. Record shipping details when available.
+8. Generate a finished-lot traceability report.
+9. Verify that missing data is identified rather than hidden.
+
+### Phase 4 — Usability and Final Improvements
+
+- Test the interface with realistic supervisor workflows.
+- Reduce unnecessary data-entry steps.
+- Add operational dashboards.
+- Improve documentation.
+- Prepare a clear end-to-end demonstration.
+
+## 11. Success Metrics
+
+| Business requirement | Implementation and verification |
+|---|---|
+| Traceability report within four hours | Automated reports using verified relationships; test complete and incomplete traces. |
+| Zero double-booked production runs in a month | Atomic reservation logic, concurrency tests, and real operational monitoring. |
+| Production data entered during the same shift | Fast production entry, correct timestamps, and delay monitoring. |
+| Both supervisors use the system within two weeks | Usability testing, supervisor feedback, and adoption measurement. |
+
+Passing technical tests demonstrates system behavior, but actual monthly results and supervisor adoption must be measured after deployment.
+
+## 12. Final Recommendation
+
+Build the MVP around three core capabilities:
+
+1. **Traceability & Recall:** Where did the ingredients come from, and which finished products were affected?
+2. **Orders & Capacity:** Can we accept this order without exceeding available production capacity?
+3. **Production Capture & Adoption:** How do we record production accurately and on time without slowing down the factory?
+
+Start by inspecting the existing code and database. Agree on the schema, assumptions, data contracts, and file ownership before assigning implementation tasks.
+
+Do not add every proposed field or table automatically. Implement only the changes necessary to support reliable traceability, timely production recording, and safe capacity reservations.

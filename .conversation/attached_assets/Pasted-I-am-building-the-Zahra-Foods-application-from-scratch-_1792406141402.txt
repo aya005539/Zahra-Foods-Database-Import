@@ -1,0 +1,49 @@
+I am building the Zahra Foods application from scratch. I do not have an existing application or codebase. My only existing resource is the Excel workbook containing seven tables and the initial business data.
+
+I want to build a complete, working web application that solves the Zahra Foods business problems described in the project requirements.
+
+Before implementation:
+
+Inspect the provided Excel workbook and identify its seven tables, columns, data types, records, and relationships.
+
+Propose a suitable application architecture and technology stack based on the requirements.
+
+Plan how to import the Excel data into a new database while preserving all existing records, IDs, dates, and missing values.
+
+Identify any additional database tables or fields needed for traceability, production reservations, and audit history. Do not invent historical relationships that are not present in the data.
+
+Plan the application around three independent feature areas:
+
+Traceability & Recall
+
+Orders & Capacity
+
+Production Capture & Adoption
+
+Recommend how three team members can build these features in parallel without conflicting changes to shared files or database schema.
+
+The application must support:
+
+Forward and reverse traceability between raw ingredient lots, production batches, and finished lots.
+
+Order registration and safe production-capacity reservations that prevent overbooking.
+
+Fast production entry during the same shift, with validation and authorized corrections.
+
+A transparent audit trail and clear warnings when traceability data is incomplete.
+
+Reports that can be generated in under four hours.
+
+Important constraints:
+
+Start from a completely new application.
+
+Do not assume an existing codebase or database.
+
+Do not discard or silently alter any original workbook data.
+
+Do not add unnecessary AI, WhatsApp API integration, or barcode scanning to the initial release.
+
+First provide the proposed architecture, database design, implementation stages, and team ownership. Do not start generating the entire application until I review the plan.
+
+Make the plan practical for a three-person team working in Replit, with clear acceptance criteria and tests for each feature.
