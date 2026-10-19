@@ -1,0 +1,67 @@
+**Do not start writing code or modifying the database yet. The goal is to clearly define the required pages, features, and responsibilities for each team member.**
+
+## 1. Member 1 — Traceability & Recall
+
+Identify the required features and pages for this member.
+
+**Responsibilities:**
+
+- Trace raw materials through production batches to finished products.
+- Link finished products to the production batches used to make them.
+- Trace finished products to customers to identify affected parties when a problem occurs.
+- Search for raw material lots, production batches, and finished products.
+- Display warnings about missing traceability data or links.
+- Generate traceability and recall reports.
+
+## 2. Member 2 — Orders & Capacity
+
+Identify the required features and pages for this member.
+
+**Responsibilities:**
+
+- Manage new orders and display order details.
+- Review and verify historical orders.
+- Plan production based on production lines, dates, and available capacity.
+- Create reservations and link them to orders.
+- Prevent capacity overruns and duplicate reservations.
+- Link actual production to orders or reservations when needed.
+- Manage partial reservations, cancellations, and permitted changes.
+
+## 3. Member 3 — Production & Batch Management
+
+Identify the required features and pages for this member.
+
+**Responsibilities:**
+
+- Record and manage actual production batches.
+- Enter the production line, product, shift, produced quantity, and production time.
+- Select the raw materials used in each batch and record their consumed quantities.
+- Support using multiple raw material lots in a single production batch when needed.
+- Validate data and display errors or missing information.
+- Edit production records according to permissions, while recording important changes in the Audit Log.
+- Provide the production data required by Members 1 and 2.
+
+## 4. Define the Main Navigation for Each Member
+
+For each member, define the Main Navigation structure for their assigned part of the application, including the required tab names and the pages under each tab.
+
+For each member, briefly explain:
+
+1. What features are they responsible for?
+2. Which tabs are required in the Main Navigation?
+3. Which pages belong under each tab?
+4. What is the purpose of each page?
+5. Which pages already exist, and which pages are missing?
+
+## 5. How to Present the Results
+
+Provide a clear table for each member using the following columns:
+
+| Member | Feature | Main Navigation Tab | Page | Brief Description |
+| ------ | ------- | ------------------- | ---- | ----------------- |
+
+Inspect the existing project before identifying pages as existing or missing. Keep the current data and functionality intact.
+
+**Do not redesign the project from scratch or introduce unnecessary requirements. Present only the proposed breakdown and wait for my approval before modifying any code or the database.**
+
+Add page status and dependenciesClarify cross-member data ownership
