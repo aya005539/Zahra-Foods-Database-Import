@@ -1,0 +1,57 @@
+## Proposed Decisions for Finalizing the Database Design
+
+Please incorporate the following decisions into the database schema and implementation plan. Do not modify the database or execute any migrations until the team has reviewed the final design and explicitly approved it.
+
+### 1. Production Lines
+
+**Proposed decision:** Treat the two existing production lines as independent lines in the initial MVP. Do not assume that a product moves from Line 1 to Line 2 as sequential production stages.
+
+- The design should allow sequential production stages to be introduced later without rebuilding the entire application.
+- Avoid adding complex production-stage tables to the MVP unless the factory confirms that they are currently needed.
+- Do not treat the independence of the two lines as a verified business fact. It is an initial assumption that must be confirmed with the factory.
+
+### 2. Historical Orders and Capacity Reconciliation
+
+**Proposed decision:** The team member responsible for Orders and Capacity Management will coordinate the review of historical orders and work with the factory to verify them.
+
+- Preserve the original `whatsapp_orders` table without modifying or deleting its records.
+- Copy historical orders into the new `orders` table while preserving their legacy IDs and original statuses.
+- Initially assign imported historical orders the workflow status `needs_review`.
+- Do not automatically create historical production reservations. Do not assume that historical orders are either included or excluded from `production_schedule.committed_kg` without evidence.
+- Compare historical orders against available records and document the reconciliation results.
+- Orders that cannot be verified must remain pending review. They must not be used to create new reservations or counted in a way that could double-count quantities.
+- Preserve historical over-capacity schedule records, including schedule IDs 15 and 20, without changing their existing values. Reject new reservations against these schedules until the capacity issue has been reviewed and resolved.
+
+### 3. Relationship Between Production Reservations and Production Batches
+
+**Proposed decision:** Keep the `reservation_batches` junction table to support a many-to-many relationship between production reservations and production batches.
+
+- One reservation may be fulfilled by multiple production batches.
+- One production batch may contribute to multiple reservations if the actual factory workflow permits it.
+- Store the quantity allocated from each batch to each reservation.
+- Enforce validation so that total allocations do not exceed the available quantity produced by a batch or the quantity reserved for an order. Validate product and production-line compatibility as well.
+- Do not create historical reservation-to-batch relationships without supporting evidence.
+- If the factory confirms that each batch can belong to only one reservation, revisit the design before implementation.
+
+### 4. Units of Measurement and Decimal Precision
+
+**Proposed decision:** Support kilograms only in the first release and use `NUMERIC(12,3)` for quantities measured in kilograms, allowing precision to 0.001 kg.
+
+- Use `NUMERIC`, not `FLOAT`, to avoid precision issues in quantity calculations.
+- Apply consistent precision to relevant quantities, including requested, planned, reserved, produced, and allocated quantities.
+- Confirm that this precision is appropriate for the factory's weighing equipment and production processes.
+- Defer support for multiple units and unit conversions until a later phase, while keeping the design extensible for future support.
+
+### 5. Required Deliverables Before Migration
+
+Please update the proposed final schema based on these decisions and present the following for team review:
+
+1. The full list of existing and proposed tables, including each table's purpose.
+2. The relationships, primary keys, foreign keys, and constraints.
+3. The historical data migration plan, preserving the original tables, records, and identifiers.
+4. The reconciliation process for uncertain historical orders and the safeguards against double-counting quantities.
+5. Capacity-validation rules and protections against duplicate or over-capacity reservations.
+6. A migration test plan covering record counts, relationships, constraints, and safe, repeatable migration execution.
+7. Any remaining assumptions that must be confirmed with the factory.
+
+**Important:** Present the updated schema and migration plan first. Wait for our explicit final approval before executing any migration or modifying the database. Do not delete historical data or invent historical relationships or reservations.
