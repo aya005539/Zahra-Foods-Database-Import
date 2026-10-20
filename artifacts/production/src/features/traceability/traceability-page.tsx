@@ -1,15 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
-import { AlertTriangle, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import {
   searchTraceability,
   type AccessContext,
-  type TraceBatch,
-  type TraceFinishedLot,
-  type TraceMatch,
-  type TraceRawLot,
   type TraceSearch,
-  type TraceWarning,
 } from '@/lib/api';
 import { PageHeader } from '@/shared/ui/page-header';
 import { Notice } from '@/shared/ui/notice';
@@ -19,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IngredientTracing } from './ingredient-tracing';
-import { ErrorPanel, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
+import { TraceGraphView } from './trace-graph';
+import { ErrorPanel, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
 
 export const TRACE_ID_MAX = 200;
 
@@ -33,12 +29,6 @@ type State =
   | { kind: 'loading'; id: string }
   | { kind: 'done'; id: string; data: TraceSearch }
   | { kind: 'error'; id: string; err: unknown };
-
-const TYPE_LABEL: Record<TraceMatch['type'], string> = {
-  raw_lot: 'Raw material lot',
-  batch: 'Production batch',
-  finished_lot: 'Finished goods lot',
-};
 
 function Traceability({ access }: { access: AccessContext }) {
   const [draft, setDraft] = useState('');
@@ -171,120 +161,15 @@ function Results({ data }: { data: TraceSearch }) {
         {data.matches.length === 0 ? 'No match' : `${data.matches.length} ${data.matches.length === 1 ? 'match' : 'matches'}`} for{' '}
         <span className="font-mono">{data.query}</span>
       </h2>
-      {data.matches.length === 0 ? null : (
-        data.matches.map((m, i) => <MatchCard key={`${m.type}-${m.id}-${i}`} m={m} />)
+      {data.matches.length === 0 ? (
+        <div className="rounded-md border border-dashed border-card-border bg-card px-5 py-6" data-testid="status-trace-empty">
+          <p className="font-semibold">Nothing found</p>
+          <p className="text-sm text-muted-foreground">No lot, batch, product, material or customer matches <span className="font-mono">{data.query}</span>.</p>
+        </div>
+      ) : (
+        <TraceGraphView data={data} testPrefix="search" />
       )}
     </section>
   );
 }
 
-function Warnings({ items, scope }: { items: TraceWarning[]; scope: string }) {
-  if (items.length === 0) return null;
-  return (
-    <ul aria-label={`Warnings for ${scope}`} className="space-y-1.5" data-testid="list-trace-warnings">
-      {items.map((w, i) => (
-        <li key={`${w.code}-${i}`} className="flex gap-2 rounded-md border-l-4 border-l-destructive bg-destructive/5 px-3 py-2 text-sm">
-          <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-          <span>
-            <span className="font-semibold">Warning:</span> {w.message} <span className="font-mono text-xs text-muted-foreground">({w.code})</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Unavailable() {
-  return (
-    <span className="rounded-sm border border-dashed border-muted-foreground px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-      Unavailable
-    </span>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="break-words text-base [overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
-}
-
-function RawLot({ lot }: { lot: TraceRawLot }) {
-  return (
-    <div className="space-y-2 rounded-md border border-border p-3" data-testid={`trace-rawlot-${lot.id}`}>
-      <p className="flex flex-wrap items-center gap-2 font-mono font-semibold">{lot.id} {!lot.available ? <Unavailable /> : null}</p>
-      <dl className="grid gap-2 sm:grid-cols-2">
-        <Field label="Ingredient"><Value v={lot.ingredient} /></Field>
-        <Field label="Supplier"><Value v={lot.supplier} /></Field>
-        <Field label="Received"><Recorded v={lot.receivedDate} /></Field>
-        <Field label="Expiry"><Recorded v={lot.expiryDate} /></Field>
-      </dl>
-      <Warnings items={lot.warnings} scope={`raw lot ${lot.id}`} />
-    </div>
-  );
-}
-
-function FinishedLot({ lot }: { lot: TraceFinishedLot }) {
-  return (
-    <div className="space-y-2 rounded-md border border-border p-3" data-testid={`trace-finishedlot-${lot.id}`}>
-      <p className="flex flex-wrap items-center gap-2 font-mono font-semibold">{lot.id} {!lot.available ? <Unavailable /> : null}</p>
-      <dl className="grid gap-2 sm:grid-cols-3">
-        <Field label="Product"><Value v={lot.product} /></Field>
-        <Field label="Customer"><Value v={lot.customer} /></Field>
-        <Field label="Shipped"><Recorded v={lot.shipDate} /></Field>
-      </dl>
-      <Warnings items={lot.warnings} scope={`finished lot ${lot.id}`} />
-    </div>
-  );
-}
-
-function Batch({ b }: { b: TraceBatch }) {
-  const line = lineLabel(b.lineName, b.lineId);
-  return (
-    <article className="space-y-4 rounded-md border-2 border-border bg-background p-4" data-testid={`trace-batch-${b.id}`}>
-      <header className="space-y-2">
-        <h4 className="font-mono text-lg font-semibold">Batch {b.id}</h4>
-        <dl className="grid gap-2 sm:grid-cols-3">
-          <Field label="Product"><Value v={b.product} /></Field>
-          <Field label="Line"><Value v={line} /></Field>
-          <Field label="Produced"><Recorded v={b.producedAt} /></Field>
-        </dl>
-        <Warnings items={b.warnings} scope={`batch ${b.id}`} />
-      </header>
-      <div className="grid gap-4 md:grid-cols-2">
-        <section aria-label={`Ingredient lots used in batch ${b.id}`} className="space-y-2">
-          <h5 className="text-sm font-semibold">Ingredient lots in ({b.ingredients.length})</h5>
-          {b.ingredients.length === 0 ? <p className="text-sm italic text-muted-foreground">No ingredient lots recorded.</p> : b.ingredients.map((l, i) => <RawLot key={`${l.id}-${i}`} lot={l} />)}
-        </section>
-        <section aria-label={`Finished lots from batch ${b.id}`} className="space-y-2">
-          <h5 className="text-sm font-semibold">Finished lots out ({b.finishedLots.length})</h5>
-          {b.finishedLots.length === 0 ? <p className="text-sm italic text-muted-foreground">No finished lots recorded.</p> : b.finishedLots.map((l, i) => <FinishedLot key={`${l.id}-${i}`} lot={l} />)}
-        </section>
-      </div>
-    </article>
-  );
-}
-
-function MatchCard({ m }: { m: TraceMatch }) {
-  return (
-    <article className="space-y-4 rounded-md border border-card-border border-l-4 border-l-primary bg-card p-5 sm:p-6" data-testid={`trace-match-${m.type}-${m.id}`}>
-      <header className="space-y-1">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{TYPE_LABEL[m.type] ?? m.type}</p>
-        <h3 className="break-all font-mono text-2xl font-semibold">{m.id}</h3>
-      </header>
-      <Warnings items={m.warnings} scope={`match ${m.id}`} />
-      {m.rawLot ? <RawLot lot={m.rawLot} /> : null}
-      {m.finishedLot ? <FinishedLot lot={m.finishedLot} /> : null}
-      <section aria-label={`Batches linked to ${m.id}`} className="space-y-3">
-        <h4 className="text-base font-semibold">Linked batches ({m.batches.length})</h4>
-        {m.batches.length === 0 ? (
-          <p className="text-sm italic text-muted-foreground">No linked batches recorded on lines you can access.</p>
-        ) : (
-          m.batches.map((b, i) => <Batch key={`${b.id}-${i}`} b={b} />)
-        )}
-      </section>
-    </article>
-  );
-}
