@@ -1,0 +1,72 @@
+First: Defining Your Responsibilities in Relation to the Challenge
+Feature 1 — Production Batch Management
+
+Requirements:
+- View recorded production batches.
+- Create a new production batch.
+- View details for each batch.
+- Search and filter by batch number, product, production line, date, and shift.
+- Record the quantity produced and the time of production.
+- Record the data entry timestamp separately from the actual production time.
+How does this address the challenge?
+
+It reduces reliance on transcribing production records from paper to a shared file at the end of the day, and provides centralized access to data.
+
+Pages:
+- Production — Main menu for the Production section.
+- Batch List — List of production batches.
+- New Batch — Register a new batch.
+- Batch Details — Specifics of a given batch.
+Feature 2 — Raw Material Consumption & Traceability Data
+
+Requirements:
+- Select the specific raw material batches actually used in each production batch.
+- Record the quantity consumed from each raw material batch.
+- Allow the use of multiple raw material batches within a single production batch.
+- Display raw materials and their respective quantities within the production batch details.
+- Identify missing or unknown data, particularly in historical records.
+How does this address the challenge?
+
+This component establishes the essential link required by the Quality Manager to determine which raw material batches were used in which production batches—forming the foundation for generating traceability reports in the event of a product recall.
+
+Important: You are responsible for recording the relationship between raw materials and production batches; however, the first team member is responsible for utilizing this data to perform full traceability, extending to finished products and customers. Feature 3 — Data Validation & Same-Shift Entry
+
+Requirements:
+- Validate required fields.
+- Ensure entered quantities are valid.
+- Display errors next to the relevant fields.
+- Record both the production time and the time of data entry.
+- Flag records that contain incomplete information.
+- Allow incomplete records to be saved only if permitted by company policy, while clearly indicating their status.
+How does this address the challenge?
+
+The challenge aims to ensure data is recorded during the same shift, rather than being delayed for hours. A streamlined form with clear validation facilitates this; however, it does not guarantee the objective on its own—actual entry timing should be measured following implementation.
+Feature 4 — Controlled Corrections & Audit Trail
+
+Requirements:
+- Allow production records to be corrected based on user permissions.
+- Require a reason for the correction when applicable.
+- Log the user who performed the edit and the timestamp.
+- Retain both the previous and new values ​​for significant changes.
+- Prevent the silent modification of approved records.
+- Verify the impact of any correction on traceability or order-related quantities before finalizing the change.
+How does this address the challenge?
+
+It provides a clear, reviewable audit trail, ensuring that the history of changes remains transparent and accessible.
+
+Furthermore, it helps address potential concerns regarding the use of the system for individual accountability; while the data becomes subject to review, the policy governing its use must also be clear and fair. Feature 5 — Simple, Permission-Aware Production UI
+
+This feature is not included because we know exactly what bothers Yousef; rather, it is a logical design response to the challenge scenario, which notes that one of the line supervisors is skeptical about using a computer.
+
+Requirements:
+- A concise and clear production form.
+- Use of selection menus for recurring fields.
+- Automatic population of the production line if a user is assigned to a specific one, with the option to change it only if their permissions allow.
+- Clear buttons for saving, editing, and going back.
+- Understandable feedback messages for both success and error scenarios.
+- Permissions that prevent users from modifying data outside their scope of work.
+- No requirement for barcode scanners or new hardware in the initial version.
+
+How does it address the challenge?
+
+It reduces the friction associated with data entry and supports system adoption—without assuming that supervisors will inherently reject it, or that design alone can solve the underlying issue.
