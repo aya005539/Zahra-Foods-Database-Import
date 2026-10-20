@@ -13,4 +13,6 @@ export const ProductionBatchRegistrationState = {
   legacy_unknown: 'legacy_unknown',
   draft: 'draft',
   complete_unapproved: 'complete_unapproved',
+  approved: 'approved',
+  returned: 'returned',
 } as const;

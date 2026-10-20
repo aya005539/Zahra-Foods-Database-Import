@@ -137,7 +137,7 @@ function ProductionContent({ access }: { access: AccessContext }) {
       </section>
 
       <Notice title="Batch editing is available from batch details" testId="status-workflows-unavailable">
-        <p>Open a batch record and choose Edit to make an authorized correction or finish a draft. A reason is required and the original entry time is preserved. Approvals are not available yet; continue to follow your current site procedures for approval.</p>
+        <p>Open a batch record to make an authorized correction, explicitly submit a draft or returned record, or review a pending submission. Corrections require a reason and preserve the original entry time. Supervisors' own complete submissions are automatically approved; operator and administrator submissions remain pending review.</p>
       </Notice>
     </div>
   );

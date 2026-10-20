@@ -5,12 +5,30 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductionBatchApprovalMethod } from './productionBatchApprovalMethod';
 import type { ProductionBatchRegistrationState } from './productionBatchRegistrationState';
 import type { RawMaterialUsage } from './rawMaterialUsage';
 
 export interface ProductionBatch {
   editVersion?: string;
   registrationState: ProductionBatchRegistrationState;
+  /** @nullable */
+  creatorName?: string | null;
+  isCreator?: boolean;
+  /** @nullable */
+  submittedInstant?: string | null;
+  /** @nullable */
+  approvedInstant?: string | null;
+  /** @nullable */
+  approverName?: string | null;
+  /** @nullable */
+  approvalMethod?: ProductionBatchApprovalMethod;
+  /** @nullable */
+  returnedInstant?: string | null;
+  /** @nullable */
+  returnerName?: string | null;
+  /** @nullable */
+  returnReason?: string | null;
   missingFields: string[];
   /** @nullable */
   producedInstant: string | null;

@@ -7,6 +7,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
 }, "Use a valid calendar date.");
 const integer = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(1000000));
 export const batchFilters = z.object({
+  state: z.enum(["draft","complete_unapproved","approved","returned","legacy_unknown"]).optional(),
   batchNumber: z.string().trim().max(150).optional(),
   product: z.string().trim().max(200).optional(),
   lineId: z.string().regex(/^-?\d+$/).transform(Number).pipe(z.number().int().min(-2147483648).max(2147483647)).optional(),
@@ -35,11 +36,20 @@ export function batchWhere(subject: string, filters: BatchFilters = {}, batchId?
   if (filters.dateFrom) add("b.produced_at >= ?::date", filters.dateFrom);
   if (filters.dateTo) add("b.produced_at < (?::date + interval '1 day')", filters.dateTo);
   if (filters.shift) add("lower(b.shift)=lower(?)", filters.shift);
+  if (filters.state) add("COALESCE(r.state,'legacy_unknown')=?", filters.state);
   if (batchId !== undefined) add("b.batch_id=?", batchId);
   return { text: conditions.join(" AND "), values };
 }
 
 const fields = `md5(row_to_json(b)::text || COALESCE(row_to_json(r)::text,'')) AS "editVersion",
+ (SELECT display_name FROM app_users WHERE user_id=r.created_by) AS "creatorName",
+ COALESCE(r.created_by=(SELECT user_id FROM app_users WHERE auth_subject=$1),false) AS "isCreator",
+ to_char(r.submitted_instant AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "submittedInstant",
+ to_char(r.approved_instant AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "approvedInstant",
+ r.approval_method AS "approvalMethod",
+ to_char(r.returned_instant AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "returnedInstant", r.return_reason AS "returnReason",
+ (SELECT display_name FROM app_users WHERE user_id=r.approved_by) AS "approverName",
+ (SELECT display_name FROM app_users WHERE user_id=r.returned_by) AS "returnerName",
  b.batch_id AS "batchId", b.line_id AS "lineId", p.line_name AS "lineName",
  b.product_name AS product, b.shift, b.produced_qty_kg::text AS "quantityKg",
  b.produced_at::text AS "producedAt", b.entered_at::text AS "enteredAt",

@@ -3,12 +3,13 @@
 ## Scope and decisions
 
 New Batch is at `/production/batches/new`, inside the existing Production app.
-It creates records only. Approval, draft editing/completion, corrections,
-ingredients, inventory and order allocation are not implemented here.
+It creates records; the detail screen supports corrections, explicit draft/returned
+submission and review. Material usage is recorded without inventory deduction.
+Order allocation is separate.
 
 - Active production staff need assigned lines and recording permission. Active
-  administrators retain all-line recording access. Supervisors do not gain a
-  recording permission merely because they can approve.
+  administrators retain all-line recording access. Active supervisors may also
+  record within assigned lines, explicitly by role rather than approval capability.
 - Identifiers are manually supplied, unique and case-sensitive, matching the
   existing database primary key. Outer whitespace is removed by the form;
   direct API callers must supply the identifier without outer whitespace.
@@ -28,7 +29,9 @@ ingredients, inventory and order allocation are not implemented here.
 - New drafts require identifier, line, at least one raw-material lot and a positive
   consumed quantity for every lot; other supplied values must be valid.
   Complete records require identifier, line, product, shift, quantity and actual
-  production time. Neither kind is approved. Historical status stays unknown.
+  production time. Drafts are never approved. Operator and administrator complete
+  submissions are pending review; supervisors' own complete submissions are
+  automatically approved. Historical status stays unknown.
 - New entry time is set at first persistence by the database. New production and
   entry instants are separate from local wall-clock fields. Imported values
   remain unchanged and timezone-unknown, with no retroactive classification.
@@ -103,12 +106,12 @@ audited records; there is intentionally no delete or draft-edit action.
    or use an existing active administrator. Open **Production → Register a
    batch** (also available from **Batch records**).
 2. With one authorized line, confirm it is selected automatically. With multiple
-   lines, select one; no unassigned line should appear. A quality/supervisor-only,
+   lines, select one; no unassigned line should appear. A quality-only,
    inactive, unprovisioned or unassigned non-admin account cannot register.
 3. Enter a unique identifier, e.g. `QA-BATCH-20261020-001`, choose an existing
    product, line and **Morning Shift**, enter `12.3456789`, and enter
-   `2026-10-20 09:00:00`. Click **Save as complete** once or twice rapidly.
-   Expect one saved batch labelled **Complete, not approved**, with a separate
+   `2026-10-20 09:00:00`. Click **Submit for review** once or twice rapidly.
+   Expect one saved batch labelled **Pending review**, with a separate
    automatic entry time. Open its detail and batch history.
 4. Register another with a new ID and only a line. Click **Save as draft**.
    Expect **Incomplete draft, not approved** and missing product, shift, quantity
@@ -131,5 +134,58 @@ audited records; there is intentionally no delete or draft-edit action.
     and missing-link notices, not approval or invented material links. Open
     **Orders** and a historical batch; their prior data should be unchanged.
 
-Approval and completing a saved draft require a future separately authorized
-workflow. Do not use the creation form to replace or correct an existing batch.
+Do not use the creation form to replace or correct an existing batch.
+
+## Review and explicit submission
+
+The list's Review status filter includes Pending review, Returned, Approved,
+Draft and Legacy unknown. Assigned active supervisors and administrators can
+review complete pending records from their detail screen. Returns require a
+nonblank correction reason. Supervisors cannot manually approve records they
+created, including old pending records, even with correction permission.
+Administrators retain their existing capabilities but do not autoapprove.
+
+Explicit completion of a supervisor's own new batch, draft or returned record
+sets creator/approver to that supervisor and records equal server submission and
+approval instants with method `automatic` and an `auto_approve` audit event.
+Completing someone else's record preserves the creator and remains pending.
+Ordinary edits do not resubmit returned records or approve pending records.
+Choose Submit complete record explicitly in the correction form to resubmit.
+
+Review uses current transactional grants, the persisted line, row locking and
+the version shown when the page loaded. Stale or duplicate decisions return 409;
+reload to see whether a decision committed after a lost response. All review,
+submission and correction changes are atomic with audit evidence.
+
+Approved corrections still require the separate correction grant, retain approval
+evidence and keep required fields complete. Entry time, material quantities and
+rename relationships are preserved. The last return reason remains visible as
+previous evidence after resubmission, with all decisions retained in audit logs.
+Imported records and preexisting pending records receive no invented submission
+timestamps and no automatic migration approval.
+
+The rerunnable registration upgrade adds nullable review evidence and extends
+audit actions; it does not update records. Apply it through the existing setup
+script before serving the updated API. Verification uses disposable schemas;
+no production deployment or production database changes are part of this work.
+
+### Approval verification
+
+The isolated registration suite covers operator pending submissions, supervisor
+automatic approval and duplicate replay, own versus another creator's draft,
+returned corrections and explicit resubmission, self-approval denial for older
+pending records, manual approval with unknown historical submission time,
+current grants, protected-field forgery, concurrent decisions, audit rollback,
+rerunnable upgrades, original entry times, material usage and approved correction
+evidence. HTTP checks cover authentication, same-origin enforcement, invalid
+requests, authorization and stale decisions. Supervisor lot lookup is checked
+against the same catalog as operator lookup.
+
+A signed-in browser pass verified operator submission, required return reason,
+ordinary returned correction, explicit resubmission and supervisor manual
+approval with provenance. It exposed a supervisor exclusion in the lot catalog's
+second authorization check and stale landing-page copy; both were fixed. The
+lot fix was confirmed with isolated service tests rather than a second browser
+pass. Supervisor autoapproval/draft completion, self-approval control hiding,
+status filtering and mobile layout were not completed in that browser pass.
+Their server transitions are tested; mobile layout is not independently verified.

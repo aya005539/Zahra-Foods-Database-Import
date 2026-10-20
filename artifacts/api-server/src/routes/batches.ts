@@ -4,6 +4,7 @@ import { loadAccess } from "../lib/production-access";
 import { batchFilters, readBatch, readBatches } from "../lib/batches";
 import { createRegistration, registrationChoices, RegistrationError } from "../lib/batch-registration";
 import { editBatch } from "../lib/batch-edit";
+import { reviewBatch } from "../lib/batch-review";
 import { lookupRegistrationLots, registrationLotQuery } from "../lib/registration-lots";
 
 const router: IRouter = Router();
@@ -53,6 +54,16 @@ router.post("/production/batches", async (req, res) => {
   } catch (error) {
     if (!(error instanceof RegistrationError)) throw error;
     res.status(error.status).json({ error: error.message, fieldErrors: error.fieldErrors });
+  }
+});
+router.post("/production/batches/:batchId/review", async (req, res) => {
+  if (req.get("origin") !== `https://${req.get("host")}` || !req.is("application/json")) {
+    res.status(403).json({error:"Same-origin JSON required."}); return;
+  }
+  try { res.json(GetProductionBatchResponse.parse(await reviewBatch(req.user!.id,req.params.batchId,req.body))); }
+  catch (e) {
+    if (!(e instanceof RegistrationError)) throw e;
+    res.status(e.status).json({error:e.message,fieldErrors:e.fieldErrors});
   }
 });
 router.put("/production/batches/:batchId", async (req, res) => {

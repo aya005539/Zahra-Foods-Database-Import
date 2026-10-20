@@ -22,7 +22,7 @@ export function BatchListPage() {
   return <AccessGate>{(access) => <BatchList access={access} />}</AccessGate>;
 }
 
-const FIELDS = ['batchNumber', 'product', 'lineId', 'dateFrom', 'dateTo', 'shift'] as const;
+const FIELDS = ['batchNumber', 'product', 'lineId', 'dateFrom', 'dateTo', 'shift', 'state'] as const;
 type Filters = Record<(typeof FIELDS)[number], string>;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -72,6 +72,7 @@ function BatchList({ access }: { access: AccessContext }) {
   if (url.dateFrom) params.dateFrom = url.dateFrom;
   if (url.dateTo) params.dateTo = url.dateTo;
   if (url.shift.trim()) params.shift = url.shift.trim();
+  if (url.state) params.state = url.state as ListProductionBatchesParams['state'];
 
   const q = useListProductionBatches(params, {
     query: {
@@ -91,7 +92,7 @@ function BatchList({ access }: { access: AccessContext }) {
     navigate(`/production/batches${writeSearch(draft, 1)}`);
   };
   const clear = () => {
-    const empty = { batchNumber: '', product: '', lineId: soleLine ? String(soleLine.id) : '', dateFrom: '', dateTo: '', shift: '' };
+    const empty = { batchNumber: '', product: '', lineId: soleLine ? String(soleLine.id) : '', dateFrom: '', dateTo: '', shift: '', state: '' };
     setDraft(empty);
     navigate(`/production/batches${writeSearch(empty, 1)}`);
   };
@@ -142,6 +143,14 @@ function BatchList({ access }: { access: AccessContext }) {
 
       <form onSubmit={apply} role="search" aria-label="Filter batch records" className="rounded-md border border-card-border bg-card p-5 sm:p-6" data-testid="form-batch-filters">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label htmlFor="batch-state" className="mb-1 block text-sm font-semibold">Review status</label>
+            <select id="batch-state" className={inputCls} value={draft.state} onChange={e=>setDraft({...draft,state:e.target.value})}>
+              <option value="">All statuses</option><option value="complete_unapproved">Pending review</option>
+              <option value="returned">Returned for correction</option><option value="approved">Approved</option>
+              <option value="draft">Draft</option><option value="legacy_unknown">Legacy, state unknown</option>
+            </select>
+          </div>
           <div>
             <label htmlFor={ids.bn} className="mb-1 block text-sm font-semibold">Batch number contains</label>
             <input id={ids.bn} maxLength={150} className={`${inputCls} font-mono`} value={draft.batchNumber} onChange={(e) => setDraft({ ...draft, batchNumber: e.target.value })} data-testid="input-batch-number" placeholder="B-0091" />

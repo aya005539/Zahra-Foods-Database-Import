@@ -460,7 +460,16 @@ export const CreateProductionBatchBody = zod.object({
 
 export const CreateProductionBatchResponse = zod.object({
   "editVersion": zod.string().optional(),
-  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
+  "creatorName": zod.string().nullish(),
+  "isCreator": zod.boolean().optional(),
+  "submittedInstant": zod.string().nullish(),
+  "approvedInstant": zod.string().nullish(),
+  "approverName": zod.string().nullish(),
+  "approvalMethod": zod.union([zod.literal('automatic'),zod.literal('manual'),zod.literal(null)]).nullish(),
+  "returnedInstant": zod.string().nullish(),
+  "returnerName": zod.string().nullish(),
+  "returnReason": zod.string().nullish(),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),
   "enteredInstant": zod.string().nullable(),
@@ -495,6 +504,7 @@ export const listProductionBatchesQueryPageDefault = 1;
 
 
 export const ListProductionBatchesQueryParams = zod.object({
+  "state": zod.enum(['draft', 'complete_unapproved', 'approved', 'returned', 'legacy_unknown']).optional(),
   "batchNumber": zod.coerce.string().max(listProductionBatchesQueryBatchNumberMax).optional(),
   "product": zod.coerce.string().max(listProductionBatchesQueryProductMax).optional(),
   "lineId": zod.coerce.number().int().optional(),
@@ -507,7 +517,16 @@ export const ListProductionBatchesQueryParams = zod.object({
 export const ListProductionBatchesResponse = zod.object({
   "items": zod.array(zod.object({
   "editVersion": zod.string().optional(),
-  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
+  "creatorName": zod.string().nullish(),
+  "isCreator": zod.boolean().optional(),
+  "submittedInstant": zod.string().nullish(),
+  "approvedInstant": zod.string().nullish(),
+  "approverName": zod.string().nullish(),
+  "approvalMethod": zod.union([zod.literal('automatic'),zod.literal('manual'),zod.literal(null)]).nullish(),
+  "returnedInstant": zod.string().nullish(),
+  "returnerName": zod.string().nullish(),
+  "returnReason": zod.string().nullish(),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),
   "enteredInstant": zod.string().nullable(),
@@ -571,6 +590,56 @@ export const GetBatchRegistrationChoicesResponse = zod.object({
 })
 
 
+export const ReviewProductionBatchParams = zod.object({
+  "batchId": zod.coerce.string()
+})
+
+
+export const reviewProductionBatchBodyReasonMax = 1000;
+
+
+
+export const ReviewProductionBatchBody = zod.object({
+  "version": zod.string().min(1),
+  "decision": zod.enum(['approve', 'return']),
+  "reason": zod.string().max(reviewProductionBatchBodyReasonMax).optional()
+})
+
+export const ReviewProductionBatchResponse = zod.object({
+  "editVersion": zod.string().optional(),
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
+  "creatorName": zod.string().nullish(),
+  "isCreator": zod.boolean().optional(),
+  "submittedInstant": zod.string().nullish(),
+  "approvedInstant": zod.string().nullish(),
+  "approverName": zod.string().nullish(),
+  "approvalMethod": zod.union([zod.literal('automatic'),zod.literal('manual'),zod.literal(null)]).nullish(),
+  "returnedInstant": zod.string().nullish(),
+  "returnerName": zod.string().nullish(),
+  "returnReason": zod.string().nullish(),
+  "missingFields": zod.array(zod.string()),
+  "producedInstant": zod.string().nullable(),
+  "enteredInstant": zod.string().nullable(),
+  "timezone": zod.string().nullable(),
+  "batchId": zod.string(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "product": zod.string().nullable(),
+  "shift": zod.string().nullable(),
+  "quantityKg": zod.string().nullable().describe('Recorded decimal quantity in kg; null means not recorded, never inferred as zero'),
+  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.'),
+  "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
+  "expiryDate": zod.string().nullable(),
+  "ingredientLotId": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "rawMaterialUsage": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "consumedKg": zod.string().nullable()
+})).optional()
+})
+
+
 export const UpdateProductionBatchParams = zod.object({
   "batchId": zod.coerce.string()
 })
@@ -605,7 +674,16 @@ export const UpdateProductionBatchBody = zod.object({
 
 export const UpdateProductionBatchResponse = zod.object({
   "editVersion": zod.string().optional(),
-  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
+  "creatorName": zod.string().nullish(),
+  "isCreator": zod.boolean().optional(),
+  "submittedInstant": zod.string().nullish(),
+  "approvedInstant": zod.string().nullish(),
+  "approverName": zod.string().nullish(),
+  "approvalMethod": zod.union([zod.literal('automatic'),zod.literal('manual'),zod.literal(null)]).nullish(),
+  "returnedInstant": zod.string().nullish(),
+  "returnerName": zod.string().nullish(),
+  "returnReason": zod.string().nullish(),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),
   "enteredInstant": zod.string().nullable(),
@@ -635,7 +713,16 @@ export const GetProductionBatchParams = zod.object({
 
 export const GetProductionBatchResponse = zod.object({
   "editVersion": zod.string().optional(),
-  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
+  "creatorName": zod.string().nullish(),
+  "isCreator": zod.boolean().optional(),
+  "submittedInstant": zod.string().nullish(),
+  "approvedInstant": zod.string().nullish(),
+  "approverName": zod.string().nullish(),
+  "approvalMethod": zod.union([zod.literal('automatic'),zod.literal('manual'),zod.literal(null)]).nullish(),
+  "returnedInstant": zod.string().nullish(),
+  "returnerName": zod.string().nullish(),
+  "returnReason": zod.string().nullish(),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),
   "enteredInstant": zod.string().nullable(),

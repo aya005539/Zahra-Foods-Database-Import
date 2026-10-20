@@ -6,7 +6,7 @@ export function capabilities(role: string | null, active: boolean, lineCount: nu
   const admin = active && role === "admin";
   return {
     canManageAccess: admin,
-    canRecord: admin || (scoped && role === "production"),
+    canRecord: admin || (scoped && (role === "production" || role === "supervisor")),
     canApprove: admin || (scoped && role === "supervisor"),
     canCorrectApproved: admin || (scoped && correction),
   };

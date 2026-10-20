@@ -410,6 +410,22 @@ export interface Order {
   version: number;
 }
 
+export type BatchReviewInputDecision = typeof BatchReviewInputDecision[keyof typeof BatchReviewInputDecision];
+
+
+export const BatchReviewInputDecision = {
+  approve: 'approve',
+  return: 'return',
+} as const;
+
+export interface BatchReviewInput {
+  /** @minLength 1 */
+  version: string;
+  decision: BatchReviewInputDecision;
+  /** @maxLength 1000 */
+  reason?: string;
+}
+
 export type ProductionBatchRegistrationState = typeof ProductionBatchRegistrationState[keyof typeof ProductionBatchRegistrationState];
 
 
@@ -417,11 +433,41 @@ export const ProductionBatchRegistrationState = {
   legacy_unknown: 'legacy_unknown',
   draft: 'draft',
   complete_unapproved: 'complete_unapproved',
+  approved: 'approved',
+  returned: 'returned',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ProductionBatchApprovalMethod = typeof ProductionBatchApprovalMethod[keyof typeof ProductionBatchApprovalMethod] | null;
+
+
+export const ProductionBatchApprovalMethod = {
+  automatic: 'automatic',
+  manual: 'manual',
 } as const;
 
 export interface ProductionBatch {
   editVersion?: string;
   registrationState: ProductionBatchRegistrationState;
+  /** @nullable */
+  creatorName?: string | null;
+  isCreator?: boolean;
+  /** @nullable */
+  submittedInstant?: string | null;
+  /** @nullable */
+  approvedInstant?: string | null;
+  /** @nullable */
+  approverName?: string | null;
+  /** @nullable */
+  approvalMethod?: ProductionBatchApprovalMethod;
+  /** @nullable */
+  returnedInstant?: string | null;
+  /** @nullable */
+  returnerName?: string | null;
+  /** @nullable */
+  returnReason?: string | null;
   missingFields: string[];
   /** @nullable */
   producedInstant: string | null;
@@ -631,6 +677,7 @@ export type ListOrders200 = {
 };
 
 export type ListProductionBatchesParams = {
+state?: ListProductionBatchesState;
 /**
  * @maxLength 150
  */
@@ -651,6 +698,17 @@ shift?: string;
  */
 page?: number;
 };
+
+export type ListProductionBatchesState = typeof ListProductionBatchesState[keyof typeof ListProductionBatchesState];
+
+
+export const ListProductionBatchesState = {
+  draft: 'draft',
+  complete_unapproved: 'complete_unapproved',
+  approved: 'approved',
+  returned: 'returned',
+  legacy_unknown: 'legacy_unknown',
+} as const;
 
 export type ListProductionBatches200 = {
   items: ProductionBatch[];

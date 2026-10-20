@@ -16,7 +16,7 @@ export function BatchEditForm({ batch, access, onClose }: { batch: ProductionBat
     product: batch.product ?? '', shift: batch.shift ?? '', quantityKg: batch.quantityKg ?? '',
     productionLocal: batch.producedAt ?? '', expiryDate: batch.expiryDate ?? '',
     ingredientLotId: batch.ingredientLotId ?? '', notes: batch.notes ?? '', reason: '',
-    mode: batch.registrationState === 'draft' ? 'draft' : 'complete',
+    mode: '',
     timeDisambiguation: '',
   });
   const [errors, setErrors] = useState<Record<string,string>>({});
@@ -44,7 +44,7 @@ export function BatchEditForm({ batch, access, onClose }: { batch: ProductionBat
       product: values.product || null, shift: values.shift || null, quantityKg: values.quantityKg || null,
       productionLocal: values.productionLocal || null, expiryDate: values.expiryDate || null,
       ingredientLotId: values.ingredientLotId || null, notes: values.notes || null,
-      ...(batch.registrationState !== 'legacy_unknown' ? { mode: values.mode as 'draft' | 'complete' } : {}),
+      ...(values.mode ? { mode: values.mode as 'draft' | 'complete' } : {}),
       ...(values.timeDisambiguation ? { timeDisambiguation: values.timeDisambiguation as 'earlier' | 'later' } : {}),
     };
     try {
@@ -61,7 +61,7 @@ export function BatchEditForm({ batch, access, onClose }: { batch: ProductionBat
   }
   return <form onSubmit={submit} className="space-y-5 rounded-md border bg-card p-5" aria-busy={save.isPending} data-testid="form-edit-batch">
     <h2 className="text-xl font-semibold">Edit batch</h2>
-    <p className="text-sm text-muted-foreground">Changes are audited with your reason. Original entry time is preserved. Production time {batch.registrationState === 'legacy_unknown' ? 'remains timezone-unknown wall-clock text' : `uses ${batch.timezone}`}. Approval status is not granted by editing.</p>
+    <p className="text-sm text-muted-foreground">Changes are audited with your reason. Original entry time is preserved. Ordinary edits do not submit or approve a record. Explicit completion of your own draft or returned record {access.role === 'supervisor' && batch.isCreator ? 'automatically approves it' : 'sends it for review'}.</p>
     {errors.form && <p role="alert" className="text-destructive">{errors.form}</p>}
     <div className="grid gap-5 sm:grid-cols-2">
       {field('batchId', 'Batch number', <input {...props('batchId')} maxLength={200} required />)}
@@ -78,8 +78,8 @@ export function BatchEditForm({ batch, access, onClose }: { batch: ProductionBat
       {field('productionLocal', 'Produced at (YYYY-MM-DD HH:mm:ss)', <input {...props('productionLocal')} placeholder="2026-10-20 09:00:00" />)}
       {field('expiryDate', 'Expiry Date (optional)', <input {...props('expiryDate')} type="date" />)}
       {field('ingredientLotId', 'Ingredient lot reference (legacy)', <input {...props('ingredientLotId')} />)}
-      {batch.registrationState !== 'legacy_unknown' && field('mode', 'Registration state', <select {...props('mode')}>
-        <option value="draft">Draft, not approved</option><option value="complete">Complete, not approved</option>
+      {['draft','returned'].includes(batch.registrationState) && field('mode', 'Submission', <select {...props('mode')}>
+        <option value="">Save corrections only</option><option value="complete">Submit complete record</option>
       </select>)}
       {errors.productionLocal?.match(/twice|earlier|later/) && field('timeDisambiguation', 'Repeated clock time', <select {...props('timeDisambiguation')}>
         <option value="">Choose occurrence</option><option value="earlier">Earlier</option><option value="later">Later</option>

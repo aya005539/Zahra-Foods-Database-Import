@@ -10,6 +10,7 @@ import { searchTraceability } from "./traceability";
 import { CreateProductionBatchResponse, GetProductionBatchResponse, GetBatchRegistrationChoicesResponse } from "@workspace/api-zod";
 import { createRegistration, productionInstant, registrationChoices, validateRegistration, RegistrationError } from "./batch-registration";
 import { editBatch } from "./batch-edit";
+import { reviewBatch } from "./batch-review";
 import { readBatch } from "./batches";
 import { lookupRegistrationLots, registrationLotQuery } from "./registration-lots";
 
@@ -117,8 +118,111 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     assert.equal((await registrationChoices("admin",fixture)).lines.length, 2);
     await fixture.query(`INSERT INTO raw_ingredient_lots(lot_id,ingredient_name)
       VALUES('USAGE-A','Same ingredient'),('USAGE-B','Same ingredient'),('USAGE-C','Unknown quantity')`);
+    await fixture.query(`INSERT INTO app_users(auth_subject,display_name,role) VALUES
+      ('supervisor','Supervisor fixture','supervisor'),('reviewer','Reviewer fixture','supervisor');
+      INSERT INTO user_line_assignments SELECT user_id,1 FROM app_users WHERE role='supervisor'`);
+    const correction = (b: Awaited<ReturnType<typeof readBatch>>, extra = {}) => ({
+      version:b.editVersion,reason:"Correct fixture",batchId:b.batchId,lineId:b.lineId,
+      product:b.product,shift:b.shift,quantityKg:b.quantityKg,productionLocal:b.producedAt,
+      expiryDate:b.expiryDate,ingredientLotId:b.ingredientLotId,notes:b.notes,...extra,
+    });
+    const autoInput = {...complete(),batchId:"AUTO"};
+    await Promise.all([createRegistration("supervisor",autoInput,fixture),createRegistration("supervisor",autoInput,fixture)]);
+    const auto = await readBatch("supervisor","AUTO",fixture);
+    assert.equal(auto.registrationState,"approved");
+    assert.equal(auto.approvalMethod,"automatic");
+    assert.equal(auto.approvedInstant,auto.submittedInstant);
+    assert.equal(auto.isCreator,true);
+    const autoEvidence = (await fixture.query(`SELECT r.*,a.actor_id,a.after_values FROM batch_registrations r
+      JOIN audit_logs a ON a.entity_key->>'batchId'=r.batch_id AND a.action='auto_approve' WHERE r.batch_id='AUTO'`)).rows[0];
+    assert.equal(autoEvidence.created_by,autoEvidence.approved_by);
+    assert.equal(autoEvidence.actor_id,autoEvidence.created_by);
+    assert.equal(autoEvidence.after_values.approval_method,"automatic");
+    assert.equal((await fixture.query("SELECT count(*)::int AS n FROM audit_logs WHERE action='auto_approve' AND entity_key->>'batchId'='AUTO'")).rows[0].n,1);
+    assert.ok(!(await searchTraceability("supervisor","AUTO",fixture)).matches[0].batches[0].warnings.some(w=>/not approved/.test(w.message)));
+    await assert.rejects(editBatch("supervisor","AUTO",correction(auto),fixture), (e: unknown)=>e instanceof RegistrationError && e.status===403);
+    const adminAuto = await readBatch("admin","AUTO",fixture);
+    await assert.rejects(editBatch("admin","AUTO",correction(adminAuto,{product:null}),fixture));
+    const autoEdited = await editBatch("admin","AUTO",correction(adminAuto,{notes:"Approved correction",productionLocal:"2026-10-20 10:00:00"}),fixture);
+    assert.equal(autoEdited.approvedInstant,auto.approvedInstant);
+    assert.equal(autoEdited.approvalMethod,"automatic");
+    assert.notEqual(autoEdited.producedInstant,auto.producedInstant);
+    for (const owner of ["supervisor","worker"]) {
+      const id = `DRAFT-${owner}`;
+      await createRegistration(owner,{...draft(),batchId:id},fixture);
+      const b = await readBatch(owner,id,fixture);
+      assert.equal(b.registrationState,"draft");
+      assert.equal(b.submittedInstant,null);
+      const completed = await editBatch("supervisor",id,correction(b,{mode:"complete",product:"Fixture product",
+        shift:"Morning Shift",quantityKg:"1.123456789",productionLocal:"2026-10-20 09:00:00"}),fixture);
+      assert.equal(completed.registrationState,owner==="supervisor" ? "approved" : "complete_unapproved");
+      assert.equal(completed.enteredInstant,b.enteredInstant);
+      assert.equal(completed.creatorName,b.creatorName);
+      assert.deepEqual(completed.rawMaterialUsage,b.rawMaterialUsage);
+    }
+    const pendingInput = {...complete(),batchId:"REVIEW"};
+    await createRegistration("worker",pendingInput,fixture);
+    let review = await readBatch("reviewer","REVIEW",fixture);
+    assert.ok(review.submittedInstant);
+    const decision = {version:review.editVersion,decision:"approve"};
+    await assert.rejects(reviewBatch("worker","REVIEW",decision,fixture));
+    await assert.rejects(reviewBatch("reviewer","REVIEW",{...decision,approved_by:"forged"},fixture));
+    await assert.rejects(reviewBatch("reviewer","REVIEW",{...decision,decision:"return",reason:" "},fixture));
+    const returned = await reviewBatch("reviewer","REVIEW",{...decision,decision:"return",reason:"Correct output"},fixture);
+    assert.equal(returned.returnReason,"Correct output");
+    assert.equal(returned.registrationState,"returned");
+    await assert.rejects(reviewBatch("reviewer","REVIEW",decision,fixture));
+    const ordinary = await editBatch("worker","REVIEW",correction(returned,{quantityKg:"7.12345"}),fixture);
+    assert.equal(ordinary.registrationState,"returned");
+    assert.equal(ordinary.submittedInstant,returned.submittedInstant);
+    review = await editBatch("worker","REVIEW",correction(ordinary,{mode:"complete"}),fixture);
+    assert.equal(review.registrationState,"complete_unapproved");
+    const race = await Promise.allSettled([
+      reviewBatch("reviewer","REVIEW",{version:review.editVersion,decision:"approve"},fixture),
+      reviewBatch("supervisor","REVIEW",{version:review.editVersion,decision:"return",reason:"Race"},fixture),
+    ]);
+    assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
+    // Existing supervisor-owned pending records are not autoapproved on ordinary edits.
+    await createRegistration("worker",{...complete(),batchId:"OLD-PENDING"},fixture);
+    await fixture.query(`UPDATE batch_registrations SET created_by=(SELECT user_id FROM app_users WHERE auth_subject='supervisor'),
+      submitted_instant=NULL WHERE batch_id='OLD-PENDING'`);
+    const old = await readBatch("supervisor","OLD-PENDING",fixture);
+    const oldEdited = await editBatch("supervisor","OLD-PENDING",correction(old,{mode:"complete"}),fixture);
+    assert.equal(oldEdited.registrationState,"complete_unapproved");
+    assert.equal(oldEdited.submittedInstant,null);
+    await assert.rejects(reviewBatch("supervisor","OLD-PENDING",{version:oldEdited.editVersion,decision:"approve"},fixture),
+      (e: unknown)=>e instanceof RegistrationError && e.status===403);
+    const ownReturn = await reviewBatch("reviewer","OLD-PENDING",{version:oldEdited.editVersion,decision:"return",reason:"Resubmit corrected record"},fixture);
+    const ownResubmit = await editBatch("supervisor","OLD-PENDING",correction(ownReturn,{mode:"complete"}),fixture);
+    assert.equal(ownResubmit.registrationState,"approved");
+    assert.equal(ownResubmit.approvalMethod,"automatic");
+    assert.equal(ownResubmit.enteredInstant,old.enteredInstant);
+    // Restore a pending fixture solely to exercise denial and transactional rollback.
+    await fixture.query(`UPDATE batch_registrations SET state='complete_unapproved',submitted_instant=NULL,
+      approved_by=NULL,approved_instant=NULL,approval_method=NULL WHERE batch_id='OLD-PENDING'`);
+    oldEdited.editVersion = (await readBatch("admin","OLD-PENDING",fixture)).editVersion;
+    await fixture.query("UPDATE app_users SET is_active=false WHERE auth_subject='reviewer'");
+    await assert.rejects(reviewBatch("reviewer","OLD-PENDING",{version:oldEdited.editVersion,decision:"approve"},fixture));
+    await fixture.query("UPDATE app_users SET is_active=true WHERE auth_subject='reviewer'");
+    await fixture.query("DELETE FROM user_line_assignments WHERE user_id=(SELECT user_id FROM app_users WHERE auth_subject='reviewer')");
+    await assert.rejects(reviewBatch("reviewer","OLD-PENDING",{version:oldEdited.editVersion,decision:"approve"},fixture));
+    await assert.rejects(createRegistration("supervisor",{...complete(),lineId:2,batchId:"NO-LINE"},fixture));
+    await fixture.query("ALTER TABLE audit_logs ADD CONSTRAINT review_failure CHECK(action NOT IN ('approve','auto_approve')) NOT VALID");
+    await assert.rejects(reviewBatch("admin","OLD-PENDING",{version:oldEdited.editVersion,decision:"approve"},fixture));
+    assert.equal((await readBatch("admin","OLD-PENDING",fixture)).registrationState,"complete_unapproved");
+    await assert.rejects(createRegistration("supervisor",{...complete(),batchId:"AUTO-ROLLBACK"},fixture));
+    assert.equal(await readBatch("admin","AUTO-ROLLBACK",fixture),undefined);
+    await fixture.query("ALTER TABLE audit_logs DROP CONSTRAINT review_failure");
+    const approved = await reviewBatch("admin","OLD-PENDING",{version:oldEdited.editVersion,decision:"approve"},fixture);
+    assert.equal(approved.approvalMethod,"manual");
+    assert.equal(approved.submittedInstant,null);
+    // Rerunning the upgrade never changes historical evidence or states.
+    await fixture.query(await readFile(new URL("../../../../lib/db/batch-registration.sql", import.meta.url), "utf8"));
+    assert.equal((await readBatch("admin","OLD-PENDING",fixture)).approvedInstant,approved.approvedInstant);
+    assert.equal((await readBatch("admin","SOURCE",fixture)).registrationState,"legacy_unknown");
     await fixture.query("UPDATE raw_ingredient_lots SET supplier='Fixture supplier',received_date='2026-01-01',expiry_date='2027-01-01' WHERE lot_id='USAGE-A'");
     const catalog = await lookupRegistrationLots("worker","",1,fixture);
+    assert.deepEqual(await lookupRegistrationLots("supervisor","",1,fixture),catalog);
     assert.equal(catalog.items.length,3);
     assert.deepEqual(catalog.items[0],{lotId:"USAGE-A",ingredientName:"Same ingredient",supplier:"Fixture supplier",receivedDate:"2026-01-01",expiryDate:"2027-01-01"});
     assert.equal(catalog.items[1].expiryDate,null);
@@ -193,6 +297,18 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
       const url = `http://127.0.0.1:${addr.port}/production/batches`;
       const headers = { "content-type":"application/json", "x-fixture-user":"worker", origin:`https://127.0.0.1:${addr.port}` };
       const post = (body: unknown, h = headers) => fetch(url,{method:"POST",headers:h,body:JSON.stringify(body)});
+      const reviewPost = (body: unknown, h = {...headers,"x-fixture-user":"supervisor"}) =>
+        fetch(`${url}/DRAFT-worker/review`,{method:"POST",headers:h,body:JSON.stringify(body)});
+      const httpPending = await readBatch("supervisor","DRAFT-worker",fixture);
+      const reviewBody = {version:httpPending.editVersion,decision:"approve"};
+      assert.equal((await reviewPost(reviewBody,{"content-type":"application/json"} as typeof headers)).status,401);
+      assert.equal((await reviewPost(reviewBody,{...headers,origin:"https://attacker.example"})).status,403);
+      assert.equal((await reviewPost(reviewBody,headers)).status,403);
+      assert.equal((await reviewPost({...reviewBody,approvedInstant:"forged"})).status,400);
+      const httpApproved = await reviewPost(reviewBody);
+      assert.equal(httpApproved.status,200);
+      assert.equal(GetProductionBatchResponse.parse(await httpApproved.json()).approvalMethod,"manual");
+      assert.equal((await reviewPost(reviewBody)).status,409);
       const lotsUrl = `http://127.0.0.1:${addr.port}/production/batch-registration/lots?query=Same`;
       assert.equal((await fetch(lotsUrl)).status,401);
       assert.equal((await fetch(lotsUrl,{headers:{...headers,"x-fixture-user":"viewer"}})).status,403);

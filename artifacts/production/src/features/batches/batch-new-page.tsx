@@ -136,7 +136,7 @@ function BatchNew({ access }: { access: AccessContext }) {
       </Notice>
     );
   } else {
-    body = <RegistrationForm choices={choices.data} onSaved={() => void qc.invalidateQueries({ queryKey: getListProductionBatchesQueryKey() })} />;
+    body = <RegistrationForm access={access} choices={choices.data} onSaved={() => void qc.invalidateQueries({ queryKey: getListProductionBatchesQueryKey() })} />;
   }
 
   return (
@@ -166,7 +166,7 @@ function describedBy(id: string, hint: boolean, err?: string) {
   return parts.length ? parts.join(' ') : undefined;
 }
 
-function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationChoices200; onSaved: () => void }) {
+function RegistrationForm({ access, choices, onSaved }: { access: AccessContext; choices: GetBatchRegistrationChoices200; onSaved: () => void }) {
   const create = useCreateProductionBatch();
   const soleLine = choices.lines.length === 1 ? choices.lines[0] : null;
   const [f, setF] = useState<FormState>({ ...EMPTY, lineId: soleLine ? String(soleLine.id) : '' });
@@ -256,7 +256,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
           <CheckCircle2 aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
           <div className="space-y-2">
             <h2 className="text-lg font-semibold">
-              Batch <span className="font-mono">{saved.batchId}</span> saved as {saved.registrationState === 'draft' ? 'a draft' : 'complete, not approved'}
+              Batch <span className="font-mono">{saved.batchId}</span> saved as {saved.registrationState === 'draft' ? 'a draft' : saved.registrationState === 'approved' ? 'approved automatically' : 'pending review'}
             </h2>
             <RegistrationBadge state={saved.registrationState} />
             {saved.missingFields.length ? <p className="text-sm text-muted-foreground">Still missing: {saved.missingFields.join(', ')}</p> : null}
@@ -345,13 +345,13 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
 
       <div className="flex flex-wrap gap-3 border-t border-border pt-5">
         <Button type="submit" className="min-h-11" disabled={pending || noProducts} data-testid="button-save-complete">
-          <CheckCircle2 aria-hidden="true" className="mr-2 h-4 w-4" /> {pending ? 'Saving...' : 'Save as complete'}
+          <CheckCircle2 aria-hidden="true" className="mr-2 h-4 w-4" /> {pending ? 'Saving...' : access.role === 'supervisor' ? 'Submit and approve' : 'Submit for review'}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" disabled={pending} onClick={() => void submit('draft')} data-testid="button-save-draft">
           <Save aria-hidden="true" className="mr-2 h-4 w-4" /> Save as draft
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Every new batch, including a draft, requires an identifier, line, at least one raw-material lot and consumed kg for each lot. Complete records also require product, shift, output quantity and production time. Batch Expiry Date is optional. Saved batches are not approved.</p>
+      <p className="text-sm text-muted-foreground">Every new batch, including a draft, requires an identifier, line, at least one raw-material lot and consumed kg for each lot. Complete records also require product, shift, output quantity and production time. Batch Expiry Date is optional. Drafts are never approved. {access.role === 'supervisor' ? 'Your complete submissions are automatically approved.' : 'Complete submissions remain pending review.'}</p>
     </form>
   );
 }

@@ -3,7 +3,9 @@ import type { ProductionBatchRegistrationState } from '@workspace/api-client-rea
 export const STATE_LABEL: Record<ProductionBatchRegistrationState, string> = {
   legacy_unknown: 'Legacy, state unknown',
   draft: 'Incomplete draft, not approved',
-  complete_unapproved: 'Complete, not approved',
+  complete_unapproved: 'Pending review',
+  approved: 'Approved',
+  returned: 'Returned for correction',
 };
 
 export function RegistrationBadge({ state }: { state: ProductionBatchRegistrationState }) {

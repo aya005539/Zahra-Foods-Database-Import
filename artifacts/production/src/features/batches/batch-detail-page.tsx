@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { getGetProductionBatchQueryKey, useGetProductionBatch, type AccessContext, type ProductionBatch, type RawMaterialUsage } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { BatchEditForm } from './batch-edit-form';
+import { BatchReviewControls } from './batch-review-controls';
 import { PageHeader } from '@/shared/ui/page-header';
 import { Notice } from '@/shared/ui/notice';
 import { useDocumentTitle } from '@/shared/ui/use-document-title';
@@ -136,11 +137,19 @@ function BatchDetail({ batchId, access }: { batchId: string | null; access: Acce
       <section aria-labelledby="batch-fields-title" className="rounded-md border border-card-border bg-card" data-testid="section-batch-detail">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4 sm:px-6">
           <h2 id="batch-fields-title" className="text-xl font-semibold">Recorded fields</h2>
-          {(access.canCorrectApproved || (access.canRecord && b.registrationState !== 'legacy_unknown')) && b.editVersion &&
+          {(access.canCorrectApproved || (access.canRecord && ['draft','returned','complete_unapproved'].includes(b.registrationState))) && b.editVersion &&
             <Button onClick={() => setEditing(b)} data-testid="button-edit-batch">Edit</Button>}
         </div>
+        <BatchReviewControls batch={b} access={access} />
         <dl className="divide-y divide-border">
-          <Row label="Registration state" hint={b.registrationState === 'legacy_unknown' ? 'Imported history. Whether it was complete or approved is not known.' : 'Not approved. Corrections are recorded in the audit history.'}>
+          <Row label="Created by"><Value v={b.creatorName ?? null} /></Row>
+          <Row label="Submitted at"><Instant iso={b.submittedInstant ?? null} tz={b.timezone} /></Row>
+          <Row label="Approval"><Value v={b.approverName ? `${b.approverName} — ${b.approvalMethod} approval` : null} /></Row>
+          <Row label="Approved at"><Instant iso={b.approvedInstant ?? null} tz={b.timezone} /></Row>
+          {b.returnReason && <Row label={b.registrationState === 'returned' ? 'Correction required' : 'Previous return reason'}>
+            <p>{b.returnReason}</p><p>{b.returnerName}</p><Instant iso={b.returnedInstant ?? null} tz={b.timezone} />
+          </Row>}
+          <Row label="Registration state" hint={b.registrationState === 'legacy_unknown' ? 'Imported history. Whether it was complete or approved is not known.' : 'Corrections and review decisions are recorded in the audit history.'}>
             <RegistrationBadge state={b.registrationState} />
           </Row>
           {b.missingFields.length ? (

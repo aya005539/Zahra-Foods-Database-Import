@@ -27,6 +27,7 @@ import type {
   BatchEditInput,
   BatchRegistrationError,
   BatchRegistrationInput,
+  BatchReviewInput,
   CapacityLine,
   CapacitySchedules,
   GetBatchRegistrationChoices200,
@@ -1101,6 +1102,89 @@ export function useGetBatchRegistrationChoices<TData = Awaited<ReturnType<typeof
 
 
 
+
+export const getReviewProductionBatchUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/production/batches/${batchId}/review`
+}
+
+export const reviewProductionBatch = async (batchId: string,
+    batchReviewInput: BatchReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<ProductionBatch> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ProductionBatch>(getReviewProductionBatchUrl(batchId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(batchReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewProductionBatchMutationKey = () => ['reviewProductionBatch'] as const;
+
+export const getReviewProductionBatchMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProductionBatch>>, TError,ReviewProductionBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewProductionBatch>>, TError,ReviewProductionBatchMutationVariables, TContext> => {
+
+const mutationKey = getReviewProductionBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewProductionBatch>>, ReviewProductionBatchMutationVariables> = (props) => {
+          const {batchId,data} = props ?? {};
+
+          return  reviewProductionBatch(batchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewProductionBatchMutationResult = NonNullable<Awaited<ReturnType<typeof reviewProductionBatch>>>
+    export type ReviewProductionBatchMutationBody = BodyType<BatchReviewInput>
+    export type ReviewProductionBatchMutationError = ErrorType<void>
+    export type ReviewProductionBatchMutationVariables = {batchId: string;data: BodyType<BatchReviewInput>}
+
+    export const useReviewProductionBatch = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewProductionBatch>>, TError,ReviewProductionBatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewProductionBatch>>,
+        TError,
+        ReviewProductionBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewProductionBatchMutationOptions(options));
+    }
 
 export const getUpdateProductionBatchUrl = (batchId: string,) => {
 

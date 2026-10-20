@@ -192,6 +192,7 @@ paths:
     get:
       operationId: listProductionBatches
       parameters:
+        - {name: state, in: query, schema: {type: string, enum: [draft, complete_unapproved, approved, returned, legacy_unknown]}}
         - {name: batchNumber, in: query, schema: {type: string, maxLength: 150}}
         - {name: product, in: query, schema: {type: string, maxLength: 200}}
         - {name: lineId, in: query, schema: {type: integer}}
@@ -247,6 +248,26 @@ paths:
                   shifts: {type: array, items: {type: string}}
                   timezone: {type: string}
         "403": {description: Recording permission required}
+  /production/batches/{batchId}/review:
+    post:
+      operationId: reviewProductionBatch
+      parameters:
+        - {name: batchId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/BatchReviewInput"}
+      responses:
+        "200":
+          description: Reviewed batch
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProductionBatch"}
+        "400": {description: Invalid decision}
+        "403": {description: Not authorized}
+        "404": {description: Not available}
+        "409": {description: Stale or ineligible record}
   /production/batches/{batchId}:
     put:
       operationId: updateProductionBatch
@@ -652,12 +673,29 @@ components:
         createdAt: {type: string}
         updatedAt: {type: string}
         version: {type: integer}
+    BatchReviewInput:
+      type: object
+      additionalProperties: false
+      required: [version, decision]
+      properties:
+        version: {type: string, minLength: 1}
+        decision: {type: string, enum: [approve, return]}
+        reason: {type: string, maxLength: 1000}
     ProductionBatch:
       type: object
       required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes, registrationState, missingFields, producedInstant, enteredInstant, timezone]
       properties:
         editVersion: {type: string}
-        registrationState: {type: string, enum: [legacy_unknown, draft, complete_unapproved]}
+        registrationState: {type: string, enum: [legacy_unknown, draft, complete_unapproved, approved, returned]}
+        creatorName: {type: [string, "null"]}
+        isCreator: {type: boolean}
+        submittedInstant: {type: [string, "null"]}
+        approvedInstant: {type: [string, "null"]}
+        approverName: {type: [string, "null"]}
+        approvalMethod: {type: [string, "null"], enum: [automatic, manual, null]}
+        returnedInstant: {type: [string, "null"]}
+        returnerName: {type: [string, "null"]}
+        returnReason: {type: [string, "null"]}
         missingFields: {type: array, items: {type: string}}
         producedInstant: {type: [string, "null"]}
         enteredInstant: {type: [string, "null"]}

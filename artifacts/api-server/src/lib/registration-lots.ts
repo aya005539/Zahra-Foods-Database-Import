@@ -16,7 +16,7 @@ export async function lookupRegistrationLots(subject: string, query = "", page =
     supplier,received_date::text AS "receivedDate",expiry_date::text AS "expiryDate"
     FROM raw_ingredient_lots WHERE
     EXISTS (SELECT 1 FROM app_users u WHERE u.auth_subject=$1 AND u.is_active
-      AND (u.role='admin' OR (u.role='production' AND EXISTS (
+      AND (u.role='admin' OR (u.role IN ('production','supervisor') AND EXISTS (
         SELECT 1 FROM user_line_assignments a WHERE a.user_id=u.user_id))))
     AND (strpos(lower(lot_id),lower($2))>0 OR strpos(lower(ingredient_name),lower($2))>0)
     ORDER BY lot_id LIMIT 21 OFFSET $3`, [subject, query, (page - 1) * 20]);

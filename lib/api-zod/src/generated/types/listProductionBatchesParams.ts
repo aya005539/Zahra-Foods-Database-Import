@@ -5,8 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListProductionBatchesState } from './listProductionBatchesState';
 
 export type ListProductionBatchesParams = {
+state?: ListProductionBatchesState;
 /**
  * @maxLength 150
  */

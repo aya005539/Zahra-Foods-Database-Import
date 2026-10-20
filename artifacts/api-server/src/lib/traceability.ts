@@ -57,7 +57,8 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  WHERE l.batch_id=b.batch_id),'[]'::jsonb) AS "finishedLots",
  COALESCE((SELECT jsonb_build_array(jsonb_build_object('code',r.state,'message',
  CASE WHEN r.state='draft' THEN 'Incomplete draft — not approved production.'
- ELSE 'Complete record — not approved.' END)) FROM batch_registrations r WHERE r.batch_id=b.batch_id),'[]'::jsonb) AS warnings
+  WHEN r.state='returned' THEN 'Returned for correction — not approved: ' || r.return_reason
+  ELSE 'Pending review — not approved.' END)) FROM batch_registrations r WHERE r.batch_id=b.batch_id AND r.state<>'approved'),'[]'::jsonb) AS warnings
  FROM scoped b LEFT JOIN production_lines p USING(line_id)
  WHERE b.batch_id IN (SELECT batch_id FROM root_batches)
 )

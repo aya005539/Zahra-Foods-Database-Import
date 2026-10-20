@@ -4,6 +4,7 @@ import { CreateProductionBatchBody } from "@workspace/api-zod";
 import { pool } from "@workspace/db";
 import { loadAccess } from "./production-access";
 import { batchWhere } from "./batches";
+import { submitBatch } from "./batch-review";
 
 export class RegistrationError extends Error {
   constructor(public status: number, public fieldErrors: Record<string, string>, message = "Check the highlighted fields.") { super(message); }
@@ -142,6 +143,7 @@ export async function createRegistration(subject: string, input: unknown, databa
     await db.query(`INSERT INTO audit_logs(actor_id,actor_kind,entity_type,entity_key,action,after_values,request_id)
       VALUES($1,'user','batch_registration',$2,'create',$3,$4)`,
     [actor, JSON.stringify({ batchId: data.batchId }), JSON.stringify({ ...data, ...metadata }), data.requestKey]);
+    if (data.mode === "complete") await submitBatch(db, data.batchId, actor, (await loadAccess(subject, db)).role);
     await db.query("COMMIT");
     return data.batchId;
   } catch (error) { await db.query("ROLLBACK"); throw error; }

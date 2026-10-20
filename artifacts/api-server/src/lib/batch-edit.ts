@@ -5,6 +5,7 @@ import { pool } from "@workspace/db";
 import { loadAccess } from "./production-access";
 import { readBatch } from "./batches";
 import { productionInstant, RegistrationError, SHIFTS } from "./batch-registration";
+import { submitBatch } from "./batch-review";
 
 export async function editBatch(subject: string, id: string, raw: unknown, database = pool) {
   const parsed = UpdateProductionBatchBody.strict().safeParse(raw);
@@ -19,7 +20,7 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
     if (!before) throw new RegistrationError(404, { form: "Batch not found or not available." });
     const access = await loadAccess(subject, db);
     // Unknown historical status is not evidence that a batch was unapproved.
-    const unapproved = ["draft", "complete_unapproved"].includes(before.registrationState);
+    const unapproved = ["draft", "complete_unapproved", "returned"].includes(before.registrationState);
     if (!(unapproved ? access.canRecord || access.canCorrectApproved : access.canCorrectApproved)) {
       throw new RegistrationError(403, { form: "Correction permission required for this record." });
     }
@@ -55,10 +56,12 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
       } catch (e) { errors.productionLocal = e instanceof Error && e.message ? e.message : "Enter a valid production date and time."; }
     }
     const missing = (["product", "shift", "quantityKg", "productionLocal"] as const).filter(k => d[k] === null);
-    const state = unapproved && d.mode ? (d.mode === "draft" ? "draft" : "complete_unapproved") : before.registrationState;
-    if (unapproved && d.lineId === null) errors.lineId = "A registered batch requires a production line.";
+    const submitting = ["draft","returned"].includes(before.registrationState) && d.mode === "complete";
+    const state = submitting ? "complete_unapproved" : before.registrationState;
+    if (d.mode === "draft" && before.registrationState !== "draft") errors.mode = "Submitted records cannot be changed back to drafts.";
+    if (before.registrationState !== "legacy_unknown" && d.lineId === null) errors.lineId = "A registered batch requires a production line.";
     if (!unapproved && d.mode) errors.mode = "Historical or approved status cannot be changed here.";
-    if (state === "complete_unapproved") for (const key of missing) errors[key] = "Required for a complete record.";
+    if (["complete_unapproved","approved"].includes(state)) for (const key of missing) errors[key] = "Required for a complete record.";
     if (d.ingredientLotId !== null && !(await db.query("SELECT 1 FROM raw_ingredient_lots WHERE lot_id=$1", [d.ingredientLotId])).rowCount) errors.ingredientLotId = "Enter an existing ingredient lot ID or leave blank.";
     if (Object.keys(errors).length) throw new RegistrationError(400, errors);
     if (d.batchId !== id) {
@@ -77,10 +80,11 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
     await db.query(`UPDATE batch_records SET line_id=$2,product_name=$3,shift=$4,produced_qty_kg=$5::numeric,
       produced_at=$6::timestamp,expiry_date=$7::date,ingredient_lot_id=$8,notes=$9 WHERE batch_id=$1`,
     [d.batchId,d.lineId,d.product,d.shift,d.quantityKg,d.productionLocal,d.expiryDate,d.ingredientLotId,d.notes]);
-    if (unapproved) await db.query(`UPDATE batch_registrations SET state=$2,missing_fields=$3,produced_instant=$4 WHERE batch_id=$1`,
+    if (before.registrationState !== "legacy_unknown") await db.query(`UPDATE batch_registrations SET state=$2,missing_fields=$3,produced_instant=$4 WHERE batch_id=$1`,
       [d.batchId,state,missing,instant]);
-    const after = await readBatch(subject, d.batchId, db);
     const actor = (await db.query("SELECT user_id FROM app_users WHERE auth_subject=$1", [subject])).rows[0].user_id;
+    if (submitting) await submitBatch(db,d.batchId,actor,access.role);
+    const after = await readBatch(subject, d.batchId, db);
     await db.query(`INSERT INTO audit_logs(actor_id,actor_kind,entity_type,entity_key,action,before_values,after_values,reason,request_id)
       VALUES($1,'user','batch',$2,'correct',$3,$4,$5,$6)`,
     [actor,JSON.stringify({ batchId:d.batchId, previousBatchId:id }),JSON.stringify(before),JSON.stringify(after),d.reason.trim(),randomUUID()]);

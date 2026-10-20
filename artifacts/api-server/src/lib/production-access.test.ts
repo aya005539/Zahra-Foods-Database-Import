@@ -17,6 +17,8 @@ test("production entry and supervisor approval are line scoped", () => {
   assert.throws(() => requireProductionLine(access("production"),2,"record"));
   assert.throws(() => requireProductionLine(access("production"),1,"approve"));
   assert.equal(requireProductionLine(access("supervisor"),1,"approve").id,1);
+  assert.equal(requireProductionLine(access("supervisor"),1,"record").id,1);
+  assert.throws(() => requireProductionLine(access("supervisor"),2,"record"));
   assert.throws(() => requireProductionLine(access("supervisor"),2,"approve"));
 });
 test("non-admin users still need an explicit correction grant", () => {

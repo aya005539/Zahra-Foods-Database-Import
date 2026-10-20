@@ -4,6 +4,17 @@ description: User-confirmed factory policies and limits on interpreting them.
 ---
 
 Workers record batches within assigned lines; supervisors review and approve.
+Active supervisors can also record on assigned lines. Their own explicit complete
+submissions (including draft completion and returned resubmission) autoapprove;
+ordinary edits and administrator submissions do not. Supervisors may never
+manually approve their own records, including old pending ones.
+
+**Why:** The user explicitly requested creator-specific automatic approval at
+submission, not a general self-approval permission or historical backfill.
+
+**How to apply:** Keep creator identity immutable, treat draft saves separately,
+and preserve existing approval evidence on authorized approved corrections.
+
 Incomplete drafts are allowed and must be clearly labelled. Authorized personnel
 may correct approved records while preserving the original date. Every correction
 requires a reason. The factory uses morning/evening shifts and Palestine time.
