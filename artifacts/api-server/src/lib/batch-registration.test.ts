@@ -1,6 +1,6 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { pool } from "@workspace/db";
 import { Temporal } from "@js-temporal/polyfill";
@@ -9,6 +9,8 @@ import batchesRouter from "../routes/batches";
 import { searchTraceability } from "./traceability";
 import { CreateProductionBatchResponse, GetProductionBatchResponse, GetBatchRegistrationChoicesResponse } from "@workspace/api-zod";
 import { createRegistration, productionInstant, registrationChoices, validateRegistration, RegistrationError } from "./batch-registration";
+import { editBatch } from "./batch-edit";
+import { readBatch } from "./batches";
 
 after(() => pool.end());
 const draft = () => ({ requestKey: randomUUID(), mode: "draft", batchId: "TEST-BATCH", lineId: 1 });
@@ -45,6 +47,23 @@ test("DST-aware Gaza instants, invalid calendars, gaps and overlaps; no timing c
   const early = productionInstant("2025-10-25T01:30:00", "earlier");
   const late = productionInstant("2025-10-25T01:30:00", "later");
   assert.equal(Temporal.Instant.from(late).epochMilliseconds - Temporal.Instant.from(early).epochMilliseconds, 3600000);
+});
+
+test("optional expiry validates exact calendar dates for drafts and complete records", () => {
+  for (const base of [draft(), complete()]) {
+    const missing = validateRegistration(base).missingFields;
+    for (const expiryDate of ["0001-01-01", "1900-02-28", "2000-02-29", "2024-02-29", "2099-12-31", "9999-12-31"]) {
+      const result = validateRegistration({ ...base, expiryDate });
+      assert.equal(result.data.expiryDate, expiryDate);
+      assert.deepEqual(result.missingFields, missing);
+    }
+    for (const expiryDate of ["", "0000-01-01", "1900-02-29", "2100-02-29", "2026-02-29", "2026-04-31",
+      "2026-13-01", "2026-00-01", "2026-01-00", "2026-1-01", "2026-01-01T00:00:00Z", "2026-01-01 00:00:00",
+      " 2026-01-01", "2026-01-01\n", null, 20260101]) {
+      assert.throws(() => validateRegistration({ ...base, expiryDate }),
+        (e: unknown) => e instanceof RegistrationError && e.status === 400 && !!e.fieldErrors.expiryDate);
+    }
+  }
 });
 
 test("isolated schema: transactional saves, replay/concurrency, scope, revocation, audit rollback", async () => {
@@ -106,9 +125,106 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
       const url = `http://127.0.0.1:${addr.port}/production/batches`;
       const headers = { "content-type":"application/json", "x-fixture-user":"worker", origin:`https://127.0.0.1:${addr.port}` };
       const post = (body: unknown, h = headers) => fetch(url,{method:"POST",headers:h,body:JSON.stringify(body)});
+      for (const mode of ["draft", "complete"] as const) {
+        for (const expiryDate of [undefined, "2000-02-29"]) {
+          const body = { ...(mode === "draft" ? draft() : complete()), batchId: `EXPIRY-${mode}-${expiryDate ?? "NULL"}`,
+            ...(expiryDate === undefined ? {} : { expiryDate }) };
+          const response = await post(body);
+          assert.equal(response.status, 201);
+          const created = CreateProductionBatchResponse.parse(await response.json());
+          assert.equal(created.expiryDate, expiryDate ?? null);
+          assert.ok(!created.missingFields.includes("expiryDate"));
+          const stored = (await fixture.query(`SELECT expiry_date::text AS expiry, expiry_date IS NULL AS absent
+            FROM batch_records WHERE batch_id=$1`, [body.batchId])).rows[0];
+          assert.equal(stored.expiry, expiryDate ?? null);
+          assert.equal(stored.absent, expiryDate === undefined);
+          const detail = GetProductionBatchResponse.parse(await (await fetch(`${url}/${encodeURIComponent(body.batchId)}`, { headers })).json());
+          assert.equal(detail.expiryDate, expiryDate ?? null);
+          const audit = (await fixture.query("SELECT after_values FROM audit_logs WHERE request_id=$1", [body.requestKey])).rows[0].after_values;
+          assert.equal(audit.expiryDate, expiryDate);
+          if (expiryDate === undefined) {
+            // Independent pre-expiry algorithm proves compatibility with older persisted requests.
+            const oldHash = createHash("sha256").update(JSON.stringify({
+              mode: body.mode, batchId: body.batchId, lineId: body.lineId, product: "product" in body ? body.product : null,
+              shift: "shift" in body ? body.shift : null, quantityKg: "quantityKg" in body ? body.quantityKg : null,
+              productionLocal: "productionLocal" in body ? body.productionLocal : null, timeDisambiguation: null,
+            })).digest("hex");
+            assert.equal((await fixture.query("SELECT request_hash FROM batch_registrations WHERE batch_id=$1", [body.batchId])).rows[0].request_hash, oldHash);
+          }
+          const replay = await post(body);
+          assert.equal(replay.status, 201);
+          assert.equal(CreateProductionBatchResponse.parse(await replay.json()).enteredInstant, created.enteredInstant);
+          assert.equal((await post({ ...body, expiryDate: "2030-01-01" })).status, 409);
+          if (expiryDate) {
+            const { expiryDate: _removed, ...withoutExpiry } = body;
+            assert.equal((await post(withoutExpiry)).status, 409);
+          }
+          assert.equal(Number((await fixture.query("SELECT count(*) FROM audit_logs WHERE request_id=$1", [body.requestKey])).rows[0].count), 1);
+        }
+        for (const expiryDate of ["2026-02-29", "1900-02-29", "2026-01-01T00:00:00Z"]) {
+          const response = await post({ ...(mode === "draft" ? draft() : complete()), expiryDate });
+          assert.equal(response.status, 400);
+          assert.match((await response.json() as {fieldErrors: Record<string,string>}).fieldErrors.expiryDate, /valid calendar date/);
+        }
+      }
       assert.equal((await post(draft(),{"content-type":"application/json"} as typeof headers)).status,401);
       assert.equal((await post(draft(),{...headers,origin:"https://attacker.example"})).status,403);
       assert.equal((await post({...draft(),enteredInstant:"forged"})).status,400);
+      const editInput = (b: Awaited<ReturnType<typeof readBatch>>) => ({
+        version: b.editVersion, reason: "Correct fixture data", batchId: b.batchId, lineId: b.lineId,
+        product: b.product, shift: b.shift, quantityKg: b.quantityKg, productionLocal: b.producedAt,
+        expiryDate: b.expiryDate, ingredientLotId: b.ingredientLotId, notes: b.notes,
+      });
+      const editable = await readBatch("worker", "TEST-BATCH", fixture);
+      const edit = editInput(editable);
+      const put = (id: string, body: unknown, h = headers) => fetch(`${url}/${encodeURIComponent(id)}`, {method:"PUT",headers:h,body:JSON.stringify(body)});
+      assert.equal((await put("TEST-BATCH", edit, {"content-type":"application/json"} as typeof headers)).status,401);
+      assert.equal((await put("TEST-BATCH", edit, {...headers,origin:"https://attacker.example"})).status,403);
+      assert.equal((await put("TEST-BATCH", {...edit,enteredAt:"forged"})).status,400);
+      assert.equal((await put("TEST-BATCH", {...edit,reason:"  "})).status,400);
+      assert.equal((await put("TEST-BATCH", {...edit,expiryDate:"2026-02-29"})).status,400);
+      assert.equal((await put("TEST-BATCH", {...edit,lineId:2})).status,403);
+      assert.equal((await put("TEST-BATCH", edit, {...headers,"x-fixture-user":"viewer"})).status,403);
+      const correctedResponse = await put("TEST-BATCH", {...edit,expiryDate:"2032-02-29",notes:"Corrected",quantityKg:"15.2500"});
+      assert.equal(correctedResponse.status,200);
+      const corrected = GetProductionBatchResponse.parse(await correctedResponse.json());
+      assert.equal(corrected.expiryDate,"2032-02-29");
+      assert.equal(corrected.quantityKg,"15.2500");
+      assert.equal(corrected.enteredAt,editable.enteredAt);
+      assert.equal(corrected.enteredInstant,editable.enteredInstant);
+      assert.equal((await put("TEST-BATCH",edit)).status,409);
+      const auditEdit = (await fixture.query("SELECT * FROM audit_logs WHERE entity_type='batch' AND action='correct'")).rows[0];
+      assert.equal(auditEdit.reason,"Correct fixture data");
+      assert.equal(auditEdit.before_values.expiryDate,null);
+      assert.equal(auditEdit.after_values.expiryDate,"2032-02-29");
+      // Rename moves traceability and registration references without losing entry time.
+      await fixture.query(`INSERT INTO raw_ingredient_lots(lot_id) VALUES('EDIT-LOT');
+        INSERT INTO batch_ingredient_lots(batch_id,ingredient_lot_id,origin) VALUES('TEST-BATCH','EDIT-LOT','imported');
+        INSERT INTO finished_lots(finished_lot_id) VALUES('EDIT-FINISHED');
+        INSERT INTO finished_lot_batches VALUES('EDIT-FINISHED','TEST-BATCH')`);
+      const renamed = await editBatch("worker","TEST-BATCH",{...editInput(corrected),batchId:"EDIT-RENAMED",ingredientLotId:"EDIT-LOT"},fixture);
+      assert.equal(renamed.enteredInstant,editable.enteredInstant);
+      assert.equal((await fixture.query("SELECT batch_id FROM batch_ingredient_lots WHERE ingredient_lot_id='EDIT-LOT'")).rows[0].batch_id,"EDIT-RENAMED");
+      assert.equal((await fixture.query("SELECT batch_id FROM finished_lot_batches WHERE finished_lot_id='EDIT-FINISHED'")).rows[0].batch_id,"EDIT-RENAMED");
+      // Legacy edits require explicit correction access and preserve wall-clock history.
+      const legacyBefore = await readBatch("admin","SOURCE",fixture);
+      await assert.rejects(editBatch("worker","SOURCE",editInput(legacyBefore),fixture), (e: unknown) => e instanceof RegistrationError && e.status===403);
+      const legacyEdited = await editBatch("admin","SOURCE",{...editInput(legacyBefore),productionLocal:"2000-02-29 08:09:10.123456",expiryDate:"2001-01-01",notes:"Legacy correction"},fixture);
+      assert.equal(legacyEdited.registrationState,"legacy_unknown");
+      assert.equal(legacyEdited.producedAt,"2000-02-29 08:09:10.123456");
+      assert.equal(legacyEdited.producedInstant,null);
+      assert.equal(legacyEdited.enteredAt,legacyBefore.enteredAt);
+      const draftBefore = await readBatch("admin","EMPTY-DRAFT",fixture);
+      const completedDraft = await editBatch("admin","EMPTY-DRAFT",{...editInput(draftBefore),mode:"complete",product:"Fixture product",
+        shift:"Morning Shift",quantityKg:"2",productionLocal:"2026-10-20 09:00:00"},fixture);
+      assert.equal(completedDraft.registrationState,"complete_unapproved");
+      assert.equal(completedDraft.enteredInstant,draftBefore.enteredInstant);
+      assert.deepEqual(completedDraft.missingFields,[]);
+      await fixture.query("ALTER TABLE audit_logs ADD CONSTRAINT edit_test_failure CHECK (entity_type <> 'batch') NOT VALID");
+      await assert.rejects(editBatch("admin","EDIT-RENAMED",{...editInput(renamed),batchId:"ROLLBACK-EDIT"},fixture));
+      assert.ok(await readBatch("admin","EDIT-RENAMED",fixture));
+      assert.equal(await readBatch("admin","ROLLBACK-EDIT",fixture),undefined);
+      await fixture.query("ALTER TABLE audit_logs DROP CONSTRAINT edit_test_failure");
       const bad = await post({...draft(),quantityKg:"0"});
       assert.equal(bad.status,400);
       assert.ok(((await bad.json()) as {fieldErrors: Record<string,string>}).fieldErrors.quantityKg);

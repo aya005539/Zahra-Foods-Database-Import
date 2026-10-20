@@ -1,7 +1,9 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft } from 'lucide-react';
-import { getGetProductionBatchQueryKey, useGetProductionBatch } from '@workspace/api-client-react';
+import { getGetProductionBatchQueryKey, useGetProductionBatch, type AccessContext, type ProductionBatch } from '@workspace/api-client-react';
+import { Button } from '@/components/ui/button';
+import { BatchEditForm } from './batch-edit-form';
 import { PageHeader } from '@/shared/ui/page-header';
 import { Notice } from '@/shared/ui/notice';
 import { useDocumentTitle } from '@/shared/ui/use-document-title';
@@ -29,7 +31,7 @@ function useBatchId(): string | null {
 export function BatchDetailPage() {
   const batchId = useBatchId();
   useDocumentTitle(batchId ? `Batch ${batchId}` : 'Batch record');
-  return <AccessGate>{() => <BatchDetail batchId={batchId} />}</AccessGate>;
+  return <AccessGate>{(access) => <BatchDetail key={batchId} batchId={batchId} access={access} />}</AccessGate>;
 }
 
 function Row({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -44,7 +46,8 @@ function Row({ label, children, hint }: { label: string; children: ReactNode; hi
   );
 }
 
-function BatchDetail({ batchId }: { batchId: string | null }) {
+function BatchDetail({ batchId, access }: { batchId: string | null; access: AccessContext }) {
+  const [editing, setEditing] = useState<ProductionBatch | null>(null);
   const search = useSearch();
   const backHref = `/production/batches${search ? `?${search}` : ''}`;
   const encoded = batchId ? encodeURIComponent(batchId) : '';
@@ -101,14 +104,15 @@ function BatchDetail({ batchId }: { batchId: string | null }) {
     );
   } else {
     const b = q.data;
-    body = (
+    body = editing ? <BatchEditForm batch={editing} access={access} onClose={() => { setEditing(null); void q.refetch(); }} /> : (
       <section aria-labelledby="batch-fields-title" className="rounded-md border border-card-border bg-card" data-testid="section-batch-detail">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4 sm:px-6">
           <h2 id="batch-fields-title" className="text-xl font-semibold">Recorded fields</h2>
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{b.registrationState === 'legacy_unknown' ? 'Read-only / timezone not recorded' : `Read-only / times in ${b.timezone ?? 'Asia/Gaza'}`}</p>
+          {(access.canCorrectApproved || (access.canRecord && b.registrationState !== 'legacy_unknown')) && b.editVersion &&
+            <Button onClick={() => setEditing(b)} data-testid="button-edit-batch">Edit</Button>}
         </div>
         <dl className="divide-y divide-border">
-          <Row label="Registration state" hint={b.registrationState === 'legacy_unknown' ? 'Imported history. Whether it was complete or approved is not known.' : 'Not approved. Editing is not available here.'}>
+          <Row label="Registration state" hint={b.registrationState === 'legacy_unknown' ? 'Imported history. Whether it was complete or approved is not known.' : 'Not approved. Corrections are recorded in the audit history.'}>
             <RegistrationBadge state={b.registrationState} />
           </Row>
           {b.missingFields.length ? (
@@ -151,7 +155,7 @@ function BatchDetail({ batchId }: { batchId: string | null }) {
       <PageHeader
         eyebrow="Zahra Foods / Production / Batch records"
         title={batchId ? `Batch ${batchId}` : 'Batch record'}
-        description="Historical record, read-only. Corrections are not available here."
+        description="Recorded batch details. Authorized corrections preserve the original entry time and require a reason."
       />
       {body}
     </div>

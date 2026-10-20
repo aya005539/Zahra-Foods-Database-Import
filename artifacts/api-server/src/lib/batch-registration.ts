@@ -32,11 +32,17 @@ export function validateRegistration(input: unknown) {
   const parsed = CreateProductionBatchBody.strict().safeParse(input);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "form")] = issue.message;
+    for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "form")] = issue.path[0] === "expiryDate"
+      ? "Enter a valid calendar date in YYYY-MM-DD form, without a time." : issue.message;
     throw new RegistrationError(400, errors);
   }
   const data = parsed.data;
   const errors: Record<string, string> = {};
+  if (data.expiryDate !== undefined) {
+    try {
+      if (data.expiryDate < "0001-01-01" || Temporal.PlainDate.from(data.expiryDate, { overflow: "reject" }).toString() !== data.expiryDate) throw new Error();
+    } catch { errors.expiryDate = "Enter a valid calendar date in YYYY-MM-DD form, without a time."; }
+  }
   if (!data.batchId.trim()) errors.batchId = "Enter a batch identifier.";
   if (data.batchId !== data.batchId.trim()) errors.batchId = "Remove leading or trailing spaces from the identifier.";
   if (data.product !== undefined && !data.product.trim()) errors.product = "Choose an existing product.";
@@ -76,6 +82,8 @@ export async function createRegistration(subject: string, input: unknown, databa
     mode: data.mode, batchId: data.batchId, lineId: data.lineId, product: data.product ?? null,
     shift: data.shift ?? null, quantityKg: data.quantityKg ?? null,
     productionLocal: data.productionLocal ?? null, timeDisambiguation: data.timeDisambiguation ?? null,
+    // Keep the original hash for omitted expiry so pre-existing requests can replay.
+    ...(data.expiryDate === undefined ? {} : { expiryDate: data.expiryDate }),
   })).digest("hex");
   const db = await database.connect();
   try {
@@ -91,9 +99,9 @@ export async function createRegistration(subject: string, input: unknown, databa
       return replay.batch_id as string;
     }
     if (data.product !== undefined && !choices.products.includes(data.product)) throw new RegistrationError(400, { product: "Choose an existing product available to your account." });
-    const inserted = await db.query(`INSERT INTO batch_records(batch_id,line_id,product_name,shift,produced_qty_kg,produced_at)
-      VALUES($1,$2,$3,$4,$5::numeric,$6::timestamp) ON CONFLICT(batch_id) DO NOTHING RETURNING batch_id`,
-    [data.batchId, data.lineId, data.product ?? null, data.shift ?? null, data.quantityKg ?? null, data.productionLocal ?? null]);
+    const inserted = await db.query(`INSERT INTO batch_records(batch_id,line_id,product_name,shift,produced_qty_kg,produced_at,expiry_date)
+      VALUES($1,$2,$3,$4,$5::numeric,$6::timestamp,$7::date) ON CONFLICT(batch_id) DO NOTHING RETURNING batch_id`,
+    [data.batchId, data.lineId, data.product ?? null, data.shift ?? null, data.quantityKg ?? null, data.productionLocal ?? null, data.expiryDate ?? null]);
     if (!inserted.rowCount) throw new RegistrationError(409, { batchId: "This batch identifier already exists. Choose a unique identifier." });
     const metadata = (await db.query(`INSERT INTO batch_registrations(batch_id,state,missing_fields,produced_instant,created_by,request_key,request_hash)
       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`,

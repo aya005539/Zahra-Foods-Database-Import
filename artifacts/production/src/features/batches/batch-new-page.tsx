@@ -39,9 +39,10 @@ interface FormState {
   shift: string;
   quantityKg: string;
   productionLocal: string;
+  expiryDate: string;
   timeDisambiguation: '' | 'earlier' | 'later';
 }
-const EMPTY: FormState = { batchId: '', lineId: '', product: '', shift: '', quantityKg: '', productionLocal: '', timeDisambiguation: '' };
+const EMPTY: FormState = { batchId: '', lineId: '', product: '', shift: '', quantityKg: '', productionLocal: '', expiryDate: '', timeDisambiguation: '' };
 type Errors = Partial<Record<keyof FormState | 'form', string>>;
 
 function newKey() {
@@ -58,6 +59,7 @@ function buildPayload(f: FormState, mode: Mode, lineId: string): Omit<BatchRegis
   if (f.shift === 'Morning Shift' || f.shift === 'Evening Shift') p.shift = f.shift;
   if (f.quantityKg.trim()) p.quantityKg = f.quantityKg.trim();
   if (f.productionLocal.trim()) p.productionLocal = normLocal(f.productionLocal.trim());
+  if (f.expiryDate) p.expiryDate = f.expiryDate;
   if (p.productionLocal && f.timeDisambiguation) p.timeDisambiguation = f.timeDisambiguation;
   return p;
 }
@@ -144,12 +146,12 @@ function BatchNew({ access }: { access: AccessContext }) {
   );
 }
 
-function Field({ id, label, hint, error, optional, children }: { id: string; label: string; hint?: string; error?: string; optional?: boolean; children: ReactNode }) {
+function Field({ id, label, hint, error, optional, children }: { id: string; label: string; hint?: string; error?: string; optional?: boolean | 'always'; children: ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm font-semibold">
         {label}
-        {optional ? <span className="ml-2 font-normal text-muted-foreground">(needed for complete)</span> : null}
+        {optional ? <span className="ml-2 font-normal text-muted-foreground">{optional === 'always' ? '(optional)' : '(needed for complete)'}</span> : null}
       </label>
       {hint ? <p id={`${id}-hint`} className="mb-1 text-sm text-muted-foreground">{hint}</p> : null}
       {children}
@@ -243,7 +245,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
             </h2>
             <RegistrationBadge state={saved.registrationState} />
             {saved.missingFields.length ? <p className="text-sm text-muted-foreground">Still missing: {saved.missingFields.join(', ')}</p> : null}
-            <p className="text-sm text-muted-foreground">Entered {formatInstant(saved.enteredInstant, saved.timezone ?? choices.timezone)}. It has not been approved, and it cannot be edited here.</p>
+            <p className="text-sm text-muted-foreground">Entered {formatInstant(saved.enteredInstant, saved.timezone ?? choices.timezone)}. It has not been approved. Open the saved batch to make authorized edits.</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -304,6 +306,9 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
         <Field id={id('productionLocal')} label="Produced at" optional hint={`Local time in ${choices.timezone}.`} error={err.productionLocal}>
           <input id={id('productionLocal')} type="datetime-local" step={1} className={`${inputCls} font-mono`} value={f.productionLocal} onChange={(e) => set('productionLocal', e.target.value)} aria-invalid={!!err.productionLocal} aria-describedby={describedBy(id('productionLocal'), true, err.productionLocal)} data-testid="input-production-local" />
         </Field>
+        <Field id={id('expiryDate')} label="Expiry Date" optional="always" hint="Enter an authoritative date, or leave blank if not recorded. No date is calculated." error={err.expiryDate}>
+          <input id={id('expiryDate')} type="date" className={`${inputCls} font-mono`} value={f.expiryDate} onChange={(e) => set('expiryDate', e.target.value)} aria-invalid={!!err.expiryDate} aria-describedby={describedBy(id('expiryDate'), true, err.expiryDate)} data-testid="input-expiry-date" />
+        </Field>
       </div>
 
       {askDisambiguation && f.productionLocal ? (
@@ -329,7 +334,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
           <Save aria-hidden="true" className="mr-2 h-4 w-4" /> Save as draft
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Complete requires every field above. A draft needs only the identifier and line; anything you fill in must still be valid. Saved batches are not approved.</p>
+      <p className="text-sm text-muted-foreground">Complete requires identifier, line, product, shift, quantity and production time. Expiry Date is always optional. A draft needs only the identifier and line; anything you fill in must still be valid. Saved batches are not approved.</p>
     </form>
   );
 }

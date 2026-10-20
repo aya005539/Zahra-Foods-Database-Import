@@ -8,6 +8,7 @@
 import type { ProductionBatchRegistrationState } from './productionBatchRegistrationState';
 
 export interface ProductionBatch {
+  editVersion?: string;
   registrationState: ProductionBatchRegistrationState;
   missingFields: string[];
   /** @nullable */

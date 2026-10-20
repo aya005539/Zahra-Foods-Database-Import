@@ -394,6 +394,7 @@ export const createProductionBatchBodyLineIdMax = 2147483647;
 
 
 
+export const createProductionBatchBodyExpiryDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
 
 
 export const CreateProductionBatchBody = zod.object({
@@ -405,10 +406,12 @@ export const CreateProductionBatchBody = zod.object({
   "shift": zod.enum(['Morning Shift', 'Evening Shift']).optional(),
   "quantityKg": zod.string().min(1).optional(),
   "productionLocal": zod.string().optional(),
+  "expiryDate": zod.string().regex(createProductionBatchBodyExpiryDateRegExp).optional().describe('Optional authoritative calendar date in YYYY-MM-DD form (years 0001–9999); omit when not recorded. No timezone conversion.'),
   "timeDisambiguation": zod.enum(['earlier', 'later']).optional()
 })
 
 export const CreateProductionBatchResponse = zod.object({
+  "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),
@@ -450,6 +453,7 @@ export const ListProductionBatchesQueryParams = zod.object({
 
 export const ListProductionBatchesResponse = zod.object({
   "items": zod.array(zod.object({
+  "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),
@@ -484,11 +488,65 @@ export const GetBatchRegistrationChoicesResponse = zod.object({
 })
 
 
+export const UpdateProductionBatchParams = zod.object({
+  "batchId": zod.coerce.string()
+})
+
+
+export const updateProductionBatchBodyReasonMax = 1000;
+
+export const updateProductionBatchBodyBatchIdMax = 200;
+
+export const updateProductionBatchBodyLineIdMin = -2147483648;
+export const updateProductionBatchBodyLineIdMax = 2147483647;
+
+export const updateProductionBatchBodyNotesMax = 10000;
+
+
+
+export const UpdateProductionBatchBody = zod.object({
+  "version": zod.string().min(1),
+  "reason": zod.string().min(1).max(updateProductionBatchBodyReasonMax),
+  "batchId": zod.string().min(1).max(updateProductionBatchBodyBatchIdMax),
+  "lineId": zod.number().int().min(updateProductionBatchBodyLineIdMin).max(updateProductionBatchBodyLineIdMax).nullable(),
+  "product": zod.string().nullable(),
+  "shift": zod.string().nullable(),
+  "quantityKg": zod.string().nullable(),
+  "productionLocal": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "ingredientLotId": zod.string().nullable(),
+  "notes": zod.string().max(updateProductionBatchBodyNotesMax).nullable(),
+  "mode": zod.enum(['draft', 'complete']).optional(),
+  "timeDisambiguation": zod.enum(['earlier', 'later']).optional()
+})
+
+export const UpdateProductionBatchResponse = zod.object({
+  "editVersion": zod.string().optional(),
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "missingFields": zod.array(zod.string()),
+  "producedInstant": zod.string().nullable(),
+  "enteredInstant": zod.string().nullable(),
+  "timezone": zod.string().nullable(),
+  "batchId": zod.string(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "product": zod.string().nullable(),
+  "shift": zod.string().nullable(),
+  "quantityKg": zod.string().nullable().describe('Recorded decimal quantity in kg; null means not recorded, never inferred as zero'),
+  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.'),
+  "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
+  "expiryDate": zod.string().nullable(),
+  "ingredientLotId": zod.string().nullable(),
+  "notes": zod.string().nullable()
+})
+
+
 export const GetProductionBatchParams = zod.object({
   "batchId": zod.coerce.string()
 })
 
 export const GetProductionBatchResponse = zod.object({
+  "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
   "missingFields": zod.array(zod.string()),
   "producedInstant": zod.string().nullable(),

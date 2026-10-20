@@ -28,5 +28,10 @@ export interface BatchRegistrationInput {
   /** @minLength 1 */
   quantityKg?: string;
   productionLocal?: string;
+  /**
+     * Optional authoritative calendar date in YYYY-MM-DD form (years 0001–9999); omit when not recorded. No timezone conversion.
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+     */
+  expiryDate?: string;
   timeDisambiguation?: BatchRegistrationInputTimeDisambiguation;
 }

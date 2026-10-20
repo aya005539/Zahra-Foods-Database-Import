@@ -39,7 +39,8 @@ export function batchWhere(subject: string, filters: BatchFilters = {}, batchId?
   return { text: conditions.join(" AND "), values };
 }
 
-const fields = `b.batch_id AS "batchId", b.line_id AS "lineId", p.line_name AS "lineName",
+const fields = `md5(row_to_json(b)::text || COALESCE(row_to_json(r)::text,'')) AS "editVersion",
+ b.batch_id AS "batchId", b.line_id AS "lineId", p.line_name AS "lineName",
  b.product_name AS product, b.shift, b.produced_qty_kg::text AS "quantityKg",
  b.produced_at::text AS "producedAt", b.entered_at::text AS "enteredAt",
   b.expiry_date::text AS "expiryDate", b.ingredient_lot_id AS "ingredientLotId", b.notes,
@@ -63,7 +64,7 @@ export async function readBatches(subject: string, filters: BatchFilters) {
   return { ...result.rows[0], page, pageSize: PAGE_SIZE };
 }
 
-export async function readBatch(subject: string, batchId: string) {
+export async function readBatch(subject: string, batchId: string, db: Pick<typeof pool, "query"> = pool) {
   const where = batchWhere(subject, {}, batchId);
-  return (await pool.query(`SELECT ${fields} ${from} WHERE ${where.text}`, where.values)).rows[0];
+  return (await db.query(`SELECT ${fields} ${from} WHERE ${where.text}`, where.values)).rows[0];
 }

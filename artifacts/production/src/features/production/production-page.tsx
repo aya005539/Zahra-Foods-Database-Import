@@ -136,8 +136,8 @@ function ProductionContent({ access }: { access: AccessContext }) {
         ) : null}
       </section>
 
-      <Notice title="Approval and corrections are not available yet" testId="status-workflows-unavailable">
-        <p>You can register batches as drafts or complete records. Approvals, corrections and editing drafts cannot be done here yet. Continue to follow your current site procedures for those.</p>
+      <Notice title="Batch editing is available from batch details" testId="status-workflows-unavailable">
+        <p>Open a batch record and choose Edit to make an authorized correction or finish a draft. A reason is required and the original entry time is preserved. Approvals are not available yet; continue to follow your current site procedures for approval.</p>
       </Notice>
     </div>
   );

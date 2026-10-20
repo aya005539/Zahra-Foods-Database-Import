@@ -35,6 +35,32 @@ confirmed, unlike the earlier planning document's proposed precision/timing rule
 a product catalog, infer approval from completeness, or reinterpret historical
 timestamps. Draft editing and approval remain separate authorization scopes.
 
+## Batch expiry policy
+
+Expiry is an optional authoritative date, for both drafts and complete batches.
+Do not calculate it from shelf life, production time, or ingredient dates, and do
+not impose past/future or date-order restrictions without confirmation.
+
+**Why:** The user explicitly limited expiry entry to recorded facts, not inferred
+business rules or a new completeness requirement.
+
+**How to apply:** Keep expiry date-only without timezone conversion. Changes to
+expiry policy or historical backfills require separate authorization.
+
+## Batch editing scope
+
+The user explicitly requested editing after submission for all batches, including
+historical and approved records, not just drafts or unapproved registrations.
+Original entry timestamps and audit history remain protected; historical edits
+do not establish that the record was approved or assign a timezone to it.
+
+**Why:** On 2026-10-20 the user selected “All batches, including historical and
+approved records” when asked to clarify the Edit button scope.
+
+**How to apply:** Do not restore a blanket read-only restriction on historical
+batches. Continue to enforce correction permissions. Approval itself remains a
+separate workflow; unknown historical status is not proof of non-approval.
+
 ## Identity and access policy
 
 Quality and traceability must be integrated into the existing Production system,

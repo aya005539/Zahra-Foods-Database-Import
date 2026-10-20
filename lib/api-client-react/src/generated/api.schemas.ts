@@ -5,6 +5,62 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type BatchEditInputMode = typeof BatchEditInputMode[keyof typeof BatchEditInputMode];
+
+
+export const BatchEditInputMode = {
+  draft: 'draft',
+  complete: 'complete',
+} as const;
+
+export type BatchEditInputTimeDisambiguation = typeof BatchEditInputTimeDisambiguation[keyof typeof BatchEditInputTimeDisambiguation];
+
+
+export const BatchEditInputTimeDisambiguation = {
+  earlier: 'earlier',
+  later: 'later',
+} as const;
+
+export interface BatchEditInput {
+  /** @minLength 1 */
+  version: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reason: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  batchId: string;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     * @nullable
+     */
+  lineId: number | null;
+  /** @nullable */
+  product: string | null;
+  /** @nullable */
+  shift: string | null;
+  /** @nullable */
+  quantityKg: string | null;
+  /** @nullable */
+  productionLocal: string | null;
+  /** @nullable */
+  expiryDate: string | null;
+  /** @nullable */
+  ingredientLotId: string | null;
+  /**
+     * @maxLength 10000
+     * @nullable
+     */
+  notes: string | null;
+  mode?: BatchEditInputMode;
+  timeDisambiguation?: BatchEditInputTimeDisambiguation;
+}
+
 export type BatchRegistrationInputMode = typeof BatchRegistrationInputMode[keyof typeof BatchRegistrationInputMode];
 
 
@@ -48,6 +104,11 @@ export interface BatchRegistrationInput {
   /** @minLength 1 */
   quantityKg?: string;
   productionLocal?: string;
+  /**
+     * Optional authoritative calendar date in YYYY-MM-DD form (years 0001–9999); omit when not recorded. No timezone conversion.
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+     */
+  expiryDate?: string;
   timeDisambiguation?: BatchRegistrationInputTimeDisambiguation;
 }
 
@@ -284,6 +345,7 @@ export const ProductionBatchRegistrationState = {
 } as const;
 
 export interface ProductionBatch {
+  editVersion?: string;
   registrationState: ProductionBatchRegistrationState;
   missingFields: string[];
   /** @nullable */
