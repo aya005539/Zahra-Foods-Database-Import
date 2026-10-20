@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 const DASH = '-';
 const show = (v: string | null) => (v === null ? DASH : v);
@@ -67,11 +68,11 @@ function FinishedLots({ canCreate }: { canCreate: boolean }) {
   };
   return (
     <div className="mx-auto min-w-0 w-full max-w-5xl space-y-6 [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1">
           <PageHeader title="Finished Lots" />
         </div>
-        <Button type="button" variant="outline" className="min-h-11" onClick={openRecords} aria-haspopup="dialog" data-testid="button-view-recorded-lots">
+        <Button type="button" variant="outline" className="min-h-11 self-start sm:shrink-0" onClick={openRecords} aria-haspopup="dialog" data-testid="button-view-recorded-lots">
           <List aria-hidden="true" className="mr-2 h-4 w-4" />View Recorded Lots
         </Button>
       </div>
@@ -79,13 +80,12 @@ function FinishedLots({ canCreate }: { canCreate: boolean }) {
         <section role="status" data-testid="status-lot-saved" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-card-border border-l-4 border-l-primary bg-card p-4">
           <p className="text-base">{success}</p>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={openRecords} data-testid="button-success-view-records">View Recorded Lots</Button>
             <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setSuccess(null)} aria-label="Dismiss" data-testid="button-dismiss-success"><X className="h-4 w-4" /></Button>
           </div>
         </section>
       ) : null}
       {canCreate ? (
-        <LotForm key={`create:${createKey}`} idPrefix="create" mode={{ kind: 'create' }} onSaved={(l) => { setCreateKey((k) => k + 1); setSuccess(`Finished lot ${l.id} created with ${l.batchIds.length} linked batch${l.batchIds.length === 1 ? '' : 'es'}.`); }} />
+        <LotForm key={`create:${createKey}`} idPrefix="create" mode={{ kind: 'create' }} onSaved={() => { setCreateKey((k) => k + 1); setSuccess('Finished lot created successfully!'); }} />
       ) : (
         <Notice title="View only" testId="status-lots-readonly">
           <p>Your role can view finished lots. Creating lots requires recording permission, an admin role, or a sales role with assigned lines.</p>
@@ -340,6 +340,7 @@ function Field({ p: pre, label, required, error, hint, children }: { p: string; 
 /* ---------- Batch multi-select ---------- */
 
 function BatchPicker({ p: pre, value, onChange, error }: { p: string; value: string[]; onChange: (v: string[]) => void; error?: string }) {
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -349,30 +350,20 @@ function BatchPicker({ p: pre, value, onChange, error }: { p: string; value: str
     return () => clearTimeout(t);
   }, [text]);
   const params = { query: query || undefined, page };
-  const q = useListFinishedLotBatchChoices(params, { query: { queryKey: getListFinishedLotBatchChoicesQueryKey(params), retry: retryPolicy, placeholderData: (p) => p } });
+  const q = useListFinishedLotBatchChoices(params, { query: { queryKey: getListFinishedLotBatchChoicesQueryKey(params), enabled: open, retry: retryPolicy, placeholderData: (p) => p } });
   q.data?.items.forEach((i) => known.current.set(i.id, { product: i.product, status: i.status }));
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
   return (
     <fieldset className="space-y-3" aria-describedby={`${pre}-batch-picker-d`}>
       <legend className="text-sm font-semibold">Linked batches <span className="text-destructive">*</span> <span className="font-normal text-muted-foreground">(at least one)</span></legend>
-      <div className="min-h-12 rounded-md border border-border bg-muted/40 p-2" data-testid="list-selected-batches">
-        {value.length === 0 ? <p className="px-1 py-1.5 text-sm text-muted-foreground">No batches linked yet.</p> : (
-          <ul className="flex flex-wrap gap-2">
-            {value.map((b) => {
-              const k = known.current.get(b);
-              return (
-                <li key={b} className="inline-flex items-center gap-1 rounded-sm border border-primary/40 bg-card py-1 pl-2 pr-1 text-sm">
-                  <span className="font-mono font-semibold">{b}</span>
-                  {k ? <span className="text-muted-foreground">/ {k.status}</span> : null}
-                  <button type="button" onClick={() => toggle(b)} aria-label={`Unlink batch ${b}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-muted ${focusRing}`} data-testid={`button-unlink-${b}`}><X className="h-4 w-4" /></button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-      <div id={`${pre}-batch-picker-d`}>{error ? <p className="text-sm font-medium text-destructive" data-testid="error-batches">{error}</p> : null}</div>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" className="min-h-11" aria-invalid={!!error} aria-describedby={`${pre}-batch-picker-d`} data-testid="button-select-batches">
+            + Select Batches{value.length ? ` (${value.length})` : ''}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" aria-label="Select batches" className="w-[min(36rem,calc(100vw-2rem))] max-h-[var(--radix-popover-content-available-height)] space-y-3 overflow-y-auto" data-testid="popover-batch-picker">
       <div className="relative">
         <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label="Search batches" placeholder="Search existing batches by ID or product" value={text} onChange={(e) => setText(e.target.value)} className="min-h-11 pl-9" data-testid="input-search-batches" />
@@ -396,7 +387,7 @@ function BatchPicker({ p: pre, value, onChange, error }: { p: string; value: str
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/60">
                     <input type="checkbox" checked={on} onChange={() => toggle(i.id)} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid={`checkbox-batch-${i.id}`} />
                     <span className="font-mono font-semibold">{i.id}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm">{show(i.product)}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm" title={i.product ?? undefined}>{show(i.product)}</span>
                     <span className="rounded-sm border border-border px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-muted-foreground">{i.status}</span>
                   </label>
                 </li>
@@ -410,6 +401,22 @@ function BatchPicker({ p: pre, value, onChange, error }: { p: string; value: str
           <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={!q.data?.hasMore || q.isFetching} onClick={() => setPage((p) => p + 1)} data-testid="button-batches-next">Next <ChevronRight className="ml-1 h-4 w-4" /></Button>
         </div>
       </div>
+          <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setOpen(false)} data-testid="button-done-batches">Done</Button>
+        </PopoverContent>
+      </Popover>
+      <div data-testid="list-selected-batches">
+        {value.length > 0 ? (
+          <ul className="flex flex-wrap gap-2">
+            {value.map((b) => (
+              <li key={b} className="inline-flex max-w-full items-center gap-1 rounded-md border border-primary/30 bg-primary/5 pl-2 pr-1 text-xs" title={known.current.get(b)?.product ?? undefined}>
+                <span className="break-all font-mono font-semibold">{b}</span>
+                <button type="button" onClick={() => toggle(b)} aria-label={`Unlink batch ${b}`} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm hover:bg-muted ${focusRing}`} data-testid={`button-unlink-${b}`}><X aria-hidden="true" className="h-3.5 w-3.5" /></button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <div id={`${pre}-batch-picker-d`}>{error ? <p className="text-sm font-medium text-destructive" data-testid="error-batches">{error}</p> : null}</div>
     </fieldset>
   );
 }
