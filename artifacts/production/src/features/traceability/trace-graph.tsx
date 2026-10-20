@@ -1,8 +1,14 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPE, type ReactNode } from 'react';
 import { Link } from 'wouter';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, Target } from 'lucide-react';
+import { getGetProductionBatchQueryKey, useGetProductionBatch, type RawMaterialUsage } from '@workspace/api-client-react';
 import type { TraceSearch, TraceWarning } from '@/lib/api';
-import { Recorded, Value, focusRing, lineLabel } from '@/features/batches/batch-shared';
+import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
+import { Instant, RegistrationBadge } from '@/features/batches/registration';
+import { errorStatus, retryPolicy } from '@/app/session';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Skeleton } from '@/components/ui/skeleton';
 import { STAGES, STAGE_LABEL, buildTraceGraph, orphanWarnings, type GraphNode, type Stage } from './graph-model';
 
 const ACCENT: Record<Stage, string> = { raw: 'border-t-chart-2', batch: 'border-t-primary', fin: 'border-t-chart-3' };
@@ -18,10 +24,12 @@ export function TraceGraphView({ data, testPrefix }: { data: TraceSearch; testPr
   const g = useMemo(() => buildTraceGraph(data), [data]);
   const orphans = useMemo(() => orphanWarnings(data, g), [data, g]);
   const [sel, setSel] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const panelId = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const nodeEls = useRef(new Map<string, HTMLElement>());
+  const returnFocus = useRef<HTMLElement | null>(null);
   const [paths, setPaths] = useState<Path[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
@@ -85,7 +93,7 @@ export function TraceGraphView({ data, testPrefix }: { data: TraceSearch; testPr
       {orphans.map((o) => (
         <WarningList key={o.id} items={o.warnings} scope={`match ${o.id}`} />
       ))}
-      <p className="sr-only">{counts}. Select a node to view its details.</p>
+      <p className="sr-only">{counts}. Select a node to open its full record.</p>
       <div
         ref={scroller}
         onPointerDown={onDown}
@@ -138,12 +146,15 @@ export function TraceGraphView({ data, testPrefix }: { data: TraceSearch; testPr
                     <li key={n.key} ref={(el) => { if (el) nodeEls.current.set(n.key, el); else nodeEls.current.delete(n.key); }}>
                       <NodeCard
                         n={n}
-                        open={sel === n.key}
+                        active={sel === n.key}
                         dim={!!related && !related.has(n.key)}
                         missing={g.missingDownstream.has(n.key)}
-                        panelId={panelId}
                         testPrefix={testPrefix}
-                        onToggle={() => setSel((s) => (s === n.key ? null : n.key))}
+                        onOpen={() => {
+                          returnFocus.current = nodeEls.current.get(n.key)?.querySelector('button') ?? null;
+                          setSel(n.key);
+                          setOpen(true);
+                        }}
                       />
                     </li>
                   ))}
@@ -153,23 +164,35 @@ export function TraceGraphView({ data, testPrefix }: { data: TraceSearch; testPr
           ))}
         </div>
       </div>
-      <div id={panelId} aria-live="polite">
-        {selected ? (
-          <Details
-            n={selected}
-            missing={g.missingDownstream.has(selected.key)}
-            g={g}
-            testPrefix={testPrefix}
-            onClose={() => setSel(null)}
-          />
-        ) : null}
-      </div>
+      <Sheet open={open && !!selected} onOpenChange={(o) => { setOpen(o); if (!o) setSel(null); }}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl" onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus.current?.focus(); }} data-testid={`${testPrefix}-details-sheet`}>
+          {selected ? (
+            <Details n={selected} missing={g.missingDownstream.has(selected.key)} g={g} testPrefix={testPrefix} />
+          ) : null}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
 
-function NodeCard({ n, open, dim, missing, panelId, testPrefix, onToggle }: {
-  n: GraphNode; open: boolean; dim: boolean; missing: boolean; panelId: string; testPrefix: string; onToggle: () => void;
+function useTruncated<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [t, setT] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setT(el.scrollWidth > el.clientWidth + 1);
+    check();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  return [ref, t] as const;
+}
+
+function NodeCard({ n, active, dim, missing, testPrefix, onOpen }: {
+  n: GraphNode; active: boolean; dim: boolean; missing: boolean; testPrefix: string; onOpen: () => void;
 }) {
   const name = n.stage === 'raw' ? n.data.ingredient : n.data.product;
   const meta =
@@ -177,22 +200,29 @@ function NodeCard({ n, open, dim, missing, panelId, testPrefix, onToggle }: {
     : n.stage === 'batch' ? [n.data.lineName || n.data.lineId != null ? lineLabel(n.data.lineName, n.data.lineId) : null, n.data.producedAt].filter(Boolean).join(' / ')
     : [n.data.customer, n.data.shipDate && `Shipped ${n.data.shipDate}`].filter(Boolean).join(' / ');
   const unavailable = n.stage !== 'batch' && !n.data.available;
-  return (
+  const [nameRef, nameCut] = useTruncated<HTMLSpanElement>();
+  const [metaRef, metaCut] = useTruncated<HTMLSpanElement>();
+  const cut = nameCut || metaCut;
+  const fade = dim ? 'opacity-45' : '';
+  const button = (
     <button
       type="button"
-      aria-expanded={open}
-      aria-controls={panelId}
-      aria-label={`${STAGE_LABEL[n.stage]}: ${n.id}${name ? `, ${name}` : ''}${n.warnings.length ? `, ${n.warnings.length} warnings` : ''}${missing ? ', no finished goods recorded' : ''}. ${open ? 'Hide' : 'Show'} details`}
-      onClick={onToggle}
+      aria-haspopup="dialog"
+      aria-label={`${n.matched ? 'Match. ' : ''}${STAGE_LABEL[n.stage]}: ${n.id}${name ? `, ${name}` : ''}${meta ? `, ${meta}` : ''}${n.warnings.length ? `, ${n.warnings.length} warnings` : ''}${missing ? ', no finished goods recorded' : ''}. Open full record`}
+      onClick={onOpen}
       data-testid={`${testPrefix}-node-${n.stage}-${n.id}`}
-      className={`block w-full rounded-md border border-card-border border-t-4 ${ACCENT[n.stage]} bg-card px-3 py-2.5 text-left shadow-sm transition-opacity hover:bg-muted/60 ${open ? 'ring-2 ring-primary' : ''} ${dim ? 'opacity-45' : ''} ${focusRing}`}
+      className={`relative block w-full rounded-md border border-t-4 ${ACCENT[n.stage]} bg-card px-3 py-2.5 text-left shadow-sm transition-colors hover:bg-muted/60 ${n.matched ? 'border-primary border-x-2 border-b-2' : 'border-card-border'} ${active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''} ${focusRing}`}
     >
-      <span className="block break-all font-mono text-sm font-semibold">{n.id}</span>
-      {name ? <span className="mt-0.5 block truncate text-sm">{name}</span> : null}
-      {meta ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{meta}</span> : null}
-      {n.matched || n.warnings.length || missing || unavailable ? (
-        <span className="mt-2 flex flex-wrap gap-1">
-          {n.matched ? <Badge tone="type">Match</Badge> : null}
+      {n.matched ? (
+        <span className="absolute -top-3 right-2 inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground shadow" data-testid={`${testPrefix}-match-${n.stage}-${n.id}`}>
+          <Target aria-hidden="true" className="h-3 w-3" />Match
+        </span>
+      ) : null}
+      <span className={`block break-all font-mono text-sm font-semibold transition-opacity ${fade}`}>{n.id}</span>
+      {name ? <span ref={nameRef} className={`mt-0.5 block truncate text-sm transition-opacity ${fade}`}>{name}</span> : null}
+      {meta ? <span ref={metaRef} className={`mt-0.5 block truncate text-xs text-muted-foreground transition-opacity ${fade}`}>{meta}</span> : null}
+      {n.warnings.length || missing || unavailable ? (
+        <span className={`mt-2 flex flex-wrap gap-1 transition-opacity ${fade}`}>
           {unavailable ? <Badge>Unavailable</Badge> : null}
           {n.warnings.length ? (
             <Badge tone="warn"><AlertTriangle aria-hidden="true" className="h-3 w-3" />{n.warnings.length} {n.warnings.length === 1 ? 'warning' : 'warnings'}</Badge>
@@ -201,6 +231,16 @@ function NodeCard({ n, open, dim, missing, panelId, testPrefix, onToggle }: {
         </span>
       ) : null}
     </button>
+  );
+  if (!cut) return button;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="top" className="max-w-xs whitespace-normal [overflow-wrap:anywhere]" data-testid={`${testPrefix}-tooltip-${n.stage}-${n.id}`}>
+        {name ? <p className="font-semibold">{name}</p> : null}
+        {meta ? <p className="text-xs opacity-90">{meta}</p> : null}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -232,53 +272,146 @@ export function WarningList({ items, scope }: { items: TraceWarning[]; scope: st
   );
 }
 
-function Details({ n, missing, g, testPrefix, onClose }: {
-  n: GraphNode; missing: boolean; g: ReturnType<typeof buildTraceGraph>; testPrefix: string; onClose: () => void;
+const NR = <span className="italic text-muted-foreground">Not recorded</span>;
+
+function Details({ n, missing, g, testPrefix }: {
+  n: GraphNode; missing: boolean; g: ReturnType<typeof buildTraceGraph>; testPrefix: string;
 }) {
   const ins = g.edges.filter((e) => e.to === n.key).map((e) => e.from.split(':').slice(1).join(':'));
   const outs = g.edges.filter((e) => e.from === n.key).map((e) => e.to.split(':').slice(1).join(':'));
+  const name = n.stage === 'raw' ? n.data.ingredient : n.data.product;
   return (
-    <section aria-label={`Details for ${n.id}`} className="space-y-3 rounded-md border border-card-border border-l-4 border-l-primary bg-card p-4 sm:p-5" data-testid={`${testPrefix}-details-${n.id}`}>
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{STAGE_LABEL[n.stage].replace(/s$/, '')}</p>
-          <h3 className="break-all font-mono text-lg font-semibold">{n.id}</h3>
+    <div className="space-y-5 [overflow-wrap:anywhere]" data-testid={`${testPrefix}-details-${n.id}`}>
+      <SheetHeader className="space-y-2 pr-8 text-left">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{{ raw: 'Raw Material', batch: 'Production Batch', fin: 'Finished Good' }[n.stage]}</span>
+          {n.matched ? (
+            <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary-foreground" data-testid={`${testPrefix}-details-match`}>
+              <Target aria-hidden="true" className="h-3.5 w-3.5" />Match
+            </span>
+          ) : null}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close details" className={`rounded-sm p-1 text-muted-foreground hover:bg-muted ${focusRing}`} data-testid={`${testPrefix}-details-close`}>
-          <X aria-hidden="true" className="h-4 w-4" />
-        </button>
-      </header>
+        <SheetTitle className="break-all font-mono text-xl">{n.id}</SheetTitle>
+        <SheetDescription className="whitespace-normal text-base text-foreground">{name ?? 'Name not recorded'}</SheetDescription>
+      </SheetHeader>
       {n.stage === 'raw' ? (
-        <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-3 sm:grid-cols-2">
           <F label="Ingredient"><Value v={n.data.ingredient} /></F>
           <F label="Supplier"><Value v={n.data.supplier} /></F>
           <F label="Received"><Recorded v={n.data.receivedDate} /></F>
           <F label="Expiry"><Recorded v={n.data.expiryDate} /></F>
+          <F label="Stock quantity">{NR}</F>
+          <F label="Status">{n.data.available ? NR : <Badge>Unavailable</Badge>}</F>
         </dl>
       ) : n.stage === 'batch' ? (
-        <>
-          <dl className="grid gap-2 sm:grid-cols-3">
-            <F label="Product"><Value v={n.data.product} /></F>
-            <F label="Line"><Value v={lineLabel(n.data.lineName, n.data.lineId)} /></F>
-            <F label="Produced"><Recorded v={n.data.producedAt} /></F>
-          </dl>
-          <Link href={`/production/batches/${encodeURIComponent(n.id)}`} className={`inline-block rounded-sm text-sm font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid={`link-graph-batch-${n.id}`}>
-            Open batch {n.id}
-          </Link>
-        </>
+        <BatchRecord n={n} testPrefix={testPrefix} />
       ) : (
-        <dl className="grid gap-2 sm:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-2">
           <F label="Product"><Value v={n.data.product} /></F>
           <F label="Recorded customer"><Value v={n.data.customer} /></F>
           <F label="Recorded ship date"><Recorded v={n.data.shipDate} /></F>
+          <F label="Output quantity">{NR}</F>
+          <F label="Status">{n.data.available ? NR : <Badge>Unavailable</Badge>}</F>
         </dl>
       )}
-      <dl className="grid gap-2 sm:grid-cols-2">
+      <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
         {n.stage !== 'raw' ? <F label="Recorded inputs">{ins.length ? <span className="font-mono">{ins.join(', ')}</span> : <span className="italic text-muted-foreground">No recorded links</span>}</F> : null}
         {n.stage !== 'fin' ? <F label="Recorded outputs">{outs.length ? <span className="font-mono">{outs.join(', ')}</span> : <span className="italic text-muted-foreground">No recorded links</span>}</F> : null}
       </dl>
       {missing ? <WarningList items={[{ code: 'no_finished_goods', message: 'No finished goods lots recorded for this batch.' }]} scope={`downstream of ${n.id}`} /> : null}
       <WarningList items={n.warnings} scope={n.id} />
-    </section>
+    </div>
+  );
+}
+
+function BatchRecord({ n, testPrefix }: { n: Extract<GraphNode, { stage: 'batch' }>; testPrefix: string }) {
+  const encoded = encodeURIComponent(n.id);
+  const q = useGetProductionBatch(encoded, {
+    query: { queryKey: getGetProductionBatchQueryKey(encoded), retry: retryPolicy, staleTime: 0 },
+  });
+  const denied = useRefreshAccessOnDenied(q.error, q.isError);
+  const b = q.data;
+  const link = (
+    <Link href={`/production/batches/${encoded}`} className={`inline-block rounded-sm text-sm font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid={`link-graph-batch-${n.id}`}>
+      Open batch page
+    </Link>
+  );
+  const traceFields = (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      <F label="Product"><Value v={n.data.product} /></F>
+      <F label="Line"><Value v={lineLabel(n.data.lineName, n.data.lineId)} /></F>
+      <F label="Produced"><Recorded v={n.data.producedAt} /></F>
+    </dl>
+  );
+  if (q.isError) {
+    return (
+      <div className="space-y-3">
+        {traceFields}
+        {errorStatus(q.error) === 404 ? (
+          <p className="text-sm text-muted-foreground" data-testid={`${testPrefix}-batch-missing`}>Full batch record not available to you.</p>
+        ) : (
+          <ErrorPanel testId={`${testPrefix}-batch-error`} title={denied ? 'Access refused' : 'Could not load batch record'} err={denied ? undefined : q.error} onRetry={denied ? undefined : () => void q.refetch()}>
+            <p>Trace fields are shown above.</p>
+          </ErrorPanel>
+        )}
+        {link}
+      </div>
+    );
+  }
+  if (!b) {
+    return (
+      <div aria-busy="true" className="space-y-2" data-testid={`${testPrefix}-batch-loading`}>
+        <p className="sr-only" role="status">Loading batch record</p>
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+      </div>
+    );
+  }
+  const legacy = b.registrationState === 'legacy_unknown';
+  return (
+    <div className="space-y-4" data-testid={`${testPrefix}-batch-record`}>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <F label="Registration state"><RegistrationBadge state={b.registrationState} /></F>
+        <F label="Product"><Value v={b.product} /></F>
+        <F label="Production line">{lineLabel(b.lineName, b.lineId) ?? <Missing />}{b.lineId !== null && b.lineName ? <span className="ml-1 font-mono text-xs text-muted-foreground">(line {b.lineId})</span> : null}</F>
+        <F label="Shift"><Value v={b.shift} /></F>
+        <F label="Quantity"><Quantity v={b.quantityKg} /></F>
+        <F label="Expiry date"><Recorded v={b.expiryDate} /></F>
+        <F label="Produced at">{legacy ? <Recorded v={b.producedAt} /> : <Instant iso={b.producedInstant} tz={b.timezone} />}</F>
+        <F label="Entered at">{legacy ? <Recorded v={b.enteredAt} /> : <Instant iso={b.enteredInstant} tz={b.timezone} />}</F>
+        {b.missingFields.length ? <F label="Missing fields">{b.missingFields.join(', ')}</F> : null}
+      </dl>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ingredient consumption</p>
+        <Usage usage={b.rawMaterialUsage} />
+      </div>
+      {b.notes && b.notes.trim() ? <F label="Notes"><p className="whitespace-pre-wrap">{b.notes}</p></F> : null}
+      {link}
+    </div>
+  );
+}
+
+function Usage({ usage }: { usage?: RawMaterialUsage[] }) {
+  const seen = new Set<string>();
+  const rows = (usage ?? []).filter((u) => (seen.has(u.lotId) ? false : (seen.add(u.lotId), true)));
+  if (!rows.length) return <p className="text-sm">{NR}</p>;
+  return (
+    <table className="mt-1 w-full text-sm">
+      <thead>
+        <tr className="border-b border-border text-left text-muted-foreground">
+          <th scope="col" className="py-1.5 pr-3 font-semibold">Lot</th>
+          <th scope="col" className="py-1.5 pr-3 font-semibold">Ingredient</th>
+          <th scope="col" className="py-1.5 text-right font-semibold">Consumed</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {rows.map((u) => (
+          <tr key={u.lotId}>
+            <td className="break-all py-1.5 pr-3 font-mono font-semibold">{u.lotId}</td>
+            <td className="py-1.5 pr-3">{u.ingredientName ?? <Missing />}</td>
+            <td className="py-1.5 text-right font-mono tabular-nums">{u.consumedKg ? `${u.consumedKg} kg` : NR}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
