@@ -21,11 +21,16 @@ WITH viewer AS (
  SELECT batch_id, ingredient_lot_id FROM batch_records WHERE ingredient_lot_id IS NOT NULL
  UNION SELECT batch_id, ingredient_lot_id FROM batch_ingredient_lots
 ), roots AS (
- SELECT 'raw_lot' AS type, r.lot_id AS id FROM raw_ingredient_lots r WHERE r.lot_id=$2
+ SELECT 'raw_lot' AS type, r.lot_id AS id FROM raw_ingredient_lots r
+ WHERE (lower(r.lot_id)=lower($2) OR strpos(lower(r.ingredient_name),lower($2)) > 0)
  AND (EXISTS (SELECT 1 FROM viewer WHERE role='admin') OR EXISTS (
  SELECT 1 FROM ingredient_links i JOIN scoped b USING(batch_id) WHERE i.ingredient_lot_id=r.lot_id))
- UNION ALL SELECT 'batch', batch_id FROM scoped WHERE batch_id=$2
- UNION ALL SELECT 'finished_lot', f.finished_lot_id FROM finished_lots f WHERE f.finished_lot_id=$2
+ UNION ALL SELECT 'batch', batch_id FROM scoped
+ WHERE lower(batch_id)=lower($2) OR strpos(lower(product_name),lower($2)) > 0
+ UNION ALL SELECT 'finished_lot', f.finished_lot_id FROM finished_lots f
+ WHERE (lower(f.finished_lot_id)=lower($2)
+ OR strpos(lower(f.product_name),lower($2)) > 0
+ OR strpos(lower(f.customer_name),lower($2)) > 0)
  AND (EXISTS (SELECT 1 FROM viewer WHERE role='admin') OR EXISTS (
  SELECT 1 FROM finished_lot_batches l JOIN scoped b USING(batch_id) WHERE l.finished_lot_id=f.finished_lot_id))
 ), root_batches AS (

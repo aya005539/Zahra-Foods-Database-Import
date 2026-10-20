@@ -82,7 +82,7 @@ export const getSearchTraceabilityUrl = (params: SearchTraceabilityParams,) => {
 }
 
 /**
- * @summary Exact ID search across recorded traceability entities
+ * @summary Search recorded traceability by exact ID or partial material, product, or customer name
  */
 export const searchTraceability = async (params: SearchTraceabilityParams, options?: Parameters<typeof customFetch>[1]): Promise<TraceSearch> => {
 
@@ -129,7 +129,7 @@ export type SearchTraceabilityQueryError = ErrorType<void>
 
 
 /**
- * @summary Exact ID search across recorded traceability entities
+ * @summary Search recorded traceability by exact ID or partial material, product, or customer name
  */
 
 export function useSearchTraceability<TData = Awaited<ReturnType<typeof searchTraceability>>, TError = ErrorType<void>>(

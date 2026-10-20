@@ -14,7 +14,7 @@ paths:
   /traceability/search:
     get:
       operationId: searchTraceability
-      summary: Exact ID search across recorded traceability entities
+      summary: Search recorded traceability by exact ID or partial material, product, or customer name
       parameters:
         - name: id
           in: query
@@ -26,7 +26,7 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/TraceSearch"}
-        "400": {description: Invalid ID}
+        "400": {description: Invalid search text}
         "401": {description: Sign in required}
         "403": {description: Active Production access required}
         "500": {description: Search unavailable; retry allowed}

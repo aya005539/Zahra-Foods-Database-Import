@@ -12,7 +12,7 @@ router.get("/traceability/search", async (req, res): Promise<void> => {
     res.status(403).json({ error: "No Production access." }); return;
   }
   const query = parseTraceQuery(req.query);
-  if (!query) { res.status(400).json({ error: "Enter one complete ID between 1 and 200 characters." }); return; }
+  if (!query) { res.status(400).json({ error: "Enter an ID or name between 1 and 200 characters." }); return; }
   res.json(await deps.searchTraceability(req.user.id, query.id));
 });
 return router;

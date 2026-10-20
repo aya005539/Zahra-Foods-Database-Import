@@ -55,6 +55,19 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
     const scoped = await searchTraceability("staff", "NEW", client);
     assert.deepEqual(scoped.matches[0].batches.map(b => b.id), ["NEWONLY", "SAME"]);
     assert.ok(scoped.scopeNotice);
+    assert.equal((await searchTraceability("admin", "same", client)).matches.length, 3);
+    assert.deepEqual((await searchTraceability("admin", "flou", client)).matches.map(m => m.id), ["SAME"]);
+    assert.equal((await searchTraceability("admin", "FLOUR", client)).matches[0].type, "raw_lot");
+    const products = await searchTraceability("admin", "bre", client);
+    assert.equal(products.matches.length, 5);
+    assert.ok(products.matches.some(m => m.type === "batch"));
+    assert.ok(products.matches.some(m => m.type === "finished_lot"));
+    assert.deepEqual((await searchTraceability("admin", "customer a", client)).matches.map(m => m.id), ["SAME"]);
+    assert.deepEqual((await searchTraceability("staff", "CUSTOM", client)).matches[0].batches.map(b => b.id), ["NEWONLY", "SAME"]);
+    assert.ok(!(await searchTraceability("staff", "Bread", client)).matches.some(m => m.id === "OTHER"));
+    for (const subject of ["disabled", "unknown"]) {
+      assert.equal((await searchTraceability(subject, "Bread", client)).matches.length, 0);
+    }
     assert.equal((await searchTraceability("staff", "OTHER", client)).matches.length, 0);
     assert.equal((await searchTraceability("staff", "UNUSED", client)).matches.length, 0);
     for (const subject of ["disabled", "unknown"]) assert.equal((await searchTraceability(subject, "SAME", client)).matches.length, 0);

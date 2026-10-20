@@ -44,7 +44,7 @@ function Traceability({ access }: { access: AccessContext }) {
   const [state, setState] = useState<State>({ kind: 'initial' });
   const seq = useRef(0);
   const ctrl = useRef<AbortController | null>(null);
-  const ids = { input: useId(), help: useId(), err: useId() };
+  const ids = { input: useId(), err: useId() };
 
   useEffect(() => () => ctrl.current?.abort(), []);
 
@@ -65,7 +65,7 @@ function Traceability({ access }: { access: AccessContext }) {
   }, []);
 
   const trimmed = draft.trim();
-  const inputError = touched && trimmed === '' ? 'Enter a lot or batch ID to search.' : null;
+  const inputError = touched && trimmed === '' ? 'Enter an ID or name.' : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -89,7 +89,6 @@ function Traceability({ access }: { access: AccessContext }) {
       <PageHeader
         eyebrow="Zahra Foods / Production / Traceability"
         title="Unified Search"
-        description="Look up one exact raw material lot, batch, or finished goods lot ID to see what was recorded upstream and downstream. Values are shown exactly as recorded; timestamps are local wall-clock text with no timezone recorded."
       />
 
       {noLines ? (
@@ -99,10 +98,7 @@ function Traceability({ access }: { access: AccessContext }) {
       ) : (
         <>
           <form onSubmit={submit} role="search" aria-label="Traceability search" noValidate className="rounded-md border border-card-border bg-card p-5 sm:p-6" data-testid="form-trace-search">
-            <label htmlFor={ids.input} className="mb-1 block text-sm font-semibold">Exact lot or batch ID</label>
-            <p id={ids.help} className="mb-2 text-sm text-muted-foreground">
-              For example <span className="font-mono">RM-2026-0101</span> or <span className="font-mono">B-0091</span>. Press Enter or choose Search.
-            </p>
+            <label htmlFor={ids.input} className="sr-only">Search by ID or name</label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 id={ids.input}
@@ -110,10 +106,10 @@ function Traceability({ access }: { access: AccessContext }) {
                 maxLength={TRACE_ID_MAX}
                 autoComplete="off"
                 spellCheck={false}
-                aria-describedby={inputError ? `${ids.help} ${ids.err}` : ids.help}
+                aria-describedby={inputError ? ids.err : undefined}
                 aria-invalid={!!inputError}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="RM-2026-0101"
+                placeholder="Search by ID, material name, product name, or customer..."
                 data-testid="input-trace-id"
                 className={`block min-h-11 w-full flex-1 rounded-md border-2 border-input bg-background px-3 font-mono text-base text-foreground ${focusRing}`}
               />
@@ -127,11 +123,7 @@ function Traceability({ access }: { access: AccessContext }) {
           </form>
 
           <div aria-live="polite" aria-busy={state.kind === 'loading'}>
-            {state.kind === 'initial' ? (
-              <Notice title="Search one ID at a time" testId="status-trace-initial">
-                <p>Results include only records on lines you can access. IDs must match exactly; partial matches are not returned.</p>
-              </Notice>
-            ) : state.kind === 'loading' ? (
+            {state.kind === 'initial' ? null : state.kind === 'loading' ? (
               <div className="space-y-3" data-testid="status-trace-loading">
                 <p className="sr-only">Searching for {state.id}</p>
                 <Skeleton className="h-8 w-64" />
@@ -168,17 +160,7 @@ function Results({ data }: { data: TraceSearch }) {
         {data.matches.length === 0 ? 'No match' : `${data.matches.length} ${data.matches.length === 1 ? 'match' : 'matches'}`} for{' '}
         <span className="font-mono">{data.query}</span>
       </h2>
-      {data.scopeNotice ? (
-        <Notice title="Results are limited to your access" testId="status-trace-scope">
-          <p>{data.scopeNotice}</p>
-          <p>Records on lines you are not assigned to are not shown. Ask an administrator if you need wider access.</p>
-        </Notice>
-      ) : null}
-      {data.matches.length === 0 ? (
-        <Notice title="No recorded match" testId="status-trace-no-match">
-          <p>Nothing was recorded with exactly this ID on lines you can access. Check the ID on the label and try again.</p>
-        </Notice>
-      ) : (
+      {data.matches.length === 0 ? null : (
         data.matches.map((m, i) => <MatchCard key={`${m.type}-${m.id}-${i}`} m={m} />)
       )}
     </section>

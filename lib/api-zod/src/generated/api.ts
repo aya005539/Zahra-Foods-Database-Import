@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Exact ID search across recorded traceability entities
+ * @summary Search recorded traceability by exact ID or partial material, product, or customer name
  */
 export const searchTraceabilityQueryIdMax = 200;
 
