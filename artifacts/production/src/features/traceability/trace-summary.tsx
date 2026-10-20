@@ -15,7 +15,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 export const matchTypeLabel = (t: string) => TYPE_LABEL[t] ?? t.replaceAll('_', ' ');
 
-export interface SummaryLot { id: string; customer: string | null; product: string | null; available: boolean }
+export interface SummaryLot { id: string; customer: string | null; product: string | null; shipDate: string | null; available: boolean }
 export interface SummaryLine { batchId: string; line: string | null; product: string | null }
 
 /** Direct associations only: each finished lot keeps its own recorded customer; each batch keeps its own line. */
@@ -23,7 +23,7 @@ export function buildMatchSummary(data: TraceSearch, index: number) {
   const match: TraceMatch = data.matches[index];
   const lots = new Map<string, SummaryLot>();
   const addLot = (l: TraceMatch['batches'][number]['finishedLots'][number]) => {
-    if (!lots.has(l.id)) lots.set(l.id, { id: l.id, customer: l.customer, product: l.product, available: l.available });
+    if (!lots.has(l.id)) lots.set(l.id, { id: l.id, customer: l.customer, product: l.product, shipDate: l.shipDate, available: l.available });
   };
   if (match.finishedLot) addLot(match.finishedLot);
   const lines = new Map<string, SummaryLine>();
@@ -84,7 +84,7 @@ const Missing = ({ children }: { children: string }) => <span className="italic 
 function SummaryFields({ s, testKey }: { s: Summary; testKey?: string }) {
   const t = (n: string) => (testKey ? `${n}-${testKey}` : undefined);
   return (
-    <dl className="grid gap-4 sm:grid-cols-3">
+    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="min-w-0">
         <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Finished lot</dt>
         <dd className="mt-1 space-y-1" data-testid={t('text-summary-lots')}>
@@ -98,6 +98,14 @@ function SummaryFields({ s, testKey }: { s: Summary; testKey?: string }) {
         <dd className="mt-1 space-y-1" data-testid={t('text-summary-customers')}>
           {s.lots.length === 0 ? <Missing>No customer recorded</Missing> : s.lots.map(l => (
             <p key={l.id}>{l.customer?.trim() ? <span className="font-semibold">{l.customer}</span> : <Missing>Not recorded</Missing>}{s.lots.length > 1 ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
+          ))}
+        </dd>
+      </div>
+      <div className="min-w-0">
+        <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Shipment Date</dt>
+        <dd className="mt-1 space-y-1" data-testid={t('text-summary-dates')}>
+          {s.lots.length === 0 ? <Missing>No finished lot recorded</Missing> : s.lots.map(l => (
+            <p key={l.id}>{l.shipDate ? <time dateTime={l.shipDate} className="font-mono font-semibold">{l.shipDate}</time> : <Missing>Not recorded</Missing>}{s.lots.length > 1 ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
           ))}
         </dd>
       </div>
@@ -119,8 +127,8 @@ function PrintBody({ s }: { s: Summary }) {
       <p><strong>Selected ID:</strong> {s.match.id}<br /><strong>Selected type:</strong> {matchTypeLabel(s.match.type)}<br /><strong>Resolved search:</strong> {s.query}</p>
       <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="mb-2 text-left font-semibold">Finished lots and recorded customers ({s.lots.length})</caption>
-        <thead><tr><th scope="col" className="border p-2">Finished lot</th><th scope="col" className="border p-2">Recorded customer</th></tr></thead>
-        <tbody>{s.lots.length === 0 ? <tr><td colSpan={2} className="border p-2">No finished lot recorded</td></tr> : s.lots.map(l => <tr key={l.id}><td className="border p-2 align-top">{l.id}{!l.available ? ' (record unavailable)' : ''}</td><td className="border p-2 align-top">{recorded(l.customer)}</td></tr>)}</tbody>
+        <thead><tr><th scope="col" className="border p-2">Finished lot</th><th scope="col" className="border p-2">Recorded customer</th><th scope="col" className="border p-2">Shipment Date</th></tr></thead>
+        <tbody>{s.lots.length === 0 ? <tr><td colSpan={3} className="border p-2">No finished lot recorded</td></tr> : s.lots.map(l => <tr key={l.id}><td className="border p-2 align-top">{l.id}{!l.available ? ' (record unavailable)' : ''}</td><td className="border p-2 align-top">{recorded(l.customer)}</td><td className="border p-2 align-top">{recorded(l.shipDate)}</td></tr>)}</tbody>
       </table>
       <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="mb-2 text-left font-semibold">Linked batches and lines ({s.lines.length})</caption>
