@@ -21,6 +21,7 @@ import { AccessGate } from '@/app/access-gate';
 import { errorMessage, errorStatus, retryPolicy } from '@/app/session';
 import { ErrorPanel, focusRing, useRefreshAccessOnDenied } from './batch-shared';
 import { RegistrationBadge, formatInstant } from './registration';
+import { EMPTY_USAGE_ERRORS, RawMaterialUsageEditor, applyUsageFieldError, hasUsageErrors, newUsageRow, usagePayload, validateUsage, type UsageErrors, type UsageRow, type UsageRowError } from './raw-material-usage';
 
 export function BatchNewPage() {
   useDocumentTitle('Register a batch');
@@ -53,8 +54,8 @@ function normLocal(v: string) {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? `${v}:00` : v;
 }
 
-function buildPayload(f: FormState, mode: Mode, lineId: string): Omit<BatchRegistrationInput, 'requestKey'> {
-  const p: Omit<BatchRegistrationInput, 'requestKey'> = { mode, batchId: f.batchId.trim(), lineId: Number(lineId) };
+function buildPayload(f: FormState, mode: Mode, lineId: string, usage: UsageRow[]): Omit<BatchRegistrationInput, 'requestKey'> {
+  const p: Omit<BatchRegistrationInput, 'requestKey'> = { mode, batchId: f.batchId.trim(), lineId: Number(lineId), rawMaterialUsage: usagePayload(usage) };
   if (f.product) p.product = f.product;
   if (f.shift === 'Morning Shift' || f.shift === 'Evening Shift') p.shift = f.shift;
   if (f.quantityKg.trim()) p.quantityKg = f.quantityKg.trim();
@@ -174,6 +175,14 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
   const [uncertain, setUncertain] = useState(false);
   const [saved, setSaved] = useState<ProductionBatch | null>(null);
   const [pending, setPending] = useState(false);
+  const [usage, setUsage] = useState<UsageRow[]>(() => [newUsageRow()]);
+  const [usageErrors, setUsageErrors] = useState<UsageErrors>(EMPTY_USAGE_ERRORS);
+  const changeUsage = (rows: UsageRow[]) => { setUsage(rows); setErrors((e) => ({ ...e, form: undefined })); };
+  const clearUsageError = (i: number, field?: keyof UsageRowError) => setUsageErrors((u) => {
+    if (!field) return { list: undefined, rows: {} }; // row removed: indices shift, drop stale row errors
+    const rows = { ...u.rows, [i]: { ...u.rows[i], [field]: undefined } };
+    return { list: undefined, rows };
+  });
   const pendingRef = useRef(false);
   const lastSent = useRef<{ sig: string; key: string } | null>(null);
   const uid = useId();
@@ -192,11 +201,14 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
     const v = validate(f, mode, lineId, choices.products);
     if (mode === 'complete' && noProducts) v.product = 'No products are available for your lines, so a complete record cannot be saved. Save a draft instead.';
     if (askDisambiguation && f.productionLocal && !f.timeDisambiguation) v.timeDisambiguation = 'Choose which occurrence of this time is meant.';
-    if (Object.values(v).some(Boolean)) {
+    const ue = validateUsage(usage);
+    if (Object.values(v).some(Boolean) || hasUsageErrors(ue)) {
       setErrors({ ...v, form: 'Nothing was saved. Fix the marked fields.' });
+      setUsageErrors(ue);
       return;
     }
-    const body = buildPayload(f, mode, lineId);
+    setUsageErrors(EMPTY_USAGE_ERRORS);
+    const body = buildPayload(f, mode, lineId, usage);
     const sig = JSON.stringify(body);
     // Same payload after an uncertain/failed attempt reuses the key; any edit gets a new key.
     const key = lastSent.current && lastSent.current.sig === sig ? lastSent.current.key : newKey();
@@ -214,7 +226,9 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
       const data = err && typeof err === 'object' && 'data' in err ? (err as { data: unknown }).data : null;
       const fe = data && typeof data === 'object' && 'fieldErrors' in data ? ((data as { fieldErrors: Record<string, string> }).fieldErrors ?? {}) : {};
       const next: Errors = {};
+      const nextUsage: UsageErrors = { rows: {} };
       for (const [k, msg] of Object.entries(fe)) {
+        if (applyUsageFieldError(nextUsage, k, msg)) continue;
         if (k in EMPTY) next[k as keyof FormState] = msg;
         else next.form = `${next.form ? `${next.form} ` : ''}${msg}`;
       }
@@ -228,6 +242,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
         next.form = `${next.form ? `${next.form} ` : ''}Nothing was saved by this request. ${Object.keys(fe).length ? 'Fix the marked fields.' : errorMessage(err)}`;
       }
       setErrors(next);
+      setUsageErrors(nextUsage);
     } finally {
       pendingRef.current = false;
       setPending(false);
@@ -252,7 +267,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
           <Link href={`/production/batches/${encodeURIComponent(saved.batchId)}/view`} className={`inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-primary-foreground ${focusRing}`} data-testid="link-saved-batch">
             View saved batch
           </Link>
-          <Button type="button" variant="outline" className="min-h-11" data-testid="button-register-another" onClick={() => { setSaved(null); setF({ ...EMPTY, lineId: f.lineId }); lastSent.current = null; }}>
+          <Button type="button" variant="outline" className="min-h-11" data-testid="button-register-another" onClick={() => { setSaved(null); setF({ ...EMPTY, lineId: f.lineId }); setUsage([newUsageRow()]); setUsageErrors(EMPTY_USAGE_ERRORS); lastSent.current = null; }}>
             Register another
           </Button>
         </div>
@@ -270,7 +285,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
       ) : null}
       {noProducts ? (
         <Notice title="No products on record for your lines" testId="status-no-products">
-          <p>Products come from batch history on your lines. None were found, so a complete record cannot be saved. You can still save a draft with the batch identifier and line.</p>
+          <p>Products come from batch history on your lines. None were found, so a complete record cannot be saved. You can still save a draft with the batch identifier, line and raw-material lot usage.</p>
         </Notice>
       ) : null}
 
@@ -326,6 +341,8 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
         </fieldset>
       ) : null}
 
+      <RawMaterialUsageEditor rows={usage} onChange={changeUsage} errors={usageErrors} onClearError={clearUsageError} disabled={pending} />
+
       <div className="flex flex-wrap gap-3 border-t border-border pt-5">
         <Button type="submit" className="min-h-11" disabled={pending || noProducts} data-testid="button-save-complete">
           <CheckCircle2 aria-hidden="true" className="mr-2 h-4 w-4" /> {pending ? 'Saving...' : 'Save as complete'}
@@ -334,7 +351,7 @@ function RegistrationForm({ choices, onSaved }: { choices: GetBatchRegistrationC
           <Save aria-hidden="true" className="mr-2 h-4 w-4" /> Save as draft
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Complete requires identifier, line, product, shift, quantity and production time. Expiry Date is always optional. A draft needs only the identifier and line; anything you fill in must still be valid. Saved batches are not approved.</p>
+      <p className="text-sm text-muted-foreground">Every new batch, including a draft, requires an identifier, line, at least one raw-material lot and consumed kg for each lot. Complete records also require product, shift, output quantity and production time. Batch Expiry Date is optional. Saved batches are not approved.</p>
     </form>
   );
 }

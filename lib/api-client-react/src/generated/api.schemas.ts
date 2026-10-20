@@ -92,6 +92,45 @@ export interface BatchEditInput {
   timeDisambiguation?: BatchEditInputTimeDisambiguation;
 }
 
+export interface RawMaterialUsageInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  lotId: string;
+  /**
+     * Required positive exact decimal, at most 999999999.999 kg.
+     * @pattern ^(?!0+(?:\.0+)?$)[0-9]{1,9}(?:\.[0-9]{1,3})?$
+     */
+  consumedKg: string;
+}
+
+export interface RawMaterialUsage {
+  lotId: string;
+  /** @nullable */
+  ingredientName: string | null;
+  /** @nullable */
+  consumedKg: string | null;
+}
+
+export interface RegistrationLot {
+  lotId: string;
+  /** @nullable */
+  ingredientName: string | null;
+  /** @nullable */
+  supplier: string | null;
+  /** @nullable */
+  receivedDate: string | null;
+  /** @nullable */
+  expiryDate: string | null;
+}
+
+export interface RegistrationLots {
+  items: RegistrationLot[];
+  page: number;
+  hasMore: boolean;
+}
+
 export type BatchRegistrationInputMode = typeof BatchRegistrationInputMode[keyof typeof BatchRegistrationInputMode];
 
 
@@ -118,6 +157,11 @@ export const BatchRegistrationInputTimeDisambiguation = {
 
 export interface BatchRegistrationInput {
   requestKey: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  rawMaterialUsage: RawMaterialUsageInput[];
   mode: BatchRegistrationInputMode;
   /**
      * @minLength 1
@@ -415,6 +459,7 @@ export interface ProductionBatch {
   ingredientLotId: string | null;
   /** @nullable */
   notes: string | null;
+  rawMaterialUsage?: RawMaterialUsage[];
 }
 
 export interface AuthUser {
@@ -612,6 +657,18 @@ export type ListProductionBatches200 = {
   total: number;
   page: number;
   pageSize: number;
+};
+
+export type LookupRegistrationLotsParams = {
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
 };
 
 export type GetBatchRegistrationChoices200 = {

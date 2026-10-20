@@ -38,12 +38,14 @@ import type {
   ListOrdersParams,
   ListProductionBatches200,
   ListProductionBatchesParams,
+  LookupRegistrationLotsParams,
   LookupTraceRootsParams,
   Order,
   OrderInput,
   OrderUpdate,
   ProductionBatch,
   ProductionContext,
+  RegistrationLots,
   SearchTraceabilityParams,
   TraceRoots,
   TraceSearch
@@ -939,6 +941,84 @@ export function useListProductionBatches<TData = Awaited<ReturnType<typeof listP
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListProductionBatchesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLookupRegistrationLotsUrl = (params?: LookupRegistrationLotsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/production/batch-registration/lots?${stringifiedParams}` : `/api/production/batch-registration/lots`
+}
+
+export const lookupRegistrationLots = async (params?: LookupRegistrationLotsParams, options?: Parameters<typeof customFetch>[1]): Promise<RegistrationLots> => {
+
+  return customFetch<RegistrationLots>(getLookupRegistrationLotsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupRegistrationLotsQueryKey = (params?: LookupRegistrationLotsParams,) => {
+    return [
+    `/api/production/batch-registration/lots`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLookupRegistrationLotsQueryOptions = <TData = Awaited<ReturnType<typeof lookupRegistrationLots>>, TError = ErrorType<void>>(params?: LookupRegistrationLotsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupRegistrationLots>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupRegistrationLotsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupRegistrationLots>>> = ({ signal }) => lookupRegistrationLots(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupRegistrationLots>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LookupRegistrationLotsQueryResult = NonNullable<Awaited<ReturnType<typeof lookupRegistrationLots>>>
+export type LookupRegistrationLotsQueryError = ErrorType<void>
+
+
+
+export function useLookupRegistrationLots<TData = Awaited<ReturnType<typeof lookupRegistrationLots>>, TError = ErrorType<void>>(
+ params?: LookupRegistrationLotsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupRegistrationLots>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLookupRegistrationLotsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

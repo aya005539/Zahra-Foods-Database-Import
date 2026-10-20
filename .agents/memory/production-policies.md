@@ -22,7 +22,8 @@ See `docs/production-data-policy-plan.md` for remaining decisions and proposals.
 Manual unique identifiers; positive decimal kilograms without a three-decimal
 restriction; existing accessible product choices only. Morning Shift and Evening
 Shift are labels, not hour ranges. Anyone with recording permission may save a
-draft with only identifier and authorized line. There is no entry-delay limit,
+draft without product, shift, output quantity or production time. New drafts also
+require raw-material lot usage under the updated consumption policy below. There is no entry-delay limit,
 same-shift deadline, backdate cutoff or future-time prohibition.
 
 Use Asia/Gaza for new input and display; leave timezone-less history untouched.
@@ -150,3 +151,19 @@ backfills and schedule editing from the capacity view.
 **How to apply:** Future capacity work must not silently equate orders with
 committed load or normalize historical schedule evidence. Changes to these
 business rules require separate authorization.
+
+## Raw-material consumption evidence
+
+New registrations require at least one lot and a positive consumed quantity per
+lot, including drafts. The user changed the earlier optional-usage policy and
+asked for a browsable searchable list with selected-lot details (including expiry).
+Historical missing links mean not recorded, and linked lots without quantities remain
+unknown. Do not infer consumption from output, backfill history, or interpret
+recording as inventory deduction or proof of exhaustive usage.
+
+**Why:** On 2026-10-20 the user explicitly said “make it not optional” and requested
+list-based lot selection and visible lot data to make entry clearer.
+
+**How to apply:** Keep production output's precision policy separate from the
+existing storage limits for consumed quantities. Future correction or inventory
+work needs separate authorization.

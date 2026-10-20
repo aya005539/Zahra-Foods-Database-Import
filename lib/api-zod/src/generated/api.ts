@@ -426,6 +426,11 @@ export const UpdateOrderResponse = zod.object({
 })
 
 
+export const createProductionBatchBodyRawMaterialUsageItemLotIdMax = 200;
+
+export const createProductionBatchBodyRawMaterialUsageItemConsumedKgRegExp = new RegExp('^(?!0+(?:\\.0+)?$)[0-9]{1,9}(?:\\.[0-9]{1,3})?$');
+export const createProductionBatchBodyRawMaterialUsageMax = 100;
+
 export const createProductionBatchBodyBatchIdMax = 200;
 
 export const createProductionBatchBodyLineIdMin = -2147483648;
@@ -438,6 +443,10 @@ export const createProductionBatchBodyExpiryDateRegExp = new RegExp('^[0-9]{4}-[
 
 export const CreateProductionBatchBody = zod.object({
   "requestKey": zod.string().uuid(),
+  "rawMaterialUsage": zod.array(zod.object({
+  "lotId": zod.string().min(1).max(createProductionBatchBodyRawMaterialUsageItemLotIdMax),
+  "consumedKg": zod.string().regex(createProductionBatchBodyRawMaterialUsageItemConsumedKgRegExp).describe('Required positive exact decimal, at most 999999999.999 kg.')
+})).min(1).max(createProductionBatchBodyRawMaterialUsageMax),
   "mode": zod.enum(['draft', 'complete']),
   "batchId": zod.string().min(1).max(createProductionBatchBodyBatchIdMax),
   "lineId": zod.number().int().min(createProductionBatchBodyLineIdMin).max(createProductionBatchBodyLineIdMax),
@@ -466,7 +475,12 @@ export const CreateProductionBatchResponse = zod.object({
   "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
   "expiryDate": zod.string().nullable(),
   "ingredientLotId": zod.string().nullable(),
-  "notes": zod.string().nullable()
+  "notes": zod.string().nullable(),
+  "rawMaterialUsage": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "consumedKg": zod.string().nullable()
+})).optional()
 })
 
 
@@ -508,11 +522,41 @@ export const ListProductionBatchesResponse = zod.object({
   "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
   "expiryDate": zod.string().nullable(),
   "ingredientLotId": zod.string().nullable(),
-  "notes": zod.string().nullable()
+  "notes": zod.string().nullable(),
+  "rawMaterialUsage": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "consumedKg": zod.string().nullable()
+})).optional()
 })),
   "total": zod.number().int(),
   "page": zod.number().int(),
   "pageSize": zod.number().int()
+})
+
+
+export const lookupRegistrationLotsQueryQueryMax = 200;
+
+export const lookupRegistrationLotsQueryPageDefault = 1;
+export const lookupRegistrationLotsQueryPageMax = 1000000;
+
+
+
+export const LookupRegistrationLotsQueryParams = zod.object({
+  "query": zod.coerce.string().max(lookupRegistrationLotsQueryQueryMax).optional(),
+  "page": zod.coerce.number().int().min(1).max(lookupRegistrationLotsQueryPageMax).default(lookupRegistrationLotsQueryPageDefault)
+})
+
+export const LookupRegistrationLotsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
 })
 
 
@@ -576,7 +620,12 @@ export const UpdateProductionBatchResponse = zod.object({
   "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
   "expiryDate": zod.string().nullable(),
   "ingredientLotId": zod.string().nullable(),
-  "notes": zod.string().nullable()
+  "notes": zod.string().nullable(),
+  "rawMaterialUsage": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "consumedKg": zod.string().nullable()
+})).optional()
 })
 
 
@@ -601,7 +650,12 @@ export const GetProductionBatchResponse = zod.object({
   "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
   "expiryDate": zod.string().nullable(),
   "ingredientLotId": zod.string().nullable(),
-  "notes": zod.string().nullable()
+  "notes": zod.string().nullable(),
+  "rawMaterialUsage": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "consumedKg": zod.string().nullable()
+})).optional()
 })
 
 

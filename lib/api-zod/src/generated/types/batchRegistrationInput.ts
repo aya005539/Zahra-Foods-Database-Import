@@ -8,9 +8,15 @@
 import type { BatchRegistrationInputMode } from './batchRegistrationInputMode';
 import type { BatchRegistrationInputShift } from './batchRegistrationInputShift';
 import type { BatchRegistrationInputTimeDisambiguation } from './batchRegistrationInputTimeDisambiguation';
+import type { RawMaterialUsageInput } from './rawMaterialUsageInput';
 
 export interface BatchRegistrationInput {
   requestKey: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  rawMaterialUsage: RawMaterialUsageInput[];
   mode: BatchRegistrationInputMode;
   /**
      * @minLength 1

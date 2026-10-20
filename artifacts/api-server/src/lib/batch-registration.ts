@@ -29,15 +29,32 @@ export function productionInstant(local: string, disambiguation?: "earlier" | "l
 }
 
 export function validateRegistration(input: unknown) {
-  const parsed = CreateProductionBatchBody.strict().safeParse(input);
+  const parsed = CreateProductionBatchBody.extend({
+    rawMaterialUsage: CreateProductionBatchBody.shape.rawMaterialUsage.element.strict().array().min(1, "Add at least one raw-material lot.").max(100),
+  }).strict().safeParse(input);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "form")] = issue.path[0] === "expiryDate"
-      ? "Enter a valid calendar date in YYYY-MM-DD form, without a time." : issue.message;
+    for (const issue of parsed.error.issues) errors[issue.path.join(".") || "form"] = issue.path[0] === "expiryDate"
+      ? "Enter a valid calendar date in YYYY-MM-DD form, without a time."
+      : issue.path[0] === "rawMaterialUsage" && issue.path.length === 1
+        ? "Add between 1 and 100 raw-material lots with consumed quantities."
+        : issue.path[2] === "consumedKg" ? "Enter consumed kg: a positive decimal up to 999999999.999 with at most 3 decimals."
+        : issue.message;
     throw new RegistrationError(400, errors);
   }
   const data = parsed.data;
   const errors: Record<string, string> = {};
+  const seen = new Set<string>();
+  for (const [index, row] of (data.rawMaterialUsage ?? []).entries()) {
+    if (!row.lotId.trim()) errors[`rawMaterialUsage.${index}.lotId`] = "Choose an existing lot.";
+    // JavaScript's regex $ also matches before a final newline; SQL numeric
+    // accepts whitespace, but the writable decimal contract does not.
+    if (row.consumedKg !== undefined && /[^0-9.]/.test(row.consumedKg)) {
+      errors[`rawMaterialUsage.${index}.consumedKg`] = "Enter a positive decimal in kg without whitespace.";
+    }
+    if (seen.has(row.lotId)) errors[`rawMaterialUsage.${index}.lotId`] = "This lot is already listed. Use one row per lot.";
+    seen.add(row.lotId);
+  }
   if (data.expiryDate !== undefined) {
     try {
       if (data.expiryDate < "0001-01-01" || Temporal.PlainDate.from(data.expiryDate, { overflow: "reject" }).toString() !== data.expiryDate) throw new Error();
@@ -84,6 +101,7 @@ export async function createRegistration(subject: string, input: unknown, databa
     productionLocal: data.productionLocal ?? null, timeDisambiguation: data.timeDisambiguation ?? null,
     // Keep the original hash for omitted expiry so pre-existing requests can replay.
     ...(data.expiryDate === undefined ? {} : { expiryDate: data.expiryDate }),
+    ...(data.rawMaterialUsage?.length ? { rawMaterialUsage: data.rawMaterialUsage } : {}),
   })).digest("hex");
   const db = await database.connect();
   try {
@@ -99,10 +117,24 @@ export async function createRegistration(subject: string, input: unknown, databa
       return replay.batch_id as string;
     }
     if (data.product !== undefined && !choices.products.includes(data.product)) throw new RegistrationError(400, { product: "Choose an existing product available to your account." });
+    const usage = data.rawMaterialUsage ?? [];
+    if (usage.length) {
+      const lots = await db.query("SELECT lot_id FROM raw_ingredient_lots WHERE lot_id=ANY($1::text[]) FOR KEY SHARE", [usage.map(row => row.lotId)]);
+      const existing = new Set(lots.rows.map(row => row.lot_id));
+      const errors: Record<string, string> = {};
+      usage.forEach((row, i) => {
+        if (!existing.has(row.lotId)) errors[`rawMaterialUsage.${i}.lotId`] = "Choose an existing lot. This lot was not found.";
+      });
+      if (Object.keys(errors).length) throw new RegistrationError(400, errors);
+    }
     const inserted = await db.query(`INSERT INTO batch_records(batch_id,line_id,product_name,shift,produced_qty_kg,produced_at,expiry_date)
       VALUES($1,$2,$3,$4,$5::numeric,$6::timestamp,$7::date) ON CONFLICT(batch_id) DO NOTHING RETURNING batch_id`,
     [data.batchId, data.lineId, data.product ?? null, data.shift ?? null, data.quantityKg ?? null, data.productionLocal ?? null, data.expiryDate ?? null]);
     if (!inserted.rowCount) throw new RegistrationError(409, { batchId: "This batch identifier already exists. Choose a unique identifier." });
+    for (const row of usage) {
+      await db.query(`INSERT INTO batch_ingredient_lots(batch_id,ingredient_lot_id,used_qty_kg,origin,created_by)
+        VALUES($1,$2,$3::numeric,'application',$4)`, [data.batchId,row.lotId,row.consumedKg ?? null,actor]);
+    }
     const metadata = (await db.query(`INSERT INTO batch_registrations(batch_id,state,missing_fields,produced_instant,created_by,request_key,request_hash)
       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
     [data.batchId, data.mode === "draft" ? "draft" : "complete_unapproved", missingFields, instant, actor, data.requestKey, hash])).rows[0];

@@ -4,6 +4,7 @@ import { loadAccess } from "../lib/production-access";
 import { batchFilters, readBatch, readBatches } from "../lib/batches";
 import { createRegistration, registrationChoices, RegistrationError } from "../lib/batch-registration";
 import { editBatch } from "../lib/batch-edit";
+import { lookupRegistrationLots, registrationLotQuery } from "../lib/registration-lots";
 
 const router: IRouter = Router();
 router.use(["/production/batches", "/production/batch-registration"], async (req, res, next) => {
@@ -26,6 +27,15 @@ router.get("/production/batches", async (req, res) => {
 });
 router.get("/production/batch-registration/choices", async (req, res) => {
   try { res.json(await registrationChoices(req.user!.id)); }
+  catch (error) {
+    if (!(error instanceof RegistrationError)) throw error;
+    res.status(error.status).json({ error: error.message, fieldErrors: error.fieldErrors });
+  }
+});
+router.get("/production/batch-registration/lots", async (req, res) => {
+  const parsed = registrationLotQuery.safeParse(req.query);
+  if (!parsed.success) { res.status(400).json({ error: "Enter search text and a valid page." }); return; }
+  try { res.json(await lookupRegistrationLots(req.user!.id, parsed.data.query, parsed.data.page)); }
   catch (error) {
     if (!(error instanceof RegistrationError)) throw error;
     res.status(error.status).json({ error: error.message, fieldErrors: error.fieldErrors });

@@ -66,5 +66,16 @@ export async function readBatches(subject: string, filters: BatchFilters) {
 
 export async function readBatch(subject: string, batchId: string, db: Pick<typeof pool, "query"> = pool) {
   const where = batchWhere(subject, {}, batchId);
-  return (await db.query(`SELECT ${fields} ${from} WHERE ${where.text}`, where.values)).rows[0];
+  return (await db.query(`SELECT ${fields},
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('lotId',u.lot_id,
+      'ingredientName',l.ingredient_name,'consumedKg',u.quantity) ORDER BY u.lot_id)
+      FROM (
+        SELECT ingredient_lot_id AS lot_id, used_qty_kg::text AS quantity
+        FROM batch_ingredient_lots WHERE batch_id=b.batch_id
+        UNION ALL SELECT b.ingredient_lot_id,NULL::text
+        WHERE b.ingredient_lot_id IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM batch_ingredient_lots j WHERE j.batch_id=b.batch_id
+          AND j.ingredient_lot_id=b.ingredient_lot_id)
+      ) u LEFT JOIN raw_ingredient_lots l ON l.lot_id=u.lot_id),'[]'::jsonb) AS "rawMaterialUsage"
+    ${from} WHERE ${where.text}`, where.values)).rows[0];
 }

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ProductionBatchRegistrationState } from './productionBatchRegistrationState';
+import type { RawMaterialUsage } from './rawMaterialUsage';
 
 export interface ProductionBatch {
   editVersion?: string;
@@ -47,4 +48,5 @@ export interface ProductionBatch {
   ingredientLotId: string | null;
   /** @nullable */
   notes: string | null;
+  rawMaterialUsage?: RawMaterialUsage[];
 }

@@ -11,9 +11,11 @@ import { CreateProductionBatchResponse, GetProductionBatchResponse, GetBatchRegi
 import { createRegistration, productionInstant, registrationChoices, validateRegistration, RegistrationError } from "./batch-registration";
 import { editBatch } from "./batch-edit";
 import { readBatch } from "./batches";
+import { lookupRegistrationLots, registrationLotQuery } from "./registration-lots";
 
 after(() => pool.end());
-const draft = () => ({ requestKey: randomUUID(), mode: "draft", batchId: "TEST-BATCH", lineId: 1 });
+const draft = () => ({ requestKey: randomUUID(), mode: "draft", batchId: "TEST-BATCH", lineId: 1,
+  rawMaterialUsage: [{lotId:"USAGE-A",consumedKg:"1.250"}] });
 const complete = () => ({ ...draft(), mode: "complete", product: "Fixture product", shift: "Morning Shift",
   quantityKg: "12.34567890", productionLocal: "2026-10-20T09:00:00" });
 test("strict generated runtime boundary, draft/complete, exact decimals, protected fields", () => {
@@ -47,6 +49,32 @@ test("DST-aware Gaza instants, invalid calendars, gaps and overlaps; no timing c
   const early = productionInstant("2025-10-25T01:30:00", "earlier");
   const late = productionInstant("2025-10-25T01:30:00", "later");
   assert.equal(Temporal.Instant.from(late).epochMilliseconds - Temporal.Instant.from(early).epochMilliseconds, 3600000);
+});
+
+test("usage is required for drafts and complete records with exact numeric(12,3) limits", () => {
+  for (const base of [draft(), complete()]) {
+    for (const rawMaterialUsage of [undefined, [], [{lotId:"A"}]]) {
+      assert.throws(() => validateRegistration({...base,rawMaterialUsage}),
+        (e: unknown) => e instanceof RegistrationError && Object.keys(e.fieldErrors).some(k=>k.startsWith("rawMaterialUsage")));
+    }
+  }
+  for (const consumedKg of ["0","-1","NaN","Infinity","1e2","1.0000","1000000000","0.0001","1\n","",1,null]) {
+    assert.throws(() => validateRegistration({...draft(),rawMaterialUsage:[{lotId:"A",consumedKg}]}),
+      (e: unknown) => e instanceof RegistrationError && !!e.fieldErrors["rawMaterialUsage.0.consumedKg"]);
+  }
+  for (const consumedKg of ["0.001","999999999.999","12.340"]) {
+    assert.equal(validateRegistration({...complete(),rawMaterialUsage:[{lotId:"A",consumedKg}]}).data.rawMaterialUsage?.[0].consumedKg,consumedKg);
+  }
+  assert.equal(validateRegistration({...draft(),rawMaterialUsage:[{lotId:"A",consumedKg:"1"},{lotId:"B",consumedKg:"2"}]}).missingFields.length,4);
+  assert.throws(() => validateRegistration({...draft(),rawMaterialUsage:[{consumedKg:"1"}]}));
+  assert.throws(() => validateRegistration({...draft(),rawMaterialUsage:[{lotId:"A",consumedKg:"1"},{lotId:"A",consumedKg:"2"}]}),
+    (e: unknown) => e instanceof RegistrationError && !!e.fieldErrors["rawMaterialUsage.1.lotId"]);
+  assert.throws(() => validateRegistration({...draft(),rawMaterialUsage:[{lotId:"A",consumedKg:"1",origin:"forged"}]}));
+  assert.deepEqual(registrationLotQuery.parse({}),{query:""});
+  assert.equal(registrationLotQuery.parse({query:" "}).query,"");
+  for (const query of [{query:["A"]},{query:"A",page:"0"},{query:"A",page:"1000001"}]) {
+    assert.equal(registrationLotQuery.safeParse(query).success,false);
+  }
 });
 
 test("optional expiry validates exact calendar dates for drafts and complete records", () => {
@@ -87,6 +115,46 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     assert.deepEqual((await registrationChoices("worker",fixture)).products, ["Fixture product"]);
     assert.deepEqual((await registrationChoices("empty",fixture)).products, []);
     assert.equal((await registrationChoices("admin",fixture)).lines.length, 2);
+    await fixture.query(`INSERT INTO raw_ingredient_lots(lot_id,ingredient_name)
+      VALUES('USAGE-A','Same ingredient'),('USAGE-B','Same ingredient'),('USAGE-C','Unknown quantity')`);
+    await fixture.query("UPDATE raw_ingredient_lots SET supplier='Fixture supplier',received_date='2026-01-01',expiry_date='2027-01-01' WHERE lot_id='USAGE-A'");
+    const catalog = await lookupRegistrationLots("worker","",1,fixture);
+    assert.equal(catalog.items.length,3);
+    assert.deepEqual(catalog.items[0],{lotId:"USAGE-A",ingredientName:"Same ingredient",supplier:"Fixture supplier",receivedDate:"2026-01-01",expiryDate:"2027-01-01"});
+    assert.equal(catalog.items[1].expiryDate,null);
+    assert.equal((await lookupRegistrationLots("worker","Same ingredient",1,fixture)).items.length,2);
+    await assert.rejects(lookupRegistrationLots("viewer","Same ingredient",1,fixture));
+    await fixture.query(`INSERT INTO raw_ingredient_lots(lot_id) SELECT 'PAGE-' || lpad(i::text,2,'0') FROM generate_series(1,22) i`);
+    assert.equal((await lookupRegistrationLots("worker","PAGE-",1,fixture)).items.length,20);
+    assert.equal((await lookupRegistrationLots("worker","PAGE-",1,fixture)).hasMore,true);
+    assert.equal((await lookupRegistrationLots("worker","PAGE-",2,fixture)).items.length,2);
+    const usageInput = {...draft(),batchId:"USAGE",rawMaterialUsage:[{lotId:"USAGE-A",consumedKg:"12.340"},{lotId:"USAGE-B",consumedKg:"0.001"},{lotId:"USAGE-C",consumedKg:"3"}]};
+    await Promise.all([createRegistration("worker",usageInput,fixture),createRegistration("worker",usageInput,fixture)]);
+    const usageBefore = await readBatch("worker","USAGE",fixture);
+    assert.deepEqual(usageBefore.rawMaterialUsage,[
+      {lotId:"USAGE-A",ingredientName:"Same ingredient",consumedKg:"12.340"},
+      {lotId:"USAGE-B",ingredientName:"Same ingredient",consumedKg:"0.001"},
+      {lotId:"USAGE-C",ingredientName:"Unknown quantity",consumedKg:"3.000"},
+    ]);
+    assert.equal(await readBatch("empty","USAGE",fixture),undefined);
+    assert.equal((await fixture.query("SELECT count(*)::int AS n FROM batch_ingredient_lots WHERE batch_id='USAGE'")).rows[0].n,3);
+    assert.equal((await fixture.query("SELECT after_values FROM audit_logs WHERE request_id=$1",[usageInput.requestKey])).rows[0].after_values.rawMaterialUsage.length,3);
+    await assert.rejects(createRegistration("worker",{...usageInput,rawMaterialUsage:[{lotId:"USAGE-A",consumedKg:"2"}]},fixture), (e: unknown) => e instanceof RegistrationError && e.status===409);
+    await assert.rejects(createRegistration("worker",{...draft(),batchId:"BAD-LOT",rawMaterialUsage:[{lotId:"USAGE-A",consumedKg:"1"},{lotId:"missing",consumedKg:"2"}]},fixture),
+      (e: unknown) => e instanceof RegistrationError && !!e.fieldErrors["rawMaterialUsage.1.lotId"]);
+    assert.equal((await fixture.query("SELECT 1 FROM batch_records WHERE batch_id='BAD-LOT'")).rowCount,0);
+    await fixture.query("UPDATE batch_records SET ingredient_lot_id='USAGE-A' WHERE batch_id='USAGE'");
+    assert.deepEqual((await readBatch("worker","USAGE",fixture)).rawMaterialUsage,usageBefore.rawMaterialUsage);
+    await fixture.query("UPDATE batch_records SET ingredient_lot_id='USAGE-C' WHERE batch_id='SOURCE'");
+    assert.deepEqual((await readBatch("worker","SOURCE",fixture)).rawMaterialUsage,[{lotId:"USAGE-C",ingredientName:"Unknown quantity",consumedKg:null}]);
+    assert.ok((await searchTraceability("worker","USAGE-A",fixture)).matches.some(m=>m.batches.some(b=>b.id==="USAGE")));
+    const ub = await readBatch("worker","USAGE",fixture);
+    const renamedUsage = await editBatch("worker","USAGE",{
+      version:ub.editVersion,reason:"Fixture rename",batchId:"USAGE-RENAMED",lineId:ub.lineId,product:ub.product,
+      shift:ub.shift,quantityKg:ub.quantityKg,productionLocal:ub.producedAt,expiryDate:ub.expiryDate,
+      ingredientLotId:ub.ingredientLotId,notes:"Fixture edit",
+    },fixture);
+    assert.deepEqual(renamedUsage.rawMaterialUsage,usageBefore.rawMaterialUsage);
     const input = complete();
     const [one,two] = await Promise.all([createRegistration("worker",input,fixture),createRegistration("worker",input,fixture)]);
     assert.equal(one,two);
@@ -95,7 +163,7 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     assert.equal(saved.state,"complete_unapproved");
     assert.ok(saved.entered_instant instanceof Date);
     assert.ok(Math.abs(saved.entered_instant.valueOf()-Date.now()) < 10000);
-    assert.equal(Number((await fixture.query("SELECT count(*) FROM audit_logs")).rows[0].count),1);
+    assert.equal(Number((await fixture.query("SELECT count(*) FROM audit_logs WHERE request_id=$1",[input.requestKey])).rows[0].count),1);
     await assert.rejects(createRegistration("worker",{...input,quantityKg:"2"},fixture), (e: unknown) => e instanceof RegistrationError && e.status===409);
     const duplicate = await Promise.allSettled([createRegistration("worker",{...draft(),batchId:"RACE"},fixture),createRegistration("worker",{...draft(),batchId:"RACE"},fixture)]);
     assert.equal(duplicate.filter(r=>r.status==="fulfilled").length,1);
@@ -125,6 +193,14 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
       const url = `http://127.0.0.1:${addr.port}/production/batches`;
       const headers = { "content-type":"application/json", "x-fixture-user":"worker", origin:`https://127.0.0.1:${addr.port}` };
       const post = (body: unknown, h = headers) => fetch(url,{method:"POST",headers:h,body:JSON.stringify(body)});
+      const lotsUrl = `http://127.0.0.1:${addr.port}/production/batch-registration/lots?query=Same`;
+      assert.equal((await fetch(lotsUrl)).status,401);
+      assert.equal((await fetch(lotsUrl,{headers:{...headers,"x-fixture-user":"viewer"}})).status,403);
+      assert.equal((await fetch(lotsUrl,{headers})).status,200);
+      const usageHttp = await post({...draft(),batchId:"HTTP-USAGE",rawMaterialUsage:[{lotId:"USAGE-A",consumedKg:"2.123"}]});
+      assert.equal(usageHttp.status,201);
+      assert.equal(CreateProductionBatchResponse.parse(await usageHttp.json()).rawMaterialUsage?.[0].consumedKg,"2.123");
+      assert.equal((await post({...draft(),batchId:"HTTP-BAD-USAGE",rawMaterialUsage:[{lotId:"USAGE-A",consumedKg:"2.1234"}]})).status,400);
       for (const mode of ["draft", "complete"] as const) {
         for (const expiryDate of [undefined, "2000-02-29"]) {
           const body = { ...(mode === "draft" ? draft() : complete()), batchId: `EXPIRY-${mode}-${expiryDate ?? "NULL"}`,
@@ -143,11 +219,12 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
           const audit = (await fixture.query("SELECT after_values FROM audit_logs WHERE request_id=$1", [body.requestKey])).rows[0].after_values;
           assert.equal(audit.expiryDate, expiryDate);
           if (expiryDate === undefined) {
-            // Independent pre-expiry algorithm proves compatibility with older persisted requests.
+            // Independently verify that the hash retains exact submitted usage.
             const oldHash = createHash("sha256").update(JSON.stringify({
               mode: body.mode, batchId: body.batchId, lineId: body.lineId, product: "product" in body ? body.product : null,
               shift: "shift" in body ? body.shift : null, quantityKg: "quantityKg" in body ? body.quantityKg : null,
               productionLocal: "productionLocal" in body ? body.productionLocal : null, timeDisambiguation: null,
+              rawMaterialUsage: body.rawMaterialUsage,
             })).digest("hex");
             assert.equal((await fixture.query("SELECT request_hash FROM batch_registrations WHERE batch_id=$1", [body.batchId])).rows[0].request_hash, oldHash);
           }
@@ -193,7 +270,7 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
       assert.equal(corrected.enteredAt,editable.enteredAt);
       assert.equal(corrected.enteredInstant,editable.enteredInstant);
       assert.equal((await put("TEST-BATCH",edit)).status,409);
-      const auditEdit = (await fixture.query("SELECT * FROM audit_logs WHERE entity_type='batch' AND action='correct'")).rows[0];
+       const auditEdit = (await fixture.query("SELECT * FROM audit_logs WHERE entity_type='batch' AND action='correct' AND entity_key->>'batchId'='TEST-BATCH'")).rows[0];
       assert.equal(auditEdit.reason,"Correct fixture data");
       assert.equal(auditEdit.before_values.expiryDate,null);
       assert.equal(auditEdit.after_values.expiryDate,"2032-02-29");
@@ -263,7 +340,8 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     await assert.rejects(createRegistration("worker",input,fixture));
     // Force audit failure and prove both record and registration roll back.
     await fixture.query("ALTER TABLE audit_logs ADD CONSTRAINT test_failure CHECK (entity_type <> 'batch_registration') NOT VALID");
-    await assert.rejects(createRegistration("admin",{...draft(),batchId:"ROLLBACK"},fixture));
+    await assert.rejects(createRegistration("admin",{...draft(),batchId:"ROLLBACK",rawMaterialUsage:[{lotId:"USAGE-A",consumedKg:"1"}]},fixture));
+    assert.equal((await fixture.query("SELECT 1 FROM batch_ingredient_lots WHERE batch_id='ROLLBACK'")).rowCount,0);
     assert.equal((await fixture.query("SELECT 1 FROM batch_records WHERE batch_id='ROLLBACK'")).rowCount,0);
     assert.equal((await fixture.query("SELECT 1 FROM batch_registrations WHERE batch_id='ROLLBACK'")).rowCount,0);
     assert.equal((await fixture.query("SELECT 1 FROM batch_registrations WHERE batch_id='SOURCE'")).rowCount,0);

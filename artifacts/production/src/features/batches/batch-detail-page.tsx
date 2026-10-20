@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft } from 'lucide-react';
-import { getGetProductionBatchQueryKey, useGetProductionBatch, type AccessContext, type ProductionBatch } from '@workspace/api-client-react';
+import { getGetProductionBatchQueryKey, useGetProductionBatch, type AccessContext, type ProductionBatch, type RawMaterialUsage } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { BatchEditForm } from './batch-edit-form';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -42,6 +42,34 @@ function Row({ label, children, hint }: { label: string; children: ReactNode; hi
         {children}
         {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
       </dd>
+    </div>
+  );
+}
+
+function UsageTable({ usage }: { usage?: RawMaterialUsage[] }) {
+  const seen = new Set<string>();
+  const rows = (usage ?? []).filter((u) => (seen.has(u.lotId) ? false : (seen.add(u.lotId), true)));
+  if (!rows.length) return <span className="text-muted-foreground" data-testid="text-usage-not-recorded">Not recorded</span>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm" data-testid="table-raw-material-usage">
+        <thead>
+          <tr className="border-b border-border text-left text-muted-foreground">
+            <th scope="col" className="py-2 pr-4 font-semibold">Lot ID</th>
+            <th scope="col" className="py-2 pr-4 font-semibold">Ingredient</th>
+            <th scope="col" className="py-2 text-right font-semibold">Consumed</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((u) => (
+            <tr key={u.lotId} data-testid={`row-usage-${u.lotId}`}>
+              <td className="py-2 pr-4 font-mono font-semibold">{u.lotId}</td>
+              <td className="py-2 pr-4">{u.ingredientName ?? <Missing />}</td>
+              <td className="py-2 text-right font-mono tabular-nums">{u.consumedKg ? `${u.consumedKg} kg` : <span className="font-sans text-muted-foreground">Quantity unknown</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -138,8 +166,8 @@ function BatchDetail({ batchId, access }: { batchId: string | null; access: Acce
             </>
           )}
           <Row label="Expiry date" hint="As recorded."><Recorded v={b.expiryDate} /></Row>
-          <Row label="Ingredient lot reference (legacy)" hint="Reference text from the legacy record only. It does not record which ingredients or how much were used.">
-            <Value v={b.ingredientLotId} mono />
+          <Row label="Raw material lots used" hint="Historical usage may be incomplete or unknown. Lots not listed are not recorded as zero use. Usage records do not confirm inventory levels or availability.">
+            <UsageTable usage={b.rawMaterialUsage} />
           </Row>
           <Row label="Notes">
             {b.notes && b.notes.trim() ? <p className="whitespace-pre-wrap">{b.notes}</p> : <Missing />}

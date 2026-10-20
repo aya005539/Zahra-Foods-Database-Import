@@ -25,7 +25,8 @@ ingredients, inventory and order allocation are not implemented here.
   over the conflicting Asia/Hebron dropdown answer. The server resolves local
   dates using DST-aware IANA rules. Gaps are rejected; overlaps require explicit
   earlier/later selection. No future-time, backdate, delay or shift-end rule.
-- Drafts require identifier and line; supplied optional values must be valid.
+- New drafts require identifier, line, at least one raw-material lot and a positive
+  consumed quantity for every lot; other supplied values must be valid.
   Complete records require identifier, line, product, shift, quantity and actual
   production time. Neither kind is approved. Historical status stays unknown.
 - New entry time is set at first persistence by the database. New production and

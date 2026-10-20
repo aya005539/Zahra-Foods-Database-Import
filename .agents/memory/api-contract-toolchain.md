@@ -12,3 +12,12 @@ An `allOf` request generated a Zod intersection instead of an object supporting
 
 **How to apply:** After changing schema composition, inspect generated validator
 shape and exercise real valid and protected-field requests, not typecheck alone.
+
+Nested request objects also need runtime strictness checks: the generator may
+strip unexpected nested properties despite `additionalProperties: false`.
+
+**Why:** A valid top-level strict boundary did not reject protected fields in
+nested collection items during contract testing.
+
+**How to apply:** Exercise nested unknown/protected fields whenever introducing
+writable collections; enforce strict nested objects at the runtime boundary.
