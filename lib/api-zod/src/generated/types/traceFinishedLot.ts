@@ -15,6 +15,11 @@ export interface TraceFinishedLot {
   customer: string | null;
   /** @nullable */
   shipDate: string | null;
+  /**
+     * Recorded free-text quantity including units; not an allocation or shipment confirmation
+     * @nullable
+     */
+  quantity: string | null;
   available: boolean;
   warnings: TraceWarning[];
 }

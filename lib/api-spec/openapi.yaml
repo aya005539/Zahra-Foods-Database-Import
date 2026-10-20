@@ -685,12 +685,13 @@ components:
         warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}
     TraceFinishedLot:
       type: object
-      required: [id, product, customer, shipDate, available, warnings]
+      required: [id, product, customer, shipDate, quantity, available, warnings]
       properties:
         id: {type: string}
         product: {type: [string, "null"]}
         customer: {type: [string, "null"]}
         shipDate: {type: [string, "null"]}
+        quantity: {type: [string, "null"], description: Recorded free-text quantity including units; not an allocation or shipment confirmation}
         available: {type: boolean}
         warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}
     TraceBatch:

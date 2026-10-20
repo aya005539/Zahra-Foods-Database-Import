@@ -5,7 +5,7 @@ import type { TraceSearch } from '@/lib/api';
 
 test('graph deduplicates shared records without inventing relationships', () => {
   const raw = { id: 'R1', ingredient: 'Flour', supplier: null, receivedDate: null, expiryDate: null, available: true, warnings: [] };
-  const finished = { id: 'F1', product: 'Bread', customer: 'Customer', shipDate: null, available: true, warnings: [] };
+  const finished = { id: 'F1', product: 'Bread', customer: 'Customer', shipDate: null, quantity: null, available: true, warnings: [] };
   const batch = { id: 'B1', product: 'Bread', lineId: 1, lineName: 'Line 1', producedAt: null, ingredients: [raw], finishedLots: [finished], warnings: [] };
   const data: TraceSearch = { query: 'Bread', scopeNotice: null, matches: [
     { type: 'raw_lot', id: 'R1', rawLot: raw, finishedLot: null, batches: [batch], warnings: [] },
@@ -24,7 +24,7 @@ test('graph deduplicates shared records without inventing relationships', () => 
 
 test('same ID in different stages stays distinct and disconnected roots stay visible', () => {
   const raw = { id: 'SAME', ingredient: null, supplier: null, receivedDate: null, expiryDate: null, available: false, warnings: [] };
-  const fin = { id: 'SAME', product: null, customer: null, shipDate: null, available: true, warnings: [] };
+  const fin = { id: 'SAME', product: null, customer: null, shipDate: null, quantity: null, available: true, warnings: [] };
   const graph = buildTraceGraph({ query: 'SAME', scopeNotice: null, matches: [
     { type: 'raw_lot', id: 'SAME', rawLot: raw, finishedLot: null, batches: [], warnings: [] },
     { type: 'finished_lot', id: 'SAME', rawLot: null, finishedLot: fin, batches: [], warnings: [] },

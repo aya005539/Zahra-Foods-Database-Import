@@ -51,7 +51,7 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  FROM ingredient_links i LEFT JOIN raw_ingredient_lots r ON r.lot_id=i.ingredient_lot_id
  WHERE i.batch_id=b.batch_id),'[]'::jsonb) AS ingredients,
  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',l.finished_lot_id,'product',f.product_name,
- 'customer',f.customer_name,'shipDate',f.ship_date::text,'available',f.finished_lot_id IS NOT NULL,
+  'customer',f.customer_name,'shipDate',f.ship_date::text,'quantity',f.quantity,'available',f.finished_lot_id IS NOT NULL,
  'warnings','[]'::jsonb) ORDER BY l.finished_lot_id)
  FROM finished_lot_batches l LEFT JOIN finished_lots f USING(finished_lot_id)
  WHERE l.batch_id=b.batch_id),'[]'::jsonb) AS "finishedLots",
@@ -67,7 +67,7 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  'supplier',raw.supplier,'receivedDate',raw.received_date::text,'expiryDate',raw.expiry_date::text,
  'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "rawLot",
  CASE WHEN r.type='finished_lot' THEN jsonb_build_object('id',f.finished_lot_id,'product',f.product_name,
- 'customer',f.customer_name,'shipDate',f.ship_date::text,'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "finishedLot",
+  'customer',f.customer_name,'shipDate',f.ship_date::text,'quantity',f.quantity,'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "finishedLot",
  COALESCE((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.id) FROM selected_batches b
  JOIN root_batches rb ON rb.batch_id=b.id WHERE rb.type=r.type AND rb.id=r.id),'[]'::jsonb) AS batches,
   CASE WHEN EXISTS (SELECT 1 FROM viewer WHERE role='admin')
@@ -107,6 +107,7 @@ async function retrieveTrace(subject: string, id: string, type: string | null, e
     if (!lot.available) lot.warnings.push(warning("finished_lot_unavailable", "Finished lot link exists, but its record is unavailable."));
     if (!lot.customer?.trim()) lot.warnings.push(warning("customer_missing", "Customer not recorded; this lot may not yet be shipped."));
     if (!lot.shipDate) lot.warnings.push(warning("ship_date_missing", "Ship date not recorded; shipment is not confirmed."));
+    if (!lot.quantity?.trim()) lot.warnings.push(warning("quantity_missing", "Finished-lot quantity not recorded."));
   };
   for (const match of result.matches) {
     if (match.rawLot) rawWarnings(match.rawLot);

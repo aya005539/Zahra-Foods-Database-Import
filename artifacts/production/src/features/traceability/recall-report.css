@@ -1,0 +1,20 @@
+.recall-print { display: none; }
+@media print {
+  @page { size: auto; margin: 15mm; }
+  body:has(> .recall-print) { overflow: visible !important; height: auto !important; }
+  body:has(> .recall-print) > :not(.recall-print) { display: none !important; }
+  body > .recall-print {
+    display: block !important;
+    position: static;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    color: #000;
+    background: #fff;
+    font: 10pt/1.4 Arial, sans-serif;
+  }
+  .recall-print h1 { font-size: 18pt; margin-bottom: 12pt; }
+  .recall-print th, .recall-print td { border: 1px solid #777; overflow-wrap: anywhere; }
+  .recall-print thead { display: table-header-group; }
+  .recall-print tr { break-inside: avoid; }
+}

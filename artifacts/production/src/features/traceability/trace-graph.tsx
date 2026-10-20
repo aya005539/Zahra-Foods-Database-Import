@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { STAGES, STAGE_LABEL, buildTraceGraph, orphanWarnings, type GraphNode, type Stage } from './graph-model';
+import { RecallReportAction } from './recall-report';
 
 const ACCENT: Record<Stage, string> = { raw: 'border-t-chart-2', batch: 'border-t-primary', fin: 'border-t-chart-3' };
 const EMPTY: Record<Stage, string> = {
@@ -90,6 +91,7 @@ export function TraceGraphView({ data, testPrefix }: { data: TraceSearch; testPr
 
   return (
     <div className="min-w-0 space-y-4" data-testid={`${testPrefix}-graph`}>
+      <RecallReportAction data={data} />
       {orphans.map((o) => (
         <WarningList key={o.id} items={o.warnings} scope={`match ${o.id}`} />
       ))}
@@ -196,9 +198,9 @@ function NodeCard({ n, active, dim, missing, testPrefix, onOpen }: {
 }) {
   const name = n.stage === 'raw' ? n.data.ingredient : n.data.product;
   const meta =
-    n.stage === 'raw' ? n.data.receivedDate && `Rcvd ${n.data.receivedDate}`
+    n.stage === 'raw' ? n.data.receivedDate && `Received ${n.data.receivedDate}`
     : n.stage === 'batch' ? [n.data.lineName || n.data.lineId != null ? lineLabel(n.data.lineName, n.data.lineId) : null, n.data.producedAt].filter(Boolean).join(' / ')
-    : [n.data.customer, n.data.shipDate && `Shipped ${n.data.shipDate}`].filter(Boolean).join(' / ');
+    : [n.data.customer, n.data.shipDate && `Recorded ship date ${n.data.shipDate}`].filter(Boolean).join(' / ');
   const unavailable = n.stage !== 'batch' && !n.data.available;
   const [nameRef, nameCut] = useTruncated<HTMLSpanElement>();
   const [metaRef, metaCut] = useTruncated<HTMLSpanElement>();
@@ -310,7 +312,7 @@ function Details({ n, missing, g, testPrefix }: {
           <F label="Product"><Value v={n.data.product} /></F>
           <F label="Recorded customer"><Value v={n.data.customer} /></F>
           <F label="Recorded ship date"><Recorded v={n.data.shipDate} /></F>
-          <F label="Output quantity">{NR}</F>
+          <F label="Recorded quantity"><Value v={n.data.quantity} /></F>
           <F label="Status">{n.data.available ? NR : <Badge>Unavailable</Badge>}</F>
         </dl>
       )}

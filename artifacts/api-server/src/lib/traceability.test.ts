@@ -33,7 +33,7 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
       CREATE TEMP TABLE raw_ingredient_lots(lot_id text, ingredient_name text, supplier text, received_date date, expiry_date date) ON COMMIT DROP;
       CREATE TEMP TABLE batch_records(batch_id text, line_id integer, product_name text, ingredient_lot_id text, produced_at timestamp) ON COMMIT DROP;
       CREATE TEMP TABLE batch_ingredient_lots(batch_id text, ingredient_lot_id text) ON COMMIT DROP;
-      CREATE TEMP TABLE finished_lots(finished_lot_id text, product_name text, customer_name text, ship_date date) ON COMMIT DROP;
+      CREATE TEMP TABLE finished_lots(finished_lot_id text, product_name text, customer_name text, ship_date date, quantity text) ON COMMIT DROP;
       CREATE TEMP TABLE finished_lot_batches(finished_lot_id text, batch_id text) ON COMMIT DROP;
       INSERT INTO app_users VALUES ('a','admin','admin',true),('s','staff','quality',true),('d','disabled','admin',false);
       INSERT INTO user_line_assignments VALUES ('s',1);
@@ -43,7 +43,7 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
         ('NEWONLY',1,'Bread',NULL,NULL),('OTHER',2,'Bread','NEW',NULL),
         ('BROKEN',NULL,NULL,'MISSING',NULL),('EMPTY',1,NULL,NULL,NULL);
       INSERT INTO batch_ingredient_lots VALUES ('SAME','SAME'),('SAME','NEW'),('NEWONLY','NEW');
-      INSERT INTO finished_lots VALUES ('SAME','Bread','Customer A',NULL),('F2','Bread',NULL,NULL),('FEMPTY',NULL,NULL,NULL);
+      INSERT INTO finished_lots VALUES ('SAME','Bread','Customer A',NULL,'12 cases / 6 kg'),('F2','Bread',NULL,NULL,NULL),('FEMPTY',NULL,NULL,NULL,NULL);
       INSERT INTO finished_lot_batches VALUES ('SAME','SAME'),('SAME','NEWONLY'),('SAME','MISSING-B'),('F2','SAME'),('F2','OTHER'),('MISSING-F','BROKEN');
     `);
     const all = await searchTraceability("admin", "SAME", client);
@@ -55,6 +55,9 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
     assert.equal(batch.ingredients[1].supplier, "Supplier A");
     assert.ok(batch.ingredients[0].warnings.some(w => w.code === "supplier_missing"));
     assert.equal(batch.finishedLots[1].customer, "Customer A");
+    assert.equal(batch.finishedLots[1].quantity, "12 cases / 6 kg");
+    assert.equal(all.matches[1].finishedLot?.quantity, batch.finishedLots[1].quantity);
+    assert.equal(batch.finishedLots[0].quantity, null);
     assert.ok(batch.finishedLots[0].warnings.some(w => w.code === "customer_missing"));
     assert.deepEqual(all.matches[1].batches.map(b => b.id), ["NEWONLY", "SAME"]);
     assert.ok(all.matches[1].warnings.some(w => w.code === "batch_link_incomplete"));
@@ -83,6 +86,7 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
     const broken = (await searchTraceability("admin", "BROKEN", client)).matches[0].batches[0];
     assert.equal(broken.ingredients[0].available, false);
     assert.equal(broken.finishedLots[0].available, false);
+    assert.equal(broken.finishedLots[0].quantity, null);
     assert.ok(broken.warnings.some(w => w.code === "line_missing"));
     const empty = (await searchTraceability("admin", "EMPTY", client)).matches[0].batches[0];
     assert.deepEqual(empty.warnings.map(w => w.code), ["ingredients_missing", "downstream_unavailable"]);

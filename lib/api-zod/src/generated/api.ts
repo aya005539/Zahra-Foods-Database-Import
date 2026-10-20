@@ -243,6 +243,7 @@ export const GetTraceRootResponse = zod.object({
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
   "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable().describe('Recorded free-text quantity including units; not an allocation or shipment confirmation'),
   "available": zod.boolean(),
   "warnings": zod.array(zod.object({
   "code": zod.string(),
@@ -272,6 +273,7 @@ export const GetTraceRootResponse = zod.object({
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
   "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable().describe('Recorded free-text quantity including units; not an allocation or shipment confirmation'),
   "available": zod.boolean(),
   "warnings": zod.array(zod.object({
   "code": zod.string(),
@@ -325,6 +327,7 @@ export const SearchTraceabilityResponse = zod.object({
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
   "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable().describe('Recorded free-text quantity including units; not an allocation or shipment confirmation'),
   "available": zod.boolean(),
   "warnings": zod.array(zod.object({
   "code": zod.string(),
@@ -354,6 +357,7 @@ export const SearchTraceabilityResponse = zod.object({
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
   "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable().describe('Recorded free-text quantity including units; not an allocation or shipment confirmation'),
   "available": zod.boolean(),
   "warnings": zod.array(zod.object({
   "code": zod.string(),
