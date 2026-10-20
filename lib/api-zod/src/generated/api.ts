@@ -9,6 +9,118 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Paged typed ingredient tracing roots
+ */
+export const lookupTraceRootsQueryQueryMax = 200;
+
+export const lookupTraceRootsQueryPageDefault = 1;
+export const lookupTraceRootsQueryPageMax = 1000000;
+
+
+
+export const LookupTraceRootsQueryParams = zod.object({
+  "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
+  "query": zod.coerce.string().min(1).max(lookupTraceRootsQueryQueryMax),
+  "page": zod.coerce.number().int().min(1).max(lookupTraceRootsQueryPageMax).default(lookupTraceRootsQueryPageDefault)
+})
+
+export const LookupTraceRootsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
+  "id": zod.string(),
+  "name": zod.string().nullable(),
+  "detail": zod.string().nullable()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean(),
+  "scopeNotice": zod.string().nullable()
+})
+
+
+/**
+ * @summary Retrieve only the explicitly selected typed root and its immediate relationships
+ */
+export const getTraceRootQueryIdMax = 200;
+
+
+
+export const GetTraceRootQueryParams = zod.object({
+  "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
+  "id": zod.coerce.string().min(1).max(getTraceRootQueryIdMax)
+})
+
+export const GetTraceRootResponse = zod.object({
+  "query": zod.string(),
+  "matches": zod.array(zod.object({
+  "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
+  "id": zod.string(),
+  "rawLot": zod.union([zod.object({
+  "id": zod.string(),
+  "ingredient": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+}),zod.null()]),
+  "finishedLot": zod.union([zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+}),zod.null()]),
+  "batches": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "producedAt": zod.string().nullable(),
+  "ingredients": zod.array(zod.object({
+  "id": zod.string(),
+  "ingredient": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "finishedLots": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "scopeNotice": zod.string().nullable()
+})
+
+
+/**
  * @summary Search recorded traceability by exact ID or partial material, product, or customer name
  */
 export const searchTraceabilityQueryIdMax = 200;

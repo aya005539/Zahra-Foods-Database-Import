@@ -25,17 +25,20 @@ import type {
   AccessGrantInput,
   AuthUserEnvelope,
   GetProductionContextParams,
+  GetTraceRootParams,
   HealthStatus,
   ListOrders200,
   ListOrdersParams,
   ListProductionBatches200,
   ListProductionBatchesParams,
+  LookupTraceRootsParams,
   Order,
   OrderInput,
   OrderUpdate,
   ProductionBatch,
   ProductionContext,
   SearchTraceabilityParams,
+  TraceRoots,
   TraceSearch
 } from './api.schemas';
 
@@ -65,6 +68,174 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getLookupTraceRootsUrl = (params: LookupTraceRootsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/traceability/roots?${stringifiedParams}` : `/api/traceability/roots`
+}
+
+/**
+ * @summary Paged typed ingredient tracing roots
+ */
+export const lookupTraceRoots = async (params: LookupTraceRootsParams, options?: Parameters<typeof customFetch>[1]): Promise<TraceRoots> => {
+
+  return customFetch<TraceRoots>(getLookupTraceRootsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupTraceRootsQueryKey = (params?: LookupTraceRootsParams,) => {
+    return [
+    `/api/traceability/roots`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLookupTraceRootsQueryOptions = <TData = Awaited<ReturnType<typeof lookupTraceRoots>>, TError = ErrorType<void>>(params: LookupTraceRootsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupTraceRoots>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupTraceRootsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupTraceRoots>>> = ({ signal }) => lookupTraceRoots(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupTraceRoots>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LookupTraceRootsQueryResult = NonNullable<Awaited<ReturnType<typeof lookupTraceRoots>>>
+export type LookupTraceRootsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Paged typed ingredient tracing roots
+ */
+
+export function useLookupTraceRoots<TData = Awaited<ReturnType<typeof lookupTraceRoots>>, TError = ErrorType<void>>(
+ params: LookupTraceRootsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupTraceRoots>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLookupTraceRootsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTraceRootUrl = (params: GetTraceRootParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/traceability/root?${stringifiedParams}` : `/api/traceability/root`
+}
+
+/**
+ * @summary Retrieve only the explicitly selected typed root and its immediate relationships
+ */
+export const getTraceRoot = async (params: GetTraceRootParams, options?: Parameters<typeof customFetch>[1]): Promise<TraceSearch> => {
+
+  return customFetch<TraceSearch>(getGetTraceRootUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTraceRootQueryKey = (params?: GetTraceRootParams,) => {
+    return [
+    `/api/traceability/root`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTraceRootQueryOptions = <TData = Awaited<ReturnType<typeof getTraceRoot>>, TError = ErrorType<void>>(params: GetTraceRootParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTraceRoot>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTraceRootQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTraceRoot>>> = ({ signal }) => getTraceRoot(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTraceRoot>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTraceRootQueryResult = NonNullable<Awaited<ReturnType<typeof getTraceRoot>>>
+export type GetTraceRootQueryError = ErrorType<void>
+
+
+/**
+ * @summary Retrieve only the explicitly selected typed root and its immediate relationships
+ */
+
+export function useGetTraceRoot<TData = Awaited<ReturnType<typeof getTraceRoot>>, TError = ErrorType<void>>(
+ params: GetTraceRootParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTraceRoot>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTraceRootQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSearchTraceabilityUrl = (params: SearchTraceabilityParams,) => {
   const normalizedParams = new URLSearchParams();

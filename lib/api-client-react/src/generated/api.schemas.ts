@@ -5,6 +5,32 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type TraceRootOptionType = typeof TraceRootOptionType[keyof typeof TraceRootOptionType];
+
+
+export const TraceRootOptionType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+  finished_lot: 'finished_lot',
+} as const;
+
+export interface TraceRootOption {
+  type: TraceRootOptionType;
+  id: string;
+  /** @nullable */
+  name: string | null;
+  /** @nullable */
+  detail: string | null;
+}
+
+export interface TraceRoots {
+  items: TraceRootOption[];
+  page: number;
+  hasMore: boolean;
+  /** @nullable */
+  scopeNotice: string | null;
+}
+
 export interface TraceWarning {
   code: string;
   message: string;
@@ -314,6 +340,47 @@ export interface AccessDirectory {
 export interface HealthStatus {
   status: string;
 }
+
+export type LookupTraceRootsParams = {
+type: LookupTraceRootsType;
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+query: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type LookupTraceRootsType = typeof LookupTraceRootsType[keyof typeof LookupTraceRootsType];
+
+
+export const LookupTraceRootsType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+  finished_lot: 'finished_lot',
+} as const;
+
+export type GetTraceRootParams = {
+type: GetTraceRootType;
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+id: string;
+};
+
+export type GetTraceRootType = typeof GetTraceRootType[keyof typeof GetTraceRootType];
+
+
+export const GetTraceRootType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+  finished_lot: 'finished_lot',
+} as const;
 
 export type SearchTraceabilityParams = {
 /**

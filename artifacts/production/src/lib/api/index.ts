@@ -17,3 +17,5 @@ export type {
   TraceFinishedLot,
   TraceWarning,
 } from "@workspace/api-client-react";
+export { lookupTraceRoots, getTraceRoot } from "@workspace/api-client-react";
+export type { TraceRoots, TraceRootOption, LookupTraceRootsParams, GetTraceRootParams } from "@workspace/api-client-react";

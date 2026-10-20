@@ -17,6 +17,8 @@ import { useDocumentTitle } from '@/shared/ui/use-document-title';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { IngredientTracing } from './ingredient-tracing';
 import { ErrorPanel, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
 
 export const TRACE_ID_MAX = 200;
@@ -88,7 +90,7 @@ function Traceability({ access }: { access: AccessContext }) {
       </nav>
       <PageHeader
         eyebrow="Zahra Foods / Production / Traceability"
-        title="Unified Search"
+        title="Traceability"
       />
 
       {noLines ? (
@@ -96,7 +98,15 @@ function Traceability({ access }: { access: AccessContext }) {
           <p>Traceability results stay hidden until an administrator assigns you to at least one active line.</p>
         </Notice>
       ) : (
-        <>
+        <Tabs defaultValue="search" className="space-y-6">
+          <TabsList aria-label="Traceability views" className="h-auto w-full justify-start sm:w-auto" data-testid="tabs-traceability">
+            <TabsTrigger value="search" className={`min-h-10 flex-1 px-4 font-semibold sm:flex-none ${focusRing}`} data-testid="tab-unified-search">Unified Search</TabsTrigger>
+            <TabsTrigger value="tracing" className={`min-h-10 flex-1 px-4 font-semibold sm:flex-none ${focusRing}`} data-testid="tab-ingredient-tracing">Ingredient Tracing</TabsTrigger>
+          </TabsList>
+          <TabsContent value="tracing" className="mt-0">
+            <IngredientTracing access={access} />
+          </TabsContent>
+          <TabsContent value="search" forceMount className="mt-0 space-y-8 data-[state=inactive]:hidden">
           <form onSubmit={submit} role="search" aria-label="Traceability search" noValidate className="rounded-md border border-card-border bg-card p-5 sm:p-6" data-testid="form-trace-search">
             <label htmlFor={ids.input} className="sr-only">Search by ID or name</label>
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -147,7 +157,8 @@ function Traceability({ access }: { access: AccessContext }) {
               <Results data={state.data} />
             )}
           </div>
-        </>
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   );

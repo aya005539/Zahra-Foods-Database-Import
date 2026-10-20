@@ -11,6 +11,41 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /traceability/roots:
+    get:
+      operationId: lookupTraceRoots
+      summary: Paged typed ingredient tracing roots
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [raw_lot, batch, finished_lot]}}
+        - {name: query, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 200}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+      responses:
+        "200":
+          description: Authorized roots, at most 20 per page
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TraceRoots"}
+        "400": {description: Invalid query}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
+        "500": {description: Lookup unavailable; retry allowed}
+  /traceability/root:
+    get:
+      operationId: getTraceRoot
+      summary: Retrieve only the explicitly selected typed root and its immediate relationships
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string, enum: [raw_lot, batch, finished_lot]}}
+        - {name: id, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 200}}
+      responses:
+        "200":
+          description: Zero or one exact typed root; absence does not reveal authorization
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TraceSearch"}
+        "400": {description: Invalid query}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
+        "500": {description: Trace unavailable; retry allowed}
   /traceability/search:
     get:
       operationId: searchTraceability
@@ -266,6 +301,22 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    TraceRootOption:
+      type: object
+      required: [type, id, name, detail]
+      properties:
+        type: {type: string, enum: [raw_lot, batch, finished_lot]}
+        id: {type: string}
+        name: {type: [string, "null"]}
+        detail: {type: [string, "null"]}
+    TraceRoots:
+      type: object
+      required: [items, page, hasMore, scopeNotice]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/TraceRootOption"}}
+        page: {type: integer}
+        hasMore: {type: boolean}
+        scopeNotice: {type: [string, "null"]}
     TraceWarning:
       type: object
       required: [code, message]

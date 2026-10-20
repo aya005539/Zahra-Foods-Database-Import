@@ -107,7 +107,7 @@ try {
 
   await page.getByTestId('input-trace-id').fill('NO-MATCH-404');
   await page.getByTestId('button-trace-search').click();
-  await page.getByTestId('status-trace-no-match').waitFor();
+  await page.getByTestId('section-trace-results').getByRole('heading', { name: 'No match for NO-MATCH-404' }).waitFor();
   await page.getByTestId('input-trace-id').fill('FAIL-500');
   await page.getByTestId('button-trace-search').click();
   await page.getByTestId('status-trace-error-retry').waitFor();

@@ -1,9 +1,18 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { pool } from "@workspace/db";
-import { parseTraceQuery, searchTraceability } from "./traceability";
+import { parseTraceQuery, searchTraceability, parseRootQuery, lookupTraceRoots, getTraceRoot } from "./traceability";
 
 after(() => pool.end());
+test("typed roots reject malformed, unbounded and unexpected input", () => {
+  for (const q of [{}, { type: "supplier", query: "x" }, { type: "raw_lot", query: ["x"] },
+    { type: "batch", query: " " }, { type: "batch", query: "x", page: "0" },
+    { type: "batch", query: "x", page: "1.5" }, { type: "batch", query: "x", extra: "x" },
+    { type: "batch", query: "x".repeat(201) }]) assert.equal(parseRootQuery(q, true), null);
+  assert.ok(parseRootQuery({ type: "raw_lot", query: " %_' ", page: "2" }, true));
+  assert.equal(parseRootQuery({ type: "batch", id: " " }, false), null);
+  assert.ok(parseRootQuery({ type: "batch", id: "B" }, false));
+});
 test("input is trimmed, bounded, exact and scalar", () => {
   assert.deepEqual(parseTraceQuery({ id: " B-0091 " }), { id: "B-0091" });
   for (const query of [{}, { id: "" }, { id: " " }, { id: ["a"] }, { id: {} }, { id: "x".repeat(201) }, { id: "a", type: "batch" }]) {
@@ -79,6 +88,45 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
     assert.deepEqual(empty.warnings.map(w => w.code), ["ingredients_missing", "downstream_unavailable"]);
     for (const id of ["UNUSED", "FEMPTY"]) assert.ok((await searchTraceability("admin", id, client)).matches[0].warnings.length);
     for (const id of ["unknown", "SAM", "%", "' OR TRUE --"]) assert.equal((await searchTraceability("admin", id, client)).matches.length, 0);
+    // Typed selection never expands an overlapping ID or a matching name.
+    for (const type of ["raw_lot", "batch", "finished_lot"]) {
+      const roots = await lookupTraceRoots("admin", type, "same", 1, client);
+      assert.deepEqual(roots.items.map(r => [r.type, r.id]), [[type, "SAME"]]);
+      const selected = await getTraceRoot("admin", type, roots.items[0].id, client);
+      assert.deepEqual(selected.matches.map(r => r.type), [type]);
+    }
+    assert.equal((await getTraceRoot("admin", "batch", "Bread", client)).matches.length, 0);
+    assert.equal((await lookupTraceRoots("admin", "finished_lot", "Customer A", 1, client)).items.length, 0);
+    assert.equal((await lookupTraceRoots("admin", "batch", "no match", 1, client)).scopeNotice, null);
+    assert.equal((await searchTraceability("admin", "no match", client)).scopeNotice, null);
+    assert.ok((await lookupTraceRoots("staff", "batch", "no match", 1, client)).scopeNotice);
+    assert.ok((await getTraceRoot("staff", "batch", "OTHER", client)).scopeNotice);
+    assert.equal((await getTraceRoot("staff", "batch", "OTHER", client)).matches.length, 0);
+    const forward = (await getTraceRoot("staff", "raw_lot", "NEW", client)).matches[0];
+    assert.deepEqual(forward.batches.map(b => b.id), ["NEWONLY", "SAME"]);
+    const reverse = (await getTraceRoot("staff", "finished_lot", "SAME", client)).matches[0];
+    assert.deepEqual(reverse.batches.map(b => b.id), ["NEWONLY", "SAME"]);
+    assert.ok(!JSON.stringify(reverse).includes("MISSING-B"));
+    assert.ok(!reverse.warnings.some(w => w.code === "batch_link_incomplete"));
+    assert.ok(forward.rawLot?.warnings.some(w => w.code === "receipt_missing"));
+    assert.ok(reverse.finishedLot?.warnings.some(w => w.code === "ship_date_missing"));
+    await client.query("INSERT INTO batch_ingredient_lots VALUES ('MISSING-UPSTREAM','NEW')");
+    assert.ok((await getTraceRoot("admin", "raw_lot", "NEW", client)).matches[0].warnings.some(w => w.code === "batch_link_incomplete"));
+    assert.ok(!(await getTraceRoot("staff", "raw_lot", "NEW", client)).matches[0].warnings.some(w => w.code === "batch_link_incomplete"));
+    await client.query(`INSERT INTO raw_ingredient_lots VALUES ('LITERAL','Name %_''','Supplier',NULL,NULL);
+      INSERT INTO raw_ingredient_lots SELECT 'PAGE-' || lpad(n::text,3,'0'),'Paged material',NULL,NULL,NULL FROM generate_series(1,43) n`);
+    assert.deepEqual((await lookupTraceRoots("admin", "raw_lot", "%_'", 1, client)).items.map(r => r.id), ["LITERAL"]);
+    const pages = [];
+    for (const p of [1,2,3]) pages.push(await lookupTraceRoots("admin", "raw_lot", "Paged", p, client));
+    assert.deepEqual(pages.map(p => [p.items.length,p.hasMore]), [[20,true],[20,true],[3,false]]);
+    assert.equal(new Set(pages.flatMap(p => p.items.map(i => i.id))).size, 43);
+    for (const subject of ["disabled","unknown"]) {
+      assert.equal((await lookupTraceRoots(subject, "raw_lot", "Paged", 1, client)).items.length, 0);
+      assert.equal((await getTraceRoot(subject, "batch", "SAME", client)).matches.length, 0);
+    }
+    await client.query("DELETE FROM user_line_assignments WHERE user_id='s'");
+    assert.equal((await getTraceRoot("staff", "raw_lot", "NEW", client)).matches.length, 0);
+    assert.equal((await lookupTraceRoots("staff", "batch", "Bread", 1, client)).items.length, 0);
     await client.query("ROLLBACK");
   } finally { await client.query("ROLLBACK"); client.release(); }
 });
@@ -98,6 +146,10 @@ test("operational database search is read-only and matches each available type",
       assert.ok(row, `An existing ${type} is needed for this read-only check.`);
       const result = await searchTraceability("trace-read-test", row.id, client);
       assert.ok(result.matches.some(m => m.type === type && m.id === row.id));
+      const roots = await lookupTraceRoots("trace-read-test", type, row.id, 1, client);
+      assert.ok(roots.items.some(m => m.type === type && m.id === row.id));
+      const selected = await getTraceRoot("trace-read-test", type, row.id, client);
+      assert.deepEqual(selected.matches.map(m => [m.type, m.id]), [[type, row.id]]);
     }
   } finally { await client.query("ROLLBACK"); client.release(); }
 });

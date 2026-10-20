@@ -5,6 +5,64 @@ import { pool } from "@workspace/db";
 import { createTraceabilityRouter } from "./traceability";
 
 after(() => pool.end());
+test("typed HTTP endpoints enforce access, scalar inputs, paging and recovery", async () => {
+  let signedIn = false;
+  let active = true;
+  let admin = true;
+  let fail = false;
+  const calls: unknown[] = [];
+  const app = express();
+  app.use((req, _res, next) => {
+    if (signedIn) req.user = { id: "fixture", email: null, firstName: null, lastName: null, profileImageUrl: null };
+    next();
+  });
+  app.use("/api", createTraceabilityRouter({
+    loadAccess: async () => ({ subject: "fixture", role: admin ? "admin" : "quality", active, lines: [],
+      canManageAccess: admin && active, canRecord: false, canApprove: false, canCorrectApproved: false, version: 1 }),
+    searchTraceability: async () => ({ query: "", matches: [], scopeNotice: null }),
+  }, {
+    lookupTraceRoots: async (...args) => {
+      calls.push(args);
+      if (fail) throw new Error("Fixture failure");
+      return { items: [], page: args[3] ?? 1, hasMore: false, scopeNotice: null };
+    },
+    getTraceRoot: async (...args) => {
+      calls.push(args);
+      if (fail) throw new Error("Fixture failure");
+      return { query: args[2], matches: [], scopeNotice: null };
+    },
+  }));
+  app.use(((_err, _req, res, _next) => res.status(500).json({ error: "Retry." })) as express.ErrorRequestHandler);
+  const server = app.listen(0);
+  try {
+    await new Promise<void>(resolve => server.once("listening", resolve));
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const base = `http://127.0.0.1:${addr.port}/api/traceability`;
+    for (const [path, query] of [["roots", "query=flour"], ["root", "id=RAW"]]) {
+      const url = `${base}/${path}?type=raw_lot&${query}`;
+      signedIn = false;
+      assert.equal((await fetch(url)).status, 401);
+      signedIn = true; active = false;
+      assert.equal((await fetch(url)).status, 403);
+      active = true; admin = false;
+      assert.equal((await fetch(url)).status, 403);
+      admin = true;
+      for (const extra of ["&type=batch", "&unknown=x", "&page=0", "&type[sneaky]=batch"]) {
+        assert.equal((await fetch(url + extra)).status, 400);
+      }
+      const good = await fetch(url);
+      assert.equal(good.status, 200);
+      assert.equal(good.headers.get("cache-control"), "no-store");
+      fail = true;
+      assert.equal((await fetch(url)).status, 500);
+      fail = false;
+      assert.equal((await fetch(url)).status, 200);
+    }
+    assert.equal((await fetch(`${base}/roots?type=batch&query=%20Bread%20&page=2`)).status, 200);
+    assert.deepEqual(calls.at(-1), ["fixture", "batch", "Bread", 2]);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+});
 test("HTTP contract: authentication, authorization, input, exact matching and recoverable failure", async () => {
   let signedIn = false;
   let active = true;
