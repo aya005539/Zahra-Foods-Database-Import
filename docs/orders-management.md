@@ -4,6 +4,29 @@ Orders is part of the existing Production application at `/orders`, with the sam
 sign-in, shell and API. It reads only `orders`, never `whatsapp_orders`.
 No migrations, imports, backfills, seeds or production-line associations are used.
 
+## Manual customer-order entry
+
+Sales staff manually record customer orders received through WhatsApp or phone;
+managers and admins retain the same entry permissions. This is not a message
+integration: no automatic import, parsing or phone service is involved.
+
+- The list, empty state and new/edit pages explain manual entry. Historical
+  records keep their Imported label and remain read-only; the application does
+  not infer a sales role from creator metadata.
+- Channel stays a required free-text field. Keyboard-accessible WhatsApp and
+  Phone suggestion buttons fill the field only when selected and return focus
+  to it. Other text and saved channel spellings remain supported unchanged.
+- Original message stays optional and multiline: paste a WhatsApp message or
+  enter phone notes. Existing trimming and validation remain unchanged.
+- Optional Taken by identifies whoever received the customer order, not
+  necessarily the authenticated creator.
+- Actual order received at is entered by the employee, with seconds; it is not
+  prefilled with browser time. Logged at is a separate database-generated
+  wall-clock value for application entries (historical records retain their
+  original logged value). Created at is read-only system bookkeeping generated
+  on initial save, not customer arrival time. Editing does not reset either
+  logged or creation time. No timezone conventions have changed.
+
 ## Access and data rules
 
 - All active, provisioned roles can read orders. Active sales, manager and admin
@@ -68,6 +91,9 @@ read/create/edit, roles with no line assignments, inactive/unprovisioned/anonymo
 denial, fresh grant revocation, origin checks, missing IDs, optimistic conflicts,
 immutable bookkeeping, workflow preservation, imported-order edit denial,
 pagination/empty results, audit writes and audit-failure rollback.
+The isolated persistence test also covers WhatsApp multiline text, editing to
+Phone notes, custom channel spelling, optional blank fields, and received time
+independent of logged/created time, including save/read-back.
 
 ## Exact manual check
 
@@ -120,6 +146,22 @@ Changes here are additive to routes/contracts; preserve Traceability additions
 when merging shared files. No canvas changes were made.
 
 ## Verification performed
+
+### Manual-entry clarification verification
+
+- Workspace typechecks and both Orders regression tests passed. Persistence,
+  permissions, conflicts and audit atomicity were checked against session-local
+  PostgreSQL temporary tables; no disposable operational orders were written.
+- A browser pass with isolated network fixtures verified manual-entry copy,
+  keyboard channel selection and focus return without submission, free-text
+  channels, multiline messages, validation, save-error/conflict draft retention,
+  save/detail/edit rendering, imported read-only views and 390px mobile layout
+  without horizontal overflow.
+- Browser persistence/auth responses were mocked; real persistence was verified
+  separately by the PostgreSQL tests. Real staff-provider sign-in and production
+  deployment were not tested in this clarification.
+
+### Earlier Orders implementation verification
 
 - Workspace typechecks passed. Full build passed with the port/base-path values
   above; existing UI sourcemap warnings are non-fatal.

@@ -23,12 +23,12 @@ interface FieldDef {
 
 const FIELDS: FieldDef[] = [
   { key: 'customerName', label: 'Customer name', required: true },
-  { key: 'channel', label: 'Channel', required: true, hint: 'How the order arrived, e.g. phone, WhatsApp, email.' },
+  { key: 'channel', label: 'Channel', required: true, hint: 'How the customer order arrived. Choose a suggestion below or type any other channel.' },
   { key: 'requestedProduct', label: 'Requested product', required: true },
   { key: 'requestedQtyKg', label: 'Requested quantity (kg)', required: true, mono: true, inputMode: 'decimal', placeholder: '125.500', hint: 'Exact decimal, up to 3 decimal places. Not rounded.' },
-  { key: 'orderReceivedAt', label: 'Order received at', required: true, mono: true, placeholder: 'YYYY-MM-DDTHH:mm:ss', hint: 'Local wall-clock time as received. No timezone is applied.' },
-  { key: 'takenBy', label: 'Taken by', hint: 'Optional. Who took the order.' },
-  { key: 'messageText', label: 'Original message', multiline: true, hint: 'Optional. Paste the customer message as received.' },
+  { key: 'orderReceivedAt', label: 'Actual order received at', required: true, mono: true, placeholder: 'YYYY-MM-DDTHH:mm:ss', hint: 'Enter when the customer order actually arrived, not when you enter it here. Use wall-clock time with seconds; no timezone is applied.' },
+  { key: 'takenBy', label: 'Taken by', hint: 'Optional. Who received the customer order. This may differ from the signed-in person recorded automatically as Created by.' },
+  { key: 'messageText', label: 'Original message', multiline: true, hint: 'Optional. Paste the customer’s WhatsApp message, including multiple lines, or type notes from a phone order. Nothing is imported automatically.' },
 ];
 
 export function OrderForm({
@@ -175,6 +175,16 @@ export function OrderForm({
                     <Input {...common} type="text" inputMode={f.inputMode} autoComplete="off" spellCheck={f.mono ? false : undefined} ref={(el) => { refs.current[f.key] = el; }} onChange={(e) => update(f.key, e.target.value)} />
                   )}
                   {f.hint ? <p id={`${id}-hint`} className="text-sm text-muted-foreground">{f.hint}</p> : null}
+                  {f.key === 'channel' ? (
+                    <div role="group" aria-label="Channel suggestions" className="flex flex-wrap gap-2">
+                      {['WhatsApp', 'Phone'].map((channel) => (
+                        <Button key={channel} type="button" variant="outline" className="min-h-11"
+                          onClick={() => { update('channel', channel); refs.current.channel?.focus(); }}>
+                          {channel}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : null}
                   {err ? <p id={`${id}-error`} className="text-sm font-medium text-destructive" data-testid={`error-${f.key}`}>{err}</p> : null}
                 </div>
               </div>

@@ -78,3 +78,17 @@ administrator and administrator-assigned staff roles/lines.
 Do not replace the administrator with the first new Google login, grant roles
 from Google profile claims, or treat a matching display name as account ownership.
 Provider changes must follow the supported migration path, not overwrite grants.
+
+## Manual customer orders
+
+Sales employees manually record customer orders received through WhatsApp or
+phone. This workflow is not an automatic message import or a phone integration.
+Managers and admins may also enter orders; the creator must not be assumed to
+have the sales role. Taken by can name a different person from the creator.
+
+**Why:** The user explicitly clarified the business workflow and asked to retain
+custom channels and historical values, rather than normalize or backfill them.
+
+**How to apply:** Describe new manual entry separately from historical imports.
+Preserve the existing received/logged wall-clock convention; this workflow
+clarification does not authorize a timezone-policy change.

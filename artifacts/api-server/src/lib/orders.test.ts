@@ -6,9 +6,9 @@ import { pool } from "@workspace/db";
 import ordersRouter from "../routes/orders";
 import { orderInput, orderUpdate, validWallClock } from "./orders";
 
-const input = { customerName: " Test customer ", channel: "Telephone",
-  requestedProduct: "Test product", requestedQtyKg: "12.345", orderReceivedAt: "2026-10-20T09:45:13",
-  messageText: "Customer instructions", takenBy: "Sales desk" };
+const input = { customerName: " Test customer ", channel: "WhatsApp",
+  requestedProduct: "Test product", requestedQtyKg: "12.345", orderReceivedAt: "2001-02-03T09:45:13",
+  messageText: "Customer instructions\nPlease deliver tomorrow.\nCall on arrival.", takenBy: "Sales desk" };
 
 test("strict decimal, required text, calendar and protected-field boundaries", () => {
   for (const qty of ["0", "0.000", "-1", "NaN", "Infinity", "1e3", "1000000000", "1.0001", "", " 2 ", 1, null]) {
@@ -25,7 +25,7 @@ test("strict decimal, required text, calendar and protected-field boundaries", (
     assert.equal(validWallClock(date), false, date);
   }
   assert.equal(validWallClock("2024-02-29T23:59:59"), true);
-  for (const field of ["origin", "createdBy", "workflowStatus", "legacyOrderId", "lineId", "loggedAt", "reconciliationStatus", "orderId"]) {
+  for (const field of ["origin", "createdBy", "createdAt", "updatedAt", "workflowStatus", "legacyOrderId", "lineId", "loggedAt", "reconciliationStatus", "orderId"]) {
     assert.equal(orderUpdate.safeParse({ ...input, version: 1, [field]: "forged" }).success, false);
   }
   assert.equal(orderInput.safeParse({ ...input, orderReceivedAt: undefined }).success, false);
@@ -102,11 +102,21 @@ test("HTTP and PostgreSQL persistence, permissions, conflict and audit atomicity
     assert.equal(first.customerName, "Test customer");
     assert.equal(first.version, 1);
     assert.ok(first.loggedAt && first.createdBy);
+    assert.equal(first.channel, "WhatsApp");
+    assert.equal(first.messageText, input.messageText);
+    assert.notEqual(first.loggedAt, first.orderReceivedAt);
+    assert.ok(first.createdAt);
+    assert.notEqual(first.createdAt.slice(0, 10), first.orderReceivedAt.slice(0, 10));
+    assert.notEqual(first.createdBy, first.takenBy);
     const path = `/orders/${first.orderId}`;
     assert.deepEqual((await request(path)).data, first);
-    const edited = await request(path, "PUT", { ...input, customerName: "Updated", requestedQtyKg: "999999999.999", version: 1 }, "manager");
+    const edited = await request(path, "PUT", { ...input, channel: "Phone", messageText: "Phone notes\nDeliver after noon.", orderReceivedAt: "2001-02-04T10:11:12", customerName: "Updated", requestedQtyKg: "999999999.999", version: 1 }, "manager");
     assert.equal(edited.status, 200);
     assert.equal(edited.data.version, 2);
+    assert.equal(edited.data.channel, "Phone");
+    assert.equal(edited.data.messageText, "Phone notes\nDeliver after noon.");
+    assert.equal(edited.data.orderReceivedAt, "2001-02-04T10:11:12");
+    assert.deepEqual((await request(path)).data, edited.data);
     for (const key of ["orderId", "createdBy", "createdAt", "origin", "loggedAt", "legacyOrderId", "workflowStatus", "reconciliationStatus"]) {
       assert.equal(edited.data[key], first[key], key);
     }
@@ -121,8 +131,12 @@ test("HTTP and PostgreSQL persistence, permissions, conflict and audit atomicity
     assert.equal((await request("/orders", "POST", input, "admin")).status, 500);
     assert.equal((await request("/orders")).data.total, 1);
     await db.query("ALTER TABLE audit_logs DROP CONSTRAINT test_failure");
-    const adminCreated = await request("/orders", "POST", { ...input, requestedQtyKg: "0.001" }, "admin");
+    const adminCreated = await request("/orders", "POST", { ...input, channel: "Telephone / Referral", messageText: null, takenBy: null, requestedQtyKg: "0.001" }, "admin");
     assert.equal(adminCreated.status, 201);
+    assert.equal(adminCreated.data.channel, "Telephone / Referral");
+    assert.equal(adminCreated.data.messageText, null);
+    assert.equal(adminCreated.data.takenBy, null);
+    assert.deepEqual((await request(`/orders/${adminCreated.data.orderId}`)).data, adminCreated.data);
     // Historical-looking fixture lives only in the session-local table.
     const historicalId = (await db.query(`INSERT INTO orders
       (origin,legacy_order_id,workflow_status,reconciliation_status)

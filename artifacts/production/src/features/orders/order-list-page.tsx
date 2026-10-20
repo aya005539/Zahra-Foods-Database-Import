@@ -69,7 +69,7 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
         </Notice>
       ) : (
         <Notice title="No orders recorded yet" testId="status-orders-empty">
-          <p>{canCreate ? 'Record the first customer order using New order.' : 'Orders will appear here once sales staff record them.'}</p>
+          <p>{canCreate ? 'Use New order to manually record a customer order received through WhatsApp or phone.' : 'Sales staff manually record customer orders received through WhatsApp or phone. Recorded orders will appear here.'}</p>
         </Notice>
       );
     } else {
@@ -117,7 +117,7 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <PageHeader eyebrow="Zahra Foods / Orders" title="Orders" description="Customer orders as received. Times are wall-clock as recorded, with no timezone applied." />
+      <PageHeader eyebrow="Zahra Foods / Orders" title="Orders" description="Sales staff manually record customer orders received through WhatsApp or phone. No messages are imported automatically. Imported historical orders are read-only." />
       {canCreate ? (
         <Link href="/orders/new" className={`inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90 ${focusRing}`} data-testid="link-new-order">
           <Plus aria-hidden="true" className="mr-2 h-4 w-4" /> New order
