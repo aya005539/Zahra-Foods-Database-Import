@@ -4,7 +4,10 @@ import { Factory, LogOut, ShieldCheck } from 'lucide-react';
 import { useSession } from './session';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [{ href: '/production', label: 'Production', match: ['/', '/production'] }];
+const NAV_ITEMS = [
+  { href: '/production', label: 'Production', match: ['/', '/production'], prefix: '/production/', testId: 'link-nav-production' },
+  { href: '/traceability', label: 'Traceability', match: ['/traceability'], prefix: '/traceability/', testId: 'link-nav-traceability' },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
@@ -38,15 +41,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <nav aria-label="Main">
-            <ul className="flex">
+            <ul className="flex flex-wrap gap-1">
               {NAV_ITEMS.map((item) => {
-                const active = item.match.includes(location) || location.startsWith('/production/');
+                const active = item.match.includes(location) || location.startsWith(item.prefix);
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
                       aria-current={active ? 'page' : undefined}
-                      data-testid="link-nav-production"
+                      data-testid={item.testId}
                       className={cn(
                         'inline-flex min-h-11 items-center rounded-md px-4 text-base font-medium focus-visible:outline-sidebar-ring',
                         active

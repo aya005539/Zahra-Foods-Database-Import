@@ -5,6 +5,77 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface TraceWarning {
+  code: string;
+  message: string;
+}
+
+export interface TraceRawLot {
+  id: string;
+  /** @nullable */
+  ingredient: string | null;
+  /** @nullable */
+  supplier: string | null;
+  /** @nullable */
+  receivedDate: string | null;
+  /** @nullable */
+  expiryDate: string | null;
+  available: boolean;
+  warnings: TraceWarning[];
+}
+
+export interface TraceFinishedLot {
+  id: string;
+  /** @nullable */
+  product: string | null;
+  /** @nullable */
+  customer: string | null;
+  /** @nullable */
+  shipDate: string | null;
+  available: boolean;
+  warnings: TraceWarning[];
+}
+
+export interface TraceBatch {
+  id: string;
+  /** @nullable */
+  product: string | null;
+  /** @nullable */
+  lineId: number | null;
+  /** @nullable */
+  lineName: string | null;
+  /** @nullable */
+  producedAt: string | null;
+  ingredients: TraceRawLot[];
+  finishedLots: TraceFinishedLot[];
+  warnings: TraceWarning[];
+}
+
+export type TraceMatchType = typeof TraceMatchType[keyof typeof TraceMatchType];
+
+
+export const TraceMatchType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+  finished_lot: 'finished_lot',
+} as const;
+
+export interface TraceMatch {
+  type: TraceMatchType;
+  id: string;
+  rawLot: TraceRawLot | null;
+  finishedLot: TraceFinishedLot | null;
+  batches: TraceBatch[];
+  warnings: TraceWarning[];
+}
+
+export interface TraceSearch {
+  query: string;
+  matches: TraceMatch[];
+  /** @nullable */
+  scopeNotice: string | null;
+}
+
 export interface ProductionBatch {
   batchId: string;
   /** @nullable */
@@ -124,6 +195,14 @@ export interface AccessDirectory {
 export interface HealthStatus {
   status: string;
 }
+
+export type SearchTraceabilityParams = {
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+id: string;
+};
 
 export type ListProductionBatchesParams = {
 /**

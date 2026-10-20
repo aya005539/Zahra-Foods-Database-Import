@@ -8,6 +8,88 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Exact ID search across recorded traceability entities
+ */
+export const searchTraceabilityQueryIdMax = 200;
+
+
+
+export const SearchTraceabilityQueryParams = zod.object({
+  "id": zod.coerce.string().min(1).max(searchTraceabilityQueryIdMax)
+})
+
+export const SearchTraceabilityResponse = zod.object({
+  "query": zod.string(),
+  "matches": zod.array(zod.object({
+  "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
+  "id": zod.string(),
+  "rawLot": zod.union([zod.object({
+  "id": zod.string(),
+  "ingredient": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+}),zod.null()]),
+  "finishedLot": zod.union([zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+}),zod.null()]),
+  "batches": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "producedAt": zod.string().nullable(),
+  "ingredients": zod.array(zod.object({
+  "id": zod.string(),
+  "ingredient": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "finishedLots": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "available": zod.boolean(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "scopeNotice": zod.string().nullable()
+})
+
+
 export const listProductionBatchesQueryBatchNumberMax = 150;
 
 export const listProductionBatchesQueryProductMax = 200;

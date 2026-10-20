@@ -37,7 +37,7 @@ Current authorized scope is the Production foundation, shared identity, access a
 
 ## Product
 
-Production & Batch Management provides shared sign-in, line-scoped access, administrator-managed grants, and read-only batch history. Production is the sole main navigation item; Access is an admin-only account utility. Batch capture, approval and correction workflows remain unavailable.
+Production & Batch Management provides shared sign-in, line-scoped access, administrator-managed grants, read-only batch history, and integrated Unified Search. Production and Traceability share the main navigation; Access is an admin-only account utility. See `docs/production-traceability.md` for exact-ID search, relationship scope and tests. Batch capture, approval and correction workflows remain unavailable.
 
 ## User preferences
 

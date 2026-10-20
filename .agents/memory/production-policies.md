@@ -19,6 +19,14 @@ See `docs/production-data-policy-plan.md` for remaining decisions and proposals.
 
 ## Identity and access policy
 
+Quality and traceability must be integrated into the existing Production system,
+not delivered as a separate portal or a change to the design canvas.
+
+**Why:** The user explicitly requested one integrated system.
+
+**How to apply:** Reuse the shared application, identity and data boundaries for
+future quality/traceability work.
+
 Use shared authentication when available; otherwise temporary Replit Auth for
 the MVP, documenting that staff need Replit accounts. New identities get no
 permissions. Only an authorized administrator assigns roles and lines; users

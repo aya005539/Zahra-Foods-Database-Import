@@ -6,3 +6,14 @@
  */
 export { healthCheck } from "@workspace/api-client-react";
 export type { HealthStatus } from "@workspace/api-client-react";
+export { searchTraceability, TraceMatchType } from "@workspace/api-client-react";
+export type {
+  AccessContext,
+  SearchTraceabilityParams,
+  TraceSearch,
+  TraceMatch,
+  TraceBatch,
+  TraceRawLot,
+  TraceFinishedLot,
+  TraceWarning,
+} from "@workspace/api-client-react";

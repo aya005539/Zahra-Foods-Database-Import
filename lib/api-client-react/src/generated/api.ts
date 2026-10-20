@@ -29,7 +29,9 @@ import type {
   ListProductionBatches200,
   ListProductionBatchesParams,
   ProductionBatch,
-  ProductionContext
+  ProductionContext,
+  SearchTraceabilityParams,
+  TraceSearch
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -58,6 +60,90 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSearchTraceabilityUrl = (params: SearchTraceabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/traceability/search?${stringifiedParams}` : `/api/traceability/search`
+}
+
+/**
+ * @summary Exact ID search across recorded traceability entities
+ */
+export const searchTraceability = async (params: SearchTraceabilityParams, options?: Parameters<typeof customFetch>[1]): Promise<TraceSearch> => {
+
+  return customFetch<TraceSearch>(getSearchTraceabilityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchTraceabilityQueryKey = (params?: SearchTraceabilityParams,) => {
+    return [
+    `/api/traceability/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchTraceabilityQueryOptions = <TData = Awaited<ReturnType<typeof searchTraceability>>, TError = ErrorType<void>>(params: SearchTraceabilityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchTraceability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchTraceabilityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchTraceability>>> = ({ signal }) => searchTraceability(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchTraceability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchTraceabilityQueryResult = NonNullable<Awaited<ReturnType<typeof searchTraceability>>>
+export type SearchTraceabilityQueryError = ErrorType<void>
+
+
+/**
+ * @summary Exact ID search across recorded traceability entities
+ */
+
+export function useSearchTraceability<TData = Awaited<ReturnType<typeof searchTraceability>>, TError = ErrorType<void>>(
+ params: SearchTraceabilityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchTraceability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchTraceabilityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListProductionBatchesUrl = (params?: ListProductionBatchesParams,) => {
   const normalizedParams = new URLSearchParams();

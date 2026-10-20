@@ -11,6 +11,25 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /traceability/search:
+    get:
+      operationId: searchTraceability
+      summary: Exact ID search across recorded traceability entities
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 200}
+      responses:
+        "200":
+          description: Recorded relationships limited to current line access; timestamps are wall-clock text
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TraceSearch"}
+        "400": {description: Invalid ID}
+        "401": {description: Sign in required}
+        "403": {description: Active Production access required}
+        "500": {description: Search unavailable; retry allowed}
   /production/batches:
     get:
       operationId: listProductionBatches
@@ -177,6 +196,68 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    TraceWarning:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+    TraceRawLot:
+      type: object
+      required: [id, ingredient, supplier, receivedDate, expiryDate, available, warnings]
+      properties:
+        id: {type: string}
+        ingredient: {type: [string, "null"]}
+        supplier: {type: [string, "null"]}
+        receivedDate: {type: [string, "null"]}
+        expiryDate: {type: [string, "null"]}
+        available: {type: boolean}
+        warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}
+    TraceFinishedLot:
+      type: object
+      required: [id, product, customer, shipDate, available, warnings]
+      properties:
+        id: {type: string}
+        product: {type: [string, "null"]}
+        customer: {type: [string, "null"]}
+        shipDate: {type: [string, "null"]}
+        available: {type: boolean}
+        warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}
+    TraceBatch:
+      type: object
+      required: [id, product, lineId, lineName, producedAt, ingredients, finishedLots, warnings]
+      properties:
+        id: {type: string}
+        product: {type: [string, "null"]}
+        lineId: {type: [integer, "null"]}
+        lineName: {type: [string, "null"]}
+        producedAt: {type: [string, "null"]}
+        ingredients: {type: array, items: {$ref: "#/components/schemas/TraceRawLot"}}
+        finishedLots: {type: array, items: {$ref: "#/components/schemas/TraceFinishedLot"}}
+        warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}
+    TraceMatch:
+      type: object
+      required: [type, id, rawLot, finishedLot, batches, warnings]
+      properties:
+        type: {type: string, enum: [raw_lot, batch, finished_lot]}
+        id: {type: string}
+        rawLot:
+          oneOf:
+            - {$ref: "#/components/schemas/TraceRawLot"}
+            - {type: "null"}
+        finishedLot:
+          oneOf:
+            - {$ref: "#/components/schemas/TraceFinishedLot"}
+            - {type: "null"}
+        batches: {type: array, items: {$ref: "#/components/schemas/TraceBatch"}}
+        warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}
+    TraceSearch:
+      type: object
+      required: [query, matches, scopeNotice]
+      properties:
+        query: {type: string}
+        matches: {type: array, items: {$ref: "#/components/schemas/TraceMatch"}}
+        scopeNotice: {type: [string, "null"]}
     ProductionBatch:
       type: object
       required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes]
