@@ -1,0 +1,64 @@
+I am responsible for the **Orders & Capacity** feature in the Zahra Foods application.
+
+So far, we have set up the database, but we have not started building the application pages or implementing the features.
+
+I want you to inspect the existing project and database, then prepare an implementation plan for my feature. **Do not start implementing anything yet.**
+
+### 1. Inspect the existing project
+
+1. Inspect the current project structure and identify the technologies and frameworks being used.
+2. Inspect the existing database tables, their relationships, and the current schema.
+3. Check whether the following tables already exist:
+   - `orders`
+   - `whatsapp_orders`
+   - `production_schedule`
+   - `production_lines`
+   - `production_reservations`
+   - `reservation_batches`
+4. Identify what is already set up in the database and what still needs to be implemented.
+
+### 2. Plan my feature
+
+My responsibilities include:
+
+1. Order management.
+2. Historical order review.
+3. Production capacity planning.
+4. Creating and managing production reservations.
+5. Linking customer orders to production reservations.
+6. Linking actual production batches to reservations.
+7. Managing reservation cancellations and adjustments, subject to the approved business rules.
+
+Please propose the pages and functionality needed for these responsibilities.
+
+Explain how customer orders should connect to production reservations and how reservations should connect to actual production batches.
+
+### 3. Team coordination
+
+Identify any files, database tables, shared components, or functionality that may overlap with my teammates' responsibilities.
+
+Recommend how we can coordinate our work to avoid conflicts, duplicate implementations, or unauthorized changes to shared files.
+
+### 4. Prepare an implementation plan
+
+Provide a clear, ordered implementation plan that includes:
+
+- What already exists and what is missing.
+- The relevant database tables and their relationships.
+- The pages, API routes, and functionality that need to be implemented.
+- The files likely to be involved in my feature.
+- Dependencies on other team members.
+- Recommended implementation steps and tests for each stage.
+- Any business rules that need clarification before implementation.
+
+### 5. Important restrictions
+
+- Preserve all existing database records, IDs, and historical values.
+- Do not delete, reset, or re-import existing data.
+- Treat `whatsapp_orders` as a read-only historical archive.
+- Do not create duplicate tables or functionality if they already exist.
+- Do not modify any code, database records, or project configuration.
+- Do not create or run database migrations.
+- Do not start building pages or implementing features yet.
+
+**This is an inspection and planning task only. Return your report and wait for my approval before making any changes or starting implementation.**
