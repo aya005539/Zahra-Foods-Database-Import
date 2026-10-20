@@ -8,6 +8,139 @@
 import * as zod from 'zod';
 
 
+export const ListFinishedLotsResponseItem = zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable(),
+  "batchIds": zod.array(zod.string()),
+  "canEdit": zod.boolean(),
+  "version": zod.string()
+})
+export const ListFinishedLotsResponse = zod.array(ListFinishedLotsResponseItem)
+
+
+export const createFinishedLotBodyIdMax = 200;
+
+export const createFinishedLotBodyProductMax = 200;
+
+export const createFinishedLotBodyCustomerMax = 200;
+
+export const createFinishedLotBodyShipDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const createFinishedLotBodyQuantityMax = 200;
+
+export const createFinishedLotBodyBatchIdsItemMax = 200;
+
+
+
+
+export const CreateFinishedLotBody = zod.object({
+  "id": zod.string().min(1).max(createFinishedLotBodyIdMax),
+  "product": zod.string().min(1).max(createFinishedLotBodyProductMax),
+  "customer": zod.string().min(1).max(createFinishedLotBodyCustomerMax),
+  "shipDate": zod.string().regex(createFinishedLotBodyShipDateRegExp),
+  "quantity": zod.string().max(createFinishedLotBodyQuantityMax).nullish(),
+  "batchIds": zod.array(zod.string().min(1).max(createFinishedLotBodyBatchIdsItemMax)).min(1)
+})
+
+export const CreateFinishedLotResponse = zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable(),
+  "batchIds": zod.array(zod.string()),
+  "canEdit": zod.boolean(),
+  "version": zod.string()
+})
+
+
+export const listFinishedLotBatchChoicesQueryQueryDefault = ``;
+export const listFinishedLotBatchChoicesQueryQueryMax = 200;
+
+export const listFinishedLotBatchChoicesQueryPageDefault = 1;
+export const listFinishedLotBatchChoicesQueryPageMax = 1000000;
+
+
+
+export const ListFinishedLotBatchChoicesQueryParams = zod.object({
+  "query": zod.coerce.string().max(listFinishedLotBatchChoicesQueryQueryMax).default(listFinishedLotBatchChoicesQueryQueryDefault),
+  "page": zod.coerce.number().int().min(1).max(listFinishedLotBatchChoicesQueryPageMax).default(listFinishedLotBatchChoicesQueryPageDefault)
+})
+
+export const ListFinishedLotBatchChoicesResponse = zod.object({
+  "page": zod.number().int(),
+  "hasMore": zod.boolean(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "status": zod.string()
+}))
+})
+
+
+export const getFinishedLotPathLotIdMax = 200;
+
+
+
+export const GetFinishedLotParams = zod.object({
+  "lotId": zod.coerce.string().min(1).max(getFinishedLotPathLotIdMax)
+})
+
+export const GetFinishedLotResponse = zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable(),
+  "batchIds": zod.array(zod.string()),
+  "canEdit": zod.boolean(),
+  "version": zod.string()
+})
+
+
+export const updateFinishedLotPathLotIdMax = 200;
+
+
+
+export const UpdateFinishedLotParams = zod.object({
+  "lotId": zod.coerce.string().min(1).max(updateFinishedLotPathLotIdMax)
+})
+
+export const updateFinishedLotBodyProductMax = 200;
+
+export const updateFinishedLotBodyCustomerMax = 200;
+
+export const updateFinishedLotBodyShipDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateFinishedLotBodyQuantityMax = 200;
+
+export const updateFinishedLotBodyBatchIdsItemMax = 200;
+
+
+
+
+export const UpdateFinishedLotBody = zod.object({
+  "product": zod.string().max(updateFinishedLotBodyProductMax).nullable(),
+  "customer": zod.string().max(updateFinishedLotBodyCustomerMax).nullable(),
+  "shipDate": zod.string().regex(updateFinishedLotBodyShipDateRegExp).nullable(),
+  "quantity": zod.string().max(updateFinishedLotBodyQuantityMax).nullish(),
+  "batchIds": zod.array(zod.string().min(1).max(updateFinishedLotBodyBatchIdsItemMax)).min(1),
+  "version": zod.string()
+})
+
+export const UpdateFinishedLotResponse = zod.object({
+  "id": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "quantity": zod.string().nullable(),
+  "batchIds": zod.array(zod.string()),
+  "canEdit": zod.boolean(),
+  "version": zod.string()
+})
+
+
 export const ListCapacityLinesResponseItem = zod.object({
   "id": zod.number().int(),
   "name": zod.string().nullable()

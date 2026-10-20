@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IngredientTracing } from './ingredient-tracing';
+import { subscribeFinishedLotsChanged } from '@/features/finished-lots/changes';
 import { TraceGraphView } from './trace-graph';
 import { ErrorPanel, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
 
@@ -21,7 +22,7 @@ export const TRACE_ID_MAX = 200;
 
 export function TraceabilityPage() {
   useDocumentTitle('Traceability search');
-  return <AccessGate>{(access) => <Traceability access={access} />}</AccessGate>;
+  return <AccessGate>{(access) => <Traceability key={JSON.stringify([access.subject,access.version,access.role,access.lines])} access={access} />}</AccessGate>;
 }
 
 type State =
@@ -57,6 +58,9 @@ function Traceability({ access }: { access: AccessContext }) {
   }, []);
 
   const trimmed = draft.trim();
+  useEffect(() => subscribeFinishedLotsChanged(() => {
+    if (state.kind !== 'initial') run(state.id);
+  }), [state, run]);
   const inputError = touched && trimmed === '' ? 'Enter an ID or name.' : null;
 
   const submit = (e: FormEvent) => {

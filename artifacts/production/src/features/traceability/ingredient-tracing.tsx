@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Search } from 'lucide-react';
+import { subscribeFinishedLotsChanged } from '@/features/finished-lots/changes';
 import { searchTraceability, type AccessContext, type TraceSearch } from '@/lib/api';
 import { TraceGraphView } from './trace-graph';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,6 +46,9 @@ export function IngredientTracing(_props: { access: AccessContext }) {
   }, []);
 
   const trimmed = draft.trim();
+  useEffect(() => subscribeFinishedLotsChanged(() => {
+    if (state.kind !== 'initial') run(state.query);
+  }), [state, run]);
   const inputError = touched && trimmed === '' ? 'Enter an ID or name.' : null;
 
   const submit = (e: FormEvent) => {

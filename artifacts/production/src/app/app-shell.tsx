@@ -4,9 +4,10 @@ import { Factory, LogOut, ShieldCheck } from 'lucide-react';
 import { useSession } from './session';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { href: string; label: string; ar?: string; testId: string; isActive: (l: string) => boolean }[] = [
   { href: '/production', label: 'Production', testId: 'link-nav-production', isActive: (l: string) => l === '/' || l === '/production' || l.startsWith('/production/') },
   { href: '/orders', label: 'Orders', testId: 'link-nav-orders', isActive: (l: string) => l === '/orders' || l.startsWith('/orders/') },
+  { href: '/finished-lots', label: 'Finished Lots & Linking', ar: 'إدارة وربط المنتجات النهائية', testId: 'link-nav-finished-lots', isActive: (l: string) => l === '/finished-lots' || l.startsWith('/finished-lots/') },
   { href: '/traceability', label: 'Traceability', testId: 'link-nav-traceability', isActive: (l: string) => l === '/traceability' || l.startsWith('/traceability/') },
 ];
 
@@ -59,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       )}
                     >
                       {item.label}
+                      {item.ar ? <span lang="ar" dir="rtl" className="ml-2 text-sm opacity-80">({item.ar})</span> : null}
                     </Link>
                   </li>
                 );

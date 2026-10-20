@@ -5,6 +5,95 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface FinishedLotInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  product: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customer: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  shipDate: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  quantity?: string | null;
+  /**
+     * @minItems 1
+     * @items.minLength 1
+     * @items.maxLength 200
+     */
+  batchIds: string[];
+}
+
+export interface FinishedLotUpdate {
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  product: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  customer: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+     */
+  shipDate: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  quantity?: string | null;
+  /**
+     * @minItems 1
+     * @items.minLength 1
+     * @items.maxLength 200
+     */
+  batchIds: string[];
+  version: string;
+}
+
+export interface ManagedFinishedLot {
+  id: string;
+  /** @nullable */
+  product: string | null;
+  /** @nullable */
+  customer: string | null;
+  /** @nullable */
+  shipDate: string | null;
+  /** @nullable */
+  quantity: string | null;
+  batchIds: string[];
+  canEdit: boolean;
+  version: string;
+}
+
+export type FinishedLotBatchChoicesItemsItem = {
+  id: string;
+  /** @nullable */
+  product: string | null;
+  status: string;
+};
+
+export interface FinishedLotBatchChoices {
+  page: number;
+  hasMore: boolean;
+  items: FinishedLotBatchChoicesItemsItem[];
+}
+
 export interface CapacityLine {
   id: number;
   /** @nullable */
@@ -594,6 +683,18 @@ export interface AccessDirectory {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListFinishedLotBatchChoicesParams = {
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
 
 export type ListCapacitySchedulesParams = {
 /**

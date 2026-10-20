@@ -6,6 +6,7 @@ import batchesRouter from "./batches";
 import ordersRouter from "./orders";
 import capacityRouter from "./capacity";
 import traceabilityRouter from "./traceability";
+import finishedLotsRouter from "./finished-lots";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(batchesRouter);
 router.use(ordersRouter);
 router.use(capacityRouter);
 router.use(traceabilityRouter);
+router.use(finishedLotsRouter);
 
 export default router;

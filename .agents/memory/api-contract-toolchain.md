@@ -21,3 +21,13 @@ nested collection items during contract testing.
 
 **How to apply:** Exercise nested unknown/protected fields whenever introducing
 writable collections; enforce strict nested objects at the runtime boundary.
+
+Keep the seven-table workbook import schema unchanged when adding operational
+fields; apply those fields through additive migrations after import.
+
+**Why:** Import verification compares every typed column with original workbook
+rows. A new non-null default differs from the workbook's absent/null value and
+rolls back an otherwise valid fresh import.
+
+**How to apply:** Test the fresh-schema typed comparison before and the
+repeatable migration after any additions to imported tables.

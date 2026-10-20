@@ -11,6 +11,72 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /finished-lots:
+    get:
+      operationId: listFinishedLots
+      responses:
+        "200":
+          description: All visible lots with accessible links only
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/ManagedFinishedLot"}}
+    post:
+      operationId: createFinishedLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FinishedLotInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ManagedFinishedLot"}
+        "400": {description: Invalid fields or batches}
+        "403": {description: Not authorized}
+        "409": {description: Identifier exists}
+  /finished-lot-batch-choices:
+    get:
+      operationId: listFinishedLotBatchChoices
+      parameters:
+        - {name: query, in: query, schema: {type: string, maxLength: 200, default: ""}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+      responses:
+        "200":
+          description: Accessible batches of every status
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/FinishedLotBatchChoices"}
+  /finished-lots/{lotId}:
+    parameters:
+      - {name: lotId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 200}}
+    get:
+      operationId: getFinishedLot
+      responses:
+        "200":
+          description: Visible lot
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ManagedFinishedLot"}
+        "404": {description: Not available}
+    put:
+      operationId: updateFinishedLot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FinishedLotUpdate"}
+      responses:
+        "200":
+          description: Saved atomically
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ManagedFinishedLot"}
+        "400": {description: Invalid fields or batches}
+        "403": {description: Not authorized for all existing and proposed links}
+        "404": {description: Not available}
+        "409": {description: Changed since opened}
   /capacity/lines:
     get:
       operationId: listCapacityLines
@@ -425,6 +491,55 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    FinishedLotInput:
+      type: object
+      additionalProperties: false
+      required: [id, product, customer, shipDate, batchIds]
+      properties:
+        id: {type: string, minLength: 1, maxLength: 200}
+        product: {type: string, minLength: 1, maxLength: 200}
+        customer: {type: string, minLength: 1, maxLength: 200}
+        shipDate: {type: string, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'}
+        quantity: {type: [string, "null"], maxLength: 200}
+        batchIds: {type: array, minItems: 1, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 200}}
+    FinishedLotUpdate:
+      type: object
+      additionalProperties: false
+      required: [product, customer, shipDate, batchIds, version]
+      properties:
+        product: {type: [string, "null"], maxLength: 200}
+        customer: {type: [string, "null"], maxLength: 200}
+        shipDate: {type: [string, "null"], pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'}
+        quantity: {type: [string, "null"], maxLength: 200}
+        batchIds: {type: array, minItems: 1, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 200}}
+        version: {type: string}
+    ManagedFinishedLot:
+      type: object
+      required: [id, product, customer, shipDate, quantity, batchIds, canEdit, version]
+      properties:
+        id: {type: string}
+        product: {type: [string, "null"]}
+        customer: {type: [string, "null"]}
+        shipDate: {type: [string, "null"]}
+        quantity: {type: [string, "null"]}
+        batchIds: {type: array, items: {type: string}}
+        canEdit: {type: boolean}
+        version: {type: string}
+    FinishedLotBatchChoices:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        page: {type: integer}
+        hasMore: {type: boolean}
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, product, status]
+            properties:
+              id: {type: string}
+              product: {type: [string, "null"]}
+              status: {type: string}
     CapacityLine:
       type: object
       required: [id, name]

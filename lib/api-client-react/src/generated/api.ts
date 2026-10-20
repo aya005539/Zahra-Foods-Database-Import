@@ -30,17 +30,22 @@ import type {
   BatchReviewInput,
   CapacityLine,
   CapacitySchedules,
+  FinishedLotBatchChoices,
+  FinishedLotInput,
+  FinishedLotUpdate,
   GetBatchRegistrationChoices200,
   GetProductionContextParams,
   GetTraceRootParams,
   HealthStatus,
   ListCapacitySchedulesParams,
+  ListFinishedLotBatchChoicesParams,
   ListOrders200,
   ListOrdersParams,
   ListProductionBatches200,
   ListProductionBatchesParams,
   LookupRegistrationLotsParams,
   LookupTraceRootsParams,
+  ManagedFinishedLot,
   Order,
   OrderInput,
   OrderUpdate,
@@ -78,6 +83,391 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListFinishedLotsUrl = () => {
+
+
+
+
+  return `/api/finished-lots`
+}
+
+export const listFinishedLots = async ( options?: Parameters<typeof customFetch>[1]): Promise<ManagedFinishedLot[]> => {
+
+  return customFetch<ManagedFinishedLot[]>(getListFinishedLotsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFinishedLotsQueryKey = () => {
+    return [
+    `/api/finished-lots`
+    ] as const;
+    }
+
+
+export const getListFinishedLotsQueryOptions = <TData = Awaited<ReturnType<typeof listFinishedLots>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFinishedLots>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFinishedLotsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFinishedLots>>> = ({ signal }) => listFinishedLots({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFinishedLots>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFinishedLotsQueryResult = NonNullable<Awaited<ReturnType<typeof listFinishedLots>>>
+export type ListFinishedLotsQueryError = ErrorType<unknown>
+
+
+
+export function useListFinishedLots<TData = Awaited<ReturnType<typeof listFinishedLots>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFinishedLots>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFinishedLotsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateFinishedLotUrl = () => {
+
+
+
+
+  return `/api/finished-lots`
+}
+
+export const createFinishedLot = async (finishedLotInput: FinishedLotInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedFinishedLot> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedFinishedLot>(getCreateFinishedLotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(finishedLotInput)
+  }
+);}
+
+
+
+
+
+export const getCreateFinishedLotMutationKey = () => ['createFinishedLot'] as const;
+
+export const getCreateFinishedLotMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFinishedLot>>, TError,CreateFinishedLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFinishedLot>>, TError,CreateFinishedLotMutationVariables, TContext> => {
+
+const mutationKey = getCreateFinishedLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFinishedLot>>, CreateFinishedLotMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createFinishedLot(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFinishedLotMutationResult = NonNullable<Awaited<ReturnType<typeof createFinishedLot>>>
+    export type CreateFinishedLotMutationBody = BodyType<FinishedLotInput>
+    export type CreateFinishedLotMutationError = ErrorType<void>
+    export type CreateFinishedLotMutationVariables = {data: BodyType<FinishedLotInput>}
+
+    export const useCreateFinishedLot = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFinishedLot>>, TError,CreateFinishedLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createFinishedLot>>,
+        TError,
+        CreateFinishedLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateFinishedLotMutationOptions(options));
+    }
+
+export const getListFinishedLotBatchChoicesUrl = (params?: ListFinishedLotBatchChoicesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/finished-lot-batch-choices?${stringifiedParams}` : `/api/finished-lot-batch-choices`
+}
+
+export const listFinishedLotBatchChoices = async (params?: ListFinishedLotBatchChoicesParams, options?: Parameters<typeof customFetch>[1]): Promise<FinishedLotBatchChoices> => {
+
+  return customFetch<FinishedLotBatchChoices>(getListFinishedLotBatchChoicesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFinishedLotBatchChoicesQueryKey = (params?: ListFinishedLotBatchChoicesParams,) => {
+    return [
+    `/api/finished-lot-batch-choices`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListFinishedLotBatchChoicesQueryOptions = <TData = Awaited<ReturnType<typeof listFinishedLotBatchChoices>>, TError = ErrorType<unknown>>(params?: ListFinishedLotBatchChoicesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFinishedLotBatchChoices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFinishedLotBatchChoicesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFinishedLotBatchChoices>>> = ({ signal }) => listFinishedLotBatchChoices(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFinishedLotBatchChoices>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFinishedLotBatchChoicesQueryResult = NonNullable<Awaited<ReturnType<typeof listFinishedLotBatchChoices>>>
+export type ListFinishedLotBatchChoicesQueryError = ErrorType<unknown>
+
+
+
+export function useListFinishedLotBatchChoices<TData = Awaited<ReturnType<typeof listFinishedLotBatchChoices>>, TError = ErrorType<unknown>>(
+ params?: ListFinishedLotBatchChoicesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFinishedLotBatchChoices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFinishedLotBatchChoicesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFinishedLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/finished-lots/${lotId}`
+}
+
+export const getFinishedLot = async (lotId: string, options?: Parameters<typeof customFetch>[1]): Promise<ManagedFinishedLot> => {
+
+  return customFetch<ManagedFinishedLot>(getGetFinishedLotUrl(lotId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFinishedLotQueryKey = (lotId: string,) => {
+    return [
+    `/api/finished-lots/${lotId}`
+    ] as const;
+    }
+
+
+export const getGetFinishedLotQueryOptions = <TData = Awaited<ReturnType<typeof getFinishedLot>>, TError = ErrorType<void>>(lotId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFinishedLot>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFinishedLotQueryKey(lotId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFinishedLot>>> = ({ signal }) => getFinishedLot(lotId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: lotId !== null && lotId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFinishedLot>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFinishedLotQueryResult = NonNullable<Awaited<ReturnType<typeof getFinishedLot>>>
+export type GetFinishedLotQueryError = ErrorType<void>
+
+
+
+export function useGetFinishedLot<TData = Awaited<ReturnType<typeof getFinishedLot>>, TError = ErrorType<void>>(
+ lotId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFinishedLot>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFinishedLotQueryOptions(lotId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateFinishedLotUrl = (lotId: string,) => {
+
+
+
+
+  return `/api/finished-lots/${lotId}`
+}
+
+export const updateFinishedLot = async (lotId: string,
+    finishedLotUpdate: FinishedLotUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ManagedFinishedLot> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedFinishedLot>(getUpdateFinishedLotUrl(lotId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(finishedLotUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateFinishedLotMutationKey = () => ['updateFinishedLot'] as const;
+
+export const getUpdateFinishedLotMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFinishedLot>>, TError,UpdateFinishedLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateFinishedLot>>, TError,UpdateFinishedLotMutationVariables, TContext> => {
+
+const mutationKey = getUpdateFinishedLotMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateFinishedLot>>, UpdateFinishedLotMutationVariables> = (props) => {
+          const {lotId,data} = props ?? {};
+
+          return  updateFinishedLot(lotId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateFinishedLotMutationResult = NonNullable<Awaited<ReturnType<typeof updateFinishedLot>>>
+    export type UpdateFinishedLotMutationBody = BodyType<FinishedLotUpdate>
+    export type UpdateFinishedLotMutationError = ErrorType<void>
+    export type UpdateFinishedLotMutationVariables = {lotId: string;data: BodyType<FinishedLotUpdate>}
+
+    export const useUpdateFinishedLot = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFinishedLot>>, TError,UpdateFinishedLotMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateFinishedLot>>,
+        TError,
+        UpdateFinishedLotMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateFinishedLotMutationOptions(options));
+    }
 
 export const getListCapacityLinesUrl = () => {
 

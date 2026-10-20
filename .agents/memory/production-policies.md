@@ -150,6 +150,19 @@ Preserve the existing received/logged wall-clock convention; this workflow
 clarification does not authorize a timezone-policy change.
 
 
+## Finished-lot management policy
+
+Active administrators, production recorders (including eligible supervisors),
+and sales staff may create/edit finished lots. Non-admins must control every old
+and proposed batch's line; partially visible lots are read-only. Sales permission
+does not extend to recording production batches. Quantity is optional free text,
+not inventory or an allocation across linked batches.
+
+**Why:** The user explicitly confirmed these role and scope boundaries.
+
+**How to apply:** Keep linking authorization separate from batch-recording
+capabilities and never drop hidden relationships to make an edit succeed.
+
 ## Capacity evidence
 
 Capacity management is a read-only view of recorded schedules, not an inference

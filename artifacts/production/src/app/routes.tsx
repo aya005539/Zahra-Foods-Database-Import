@@ -9,6 +9,7 @@ import { OrderListPage } from '@/features/orders/order-list-page';
 import { TraceabilityPage } from '@/features/traceability/traceability-page';
 import { OrderDetailPage, OrderEditPage, OrderNewPage } from '@/features/orders/order-pages';
 import { AccessPage } from '@/features/access/access-page';
+import { FinishedLotsPage } from '@/features/finished-lots/finished-lots-page';
 import { NotFoundPage } from './not-found-page';
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
@@ -27,6 +28,7 @@ export function AppRoutes() {
         <Route path="/production/batches/:batchId/view" component={BatchDetailPage} />
         <Route path="/production/batches/:batchId" component={BatchDetailPage} />
         <Route path="/orders" component={OrderListPage} />
+        <Route path="/finished-lots" component={FinishedLotsPage} />
         <Route path="/traceability" component={TraceabilityPage} />
         <Route path="/orders/new" component={OrderNewPage} />
         <Route path="/orders/:orderId/edit" component={OrderEditPage} />
