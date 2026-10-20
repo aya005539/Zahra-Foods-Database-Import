@@ -5,8 +5,17 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductionBatchRegistrationState } from './productionBatchRegistrationState';
 
 export interface ProductionBatch {
+  registrationState: ProductionBatchRegistrationState;
+  missingFields: string[];
+  /** @nullable */
+  producedInstant: string | null;
+  /** @nullable */
+  enteredInstant: string | null;
+  /** @nullable */
+  timezone: string | null;
   batchId: string;
   /** @nullable */
   lineId: number | null;
@@ -22,12 +31,12 @@ export interface ProductionBatch {
      */
   quantityKg: string | null;
   /**
-     * Recorded wall-clock timestamp; no timezone conversion
+     * Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.
      * @nullable
      */
   producedAt: string | null;
   /**
-     * Recorded entry timestamp; no timezone conversion
+     * Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.
      * @nullable
      */
   enteredAt: string | null;

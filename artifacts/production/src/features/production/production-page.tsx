@@ -120,7 +120,7 @@ function ProductionContent({ access }: { access: AccessContext }) {
 
       <section aria-labelledby="batches-link-title" className="rounded-md border border-card-border bg-card p-5 sm:p-6">
         <h2 id="batches-link-title" className="text-lg font-semibold text-card-foreground">Batch records</h2>
-        <p className="mt-1 text-base text-muted-foreground">Search and view historical production batches for your lines. Read-only.</p>
+        <p className="mt-1 text-base text-muted-foreground">Search and view production batches for your lines, or register a new one.</p>
         <Link
           href="/production/batches"
           data-testid="link-batches"
@@ -129,10 +129,15 @@ function ProductionContent({ access }: { access: AccessContext }) {
           View batch records
           <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
         </Link>
+        {access.canRecord ? (
+          <Link href="/production/batches/new" data-testid="link-register-batch" className="ml-3 mt-4 inline-flex min-h-11 items-center rounded-md border-2 border-primary px-4 font-semibold text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-2">
+            Register a batch
+          </Link>
+        ) : null}
       </section>
 
-      <Notice title="Batch creation, approval and corrections are not available yet" testId="status-workflows-unavailable">
-        <p>You can view historical batch records. New batches, approvals and corrections cannot be made here yet. Continue to follow your current site procedures for those.</p>
+      <Notice title="Approval and corrections are not available yet" testId="status-workflows-unavailable">
+        <p>You can register batches as drafts or complete records. Approvals, corrections and editing drafts cannot be done here yet. Continue to follow your current site procedures for those.</p>
       </Notice>
     </div>
   );

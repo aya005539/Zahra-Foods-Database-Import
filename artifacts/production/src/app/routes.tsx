@@ -3,6 +3,7 @@ import { Route, Switch, useLocation } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { ProductionPage } from '@/features/production/production-page';
 import { BatchListPage } from '@/features/batches/batch-list-page';
+import { BatchNewPage } from '@/features/batches/batch-new-page';
 import { BatchDetailPage } from '@/features/batches/batch-detail-page';
 import { OrderListPage } from '@/features/orders/order-list-page';
 import { TraceabilityPage } from '@/features/traceability/traceability-page';
@@ -22,6 +23,8 @@ export function AppRoutes() {
         <Route path="/" component={ProductionPage} />
         <Route path="/production" component={ProductionPage} />
         <Route path="/production/batches" component={BatchListPage} />
+        <Route path="/production/batches/new" component={BatchNewPage} />
+        <Route path="/production/batches/:batchId/view" component={BatchDetailPage} />
         <Route path="/production/batches/:batchId" component={BatchDetailPage} />
         <Route path="/orders" component={OrderListPage} />
         <Route path="/traceability" component={TraceabilityPage} />

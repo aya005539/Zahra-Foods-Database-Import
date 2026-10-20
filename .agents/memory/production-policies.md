@@ -12,10 +12,28 @@ requires a reason. The factory uses morning/evening shifts and Palestine time.
 company decisions, not behavior inferred from the current foundation.
 
 **How to apply:** Follow these rules in future planning and implementation.
-Do not assume exact shift hours, a fixed UTC offset, the factory's IANA timezone
-identifier or reapproval rules. Preserve original
+Do not assume exact shift hours, a fixed UTC offset or reapproval rules. Preserve original
 date evidence; clarify whether production-time corrections are permitted.
 See `docs/production-data-policy-plan.md` for remaining decisions and proposals.
+
+
+## New registration policies
+
+Manual unique identifiers; positive decimal kilograms without a three-decimal
+restriction; existing accessible product choices only. Morning Shift and Evening
+Shift are labels, not hour ranges. Anyone with recording permission may save a
+draft with only identifier and authorized line. There is no entry-delay limit,
+same-shift deadline, backdate cutoff or future-time prohibition.
+
+Use Asia/Gaza for new input and display; leave timezone-less history untouched.
+
+**Why:** The user's detailed timestamp instruction takes precedence over their
+conflicting Asia/Hebron dropdown answer. These registration rules were expressly
+confirmed, unlike the earlier planning document's proposed precision/timing rules.
+
+**How to apply:** Preserve these policies in subsequent workflows. Do not invent
+a product catalog, infer approval from completeness, or reinterpret historical
+timestamps. Draft editing and approval remain separate authorization scopes.
 
 ## Identity and access policy
 

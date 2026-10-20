@@ -136,6 +136,30 @@ paths:
         "404": {description: Order not found}
         "409": {description: Version changed; reload before saving}
   /production/batches:
+    post:
+      operationId: createProductionBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/BatchRegistrationInput"}
+      responses:
+        "201":
+          description: Persisted, never approved; identical retries return the same record
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProductionBatch"}
+        "400":
+          description: Invalid fields
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BatchRegistrationError"}
+        "403": {description: Recording permission and authorized line required}
+        "409":
+          description: Duplicate identifier or mismatched retry
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BatchRegistrationError"}
     get:
       operationId: listProductionBatches
       parameters:
@@ -162,6 +186,23 @@ paths:
         "400": {description: Invalid filters}
         "401": {description: Sign in required}
         "403": {description: Production access required}
+  /production/batch-registration/choices:
+    get:
+      operationId: getBatchRegistrationChoices
+      responses:
+        "200":
+          description: Current authorized lines and products from accessible batch history only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lines, products, shifts, timezone]
+                properties:
+                  lines: {type: array, items: {$ref: "#/components/schemas/ProductionLine"}}
+                  products: {type: array, items: {type: string}}
+                  shifts: {type: array, items: {type: string}}
+                  timezone: {type: string}
+        "403": {description: Recording permission required}
   /production/batches/{batchId}:
     get:
       operationId: getProductionBatch
@@ -172,7 +213,7 @@ paths:
           schema: {type: string}
       responses:
         "200":
-          description: Historical batch, timestamps are recorded wall-clock text without a known timezone
+          description: Batch with explicit registration state; legacy timestamps remain timezone-unknown wall-clock text, new records also expose absolute instants
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ProductionBatch"}
@@ -301,6 +342,28 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    BatchRegistrationInput:
+      type: object
+      additionalProperties: false
+      required: [requestKey, mode, batchId, lineId]
+      properties:
+        requestKey: {type: string, format: uuid}
+        mode: {type: string, enum: [draft, complete]}
+        batchId: {type: string, minLength: 1, maxLength: 200}
+        lineId: {type: integer, minimum: -2147483648, maximum: 2147483647}
+        product: {type: string, minLength: 1}
+        shift: {type: string, enum: [Morning Shift, Evening Shift]}
+        quantityKg: {type: string, minLength: 1}
+        productionLocal: {type: string}
+        timeDisambiguation: {type: string, enum: [earlier, later]}
+    BatchRegistrationError:
+      type: object
+      required: [error, fieldErrors]
+      properties:
+        error: {type: string}
+        fieldErrors:
+          type: object
+          additionalProperties: {type: string}
     TraceRootOption:
       type: object
       required: [type, id, name, detail]
@@ -441,8 +504,13 @@ components:
         version: {type: integer}
     ProductionBatch:
       type: object
-      required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes]
+      required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes, registrationState, missingFields, producedInstant, enteredInstant, timezone]
       properties:
+        registrationState: {type: string, enum: [legacy_unknown, draft, complete_unapproved]}
+        missingFields: {type: array, items: {type: string}}
+        producedInstant: {type: [string, "null"]}
+        enteredInstant: {type: [string, "null"]}
+        timezone: {type: [string, "null"]}
         batchId: {type: string}
         lineId: {type: [integer, "null"]}
         lineName: {type: [string, "null"]}
@@ -451,8 +519,8 @@ components:
         quantityKg:
           type: [string, "null"]
           description: Recorded decimal quantity in kg; null means not recorded, never inferred as zero
-        producedAt: {type: [string, "null"], description: "Recorded wall-clock timestamp; no timezone conversion"}
-        enteredAt: {type: [string, "null"], description: "Recorded entry timestamp; no timezone conversion"}
+        producedAt: {type: [string, "null"], description: "Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant."}
+        enteredAt: {type: [string, "null"], description: "Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant."}
         expiryDate: {type: [string, "null"]}
         ingredientLotId: {type: [string, "null"]}
         notes: {type: [string, "null"]}

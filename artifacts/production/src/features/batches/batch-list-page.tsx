@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react';
 import {
   getListProductionBatchesQueryKey,
   useListProductionBatches,
@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
 import { ACCESS_REFRESH_MS, retryPolicy } from '@/app/session';
+import { Instant, RegistrationBadge } from './registration';
 import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from './batch-shared';
 
 export function BatchListPage() {
@@ -111,8 +112,13 @@ function BatchList({ access }: { access: AccessContext }) {
       <PageHeader
         eyebrow="Zahra Foods / Production / History"
         title="Batch records"
-        description="Read-only history of recorded production batches. Values are shown exactly as recorded. Timestamps are local wall-clock text; the timezone was not recorded."
+        description="History of recorded production batches. Legacy values are shown exactly as recorded, as wall-clock text without a timezone. Newly registered batches show times in their recorded timezone."
       />
+      {access.canRecord && (lines.length > 0 || access.role === 'admin') ? (
+        <Link href="/production/batches/new" className={`inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-primary-foreground ${focusRing}`} data-testid="link-register-batch">
+          <Plus aria-hidden="true" className="mr-2 h-4 w-4" /> Register a batch
+        </Link>
+      ) : null}
     </>
   );
 
@@ -215,7 +221,7 @@ function BatchList({ access }: { access: AccessContext }) {
             <h2 id="results-title" className="text-lg font-semibold" data-testid="text-results-count" aria-live="polite">
               {data.total} {data.total === 1 ? 'record' : 'records'}
             </h2>
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">Timezone not recorded</p>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">Legacy rows: timezone not recorded</p>
           </div>
 
           {/* Desktop table */}
@@ -224,6 +230,7 @@ function BatchList({ access }: { access: AccessContext }) {
               <thead className="border-b-2 border-foreground/70 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3">Batch</th>
+                  <th scope="col" className="px-4 py-3">State</th>
                   <th scope="col" className="px-4 py-3">Product</th>
                   <th scope="col" className="px-4 py-3">Line</th>
                   <th scope="col" className="px-4 py-3">Shift</th>
@@ -236,16 +243,17 @@ function BatchList({ access }: { access: AccessContext }) {
                 {data.items.map((b) => (
                   <tr key={b.batchId} className="hover:bg-muted/60" data-testid={`row-batch-${b.batchId}`}>
                     <th scope="row" className="px-4 py-3">
-                      <Link href={`/production/batches/${encodeURIComponent(b.batchId)}${detailSearch}`} className={`rounded-sm font-mono font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid={`link-batch-${b.batchId}`}>
+                      <Link href={`/production/batches/${encodeURIComponent(b.batchId)}/view${detailSearch}`} className={`rounded-sm font-mono font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid={`link-batch-${b.batchId}`}>
                         {b.batchId}
                       </Link>
                     </th>
+                    <td className="px-4 py-3"><RegistrationBadge state={b.registrationState} />{b.missingFields.length ? <p className="mt-1 text-xs text-muted-foreground">Missing: {b.missingFields.join(', ')}</p> : null}</td>
                     <td className="px-4 py-3"><Value v={b.product} /></td>
                     <td className="px-4 py-3">{lineLabel(b.lineName, b.lineId) ?? <Missing />}</td>
                     <td className="px-4 py-3"><Value v={b.shift} /></td>
                     <td className="px-4 py-3 text-right"><Quantity v={b.quantityKg} /></td>
-                    <td className="px-4 py-3"><Recorded v={b.producedAt} /></td>
-                    <td className="px-4 py-3"><Recorded v={b.enteredAt} /></td>
+                    <td className="px-4 py-3">{b.registrationState === 'legacy_unknown' ? <Recorded v={b.producedAt} /> : <Instant iso={b.producedInstant} tz={b.timezone} />}</td>
+                    <td className="px-4 py-3">{b.registrationState === 'legacy_unknown' ? <Recorded v={b.enteredAt} /> : <Instant iso={b.enteredInstant} tz={b.timezone} />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -256,17 +264,19 @@ function BatchList({ access }: { access: AccessContext }) {
           <ul className="space-y-3 md:hidden">
             {data.items.map((b) => (
               <li key={b.batchId}>
-                <Link href={`/production/batches/${encodeURIComponent(b.batchId)}${detailSearch}`} className={`block rounded-md border border-card-border border-l-4 border-l-primary bg-card p-4 ${focusRing}`} data-testid={`card-batch-${b.batchId}`}>
+                <Link href={`/production/batches/${encodeURIComponent(b.batchId)}/view${detailSearch}`} className={`block rounded-md border border-card-border border-l-4 border-l-primary bg-card p-4 ${focusRing}`} data-testid={`card-batch-${b.batchId}`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-mono text-base font-semibold text-primary underline underline-offset-4">{b.batchId}</span>
                     <Quantity v={b.quantityKg} />
                   </div>
+                  <div className="mt-2"><RegistrationBadge state={b.registrationState} /></div>
+                  {b.missingFields.length ? <p className="mt-1 text-xs text-muted-foreground">Missing: {b.missingFields.join(', ')}</p> : null}
                   <p className="mt-1 font-semibold"><Value v={b.product} /></p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
                     <dt className="text-muted-foreground">Line</dt><dd>{lineLabel(b.lineName, b.lineId) ?? <Missing />}</dd>
                     <dt className="text-muted-foreground">Shift</dt><dd><Value v={b.shift} /></dd>
-                    <dt className="text-muted-foreground">Produced</dt><dd><Recorded v={b.producedAt} /></dd>
-                    <dt className="text-muted-foreground">Entered</dt><dd><Recorded v={b.enteredAt} /></dd>
+                    <dt className="text-muted-foreground">Produced</dt><dd>{b.registrationState === 'legacy_unknown' ? <Recorded v={b.producedAt} /> : <Instant iso={b.producedInstant} tz={b.timezone} />}</dd>
+                    <dt className="text-muted-foreground">Entered</dt><dd>{b.registrationState === 'legacy_unknown' ? <Recorded v={b.enteredAt} /> : <Instant iso={b.enteredInstant} tz={b.timezone} />}</dd>
                   </dl>
                 </Link>
               </li>

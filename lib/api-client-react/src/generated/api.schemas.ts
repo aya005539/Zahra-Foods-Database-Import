@@ -5,6 +5,59 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type BatchRegistrationInputMode = typeof BatchRegistrationInputMode[keyof typeof BatchRegistrationInputMode];
+
+
+export const BatchRegistrationInputMode = {
+  draft: 'draft',
+  complete: 'complete',
+} as const;
+
+export type BatchRegistrationInputShift = typeof BatchRegistrationInputShift[keyof typeof BatchRegistrationInputShift];
+
+
+export const BatchRegistrationInputShift = {
+  Morning_Shift: 'Morning Shift',
+  Evening_Shift: 'Evening Shift',
+} as const;
+
+export type BatchRegistrationInputTimeDisambiguation = typeof BatchRegistrationInputTimeDisambiguation[keyof typeof BatchRegistrationInputTimeDisambiguation];
+
+
+export const BatchRegistrationInputTimeDisambiguation = {
+  earlier: 'earlier',
+  later: 'later',
+} as const;
+
+export interface BatchRegistrationInput {
+  requestKey: string;
+  mode: BatchRegistrationInputMode;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  batchId: string;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  lineId: number;
+  /** @minLength 1 */
+  product?: string;
+  shift?: BatchRegistrationInputShift;
+  /** @minLength 1 */
+  quantityKg?: string;
+  productionLocal?: string;
+  timeDisambiguation?: BatchRegistrationInputTimeDisambiguation;
+}
+
+export type BatchRegistrationErrorFieldErrors = {[key: string]: string};
+
+export interface BatchRegistrationError {
+  error: string;
+  fieldErrors: BatchRegistrationErrorFieldErrors;
+}
+
 export type TraceRootOptionType = typeof TraceRootOptionType[keyof typeof TraceRootOptionType];
 
 
@@ -221,7 +274,24 @@ export interface Order {
   version: number;
 }
 
+export type ProductionBatchRegistrationState = typeof ProductionBatchRegistrationState[keyof typeof ProductionBatchRegistrationState];
+
+
+export const ProductionBatchRegistrationState = {
+  legacy_unknown: 'legacy_unknown',
+  draft: 'draft',
+  complete_unapproved: 'complete_unapproved',
+} as const;
+
 export interface ProductionBatch {
+  registrationState: ProductionBatchRegistrationState;
+  missingFields: string[];
+  /** @nullable */
+  producedInstant: string | null;
+  /** @nullable */
+  enteredInstant: string | null;
+  /** @nullable */
+  timezone: string | null;
   batchId: string;
   /** @nullable */
   lineId: number | null;
@@ -237,12 +307,12 @@ export interface ProductionBatch {
      */
   quantityKg: string | null;
   /**
-     * Recorded wall-clock timestamp; no timezone conversion
+     * Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.
      * @nullable
      */
   producedAt: string | null;
   /**
-     * Recorded entry timestamp; no timezone conversion
+     * Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.
      * @nullable
      */
   enteredAt: string | null;
@@ -432,6 +502,13 @@ export type ListProductionBatches200 = {
   total: number;
   page: number;
   pageSize: number;
+};
+
+export type GetBatchRegistrationChoices200 = {
+  lines: ProductionLine[];
+  products: string[];
+  shifts: string[];
+  timezone: string;
 };
 
 export type GetProductionContextParams = {

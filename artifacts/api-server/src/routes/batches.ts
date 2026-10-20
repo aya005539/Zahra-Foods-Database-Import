@@ -2,9 +2,10 @@ import { Router, type IRouter } from "express";
 import { ListProductionBatchesResponse, GetProductionBatchResponse } from "@workspace/api-zod";
 import { loadAccess } from "../lib/production-access";
 import { batchFilters, readBatch, readBatches } from "../lib/batches";
+import { createRegistration, registrationChoices, RegistrationError } from "../lib/batch-registration";
 
 const router: IRouter = Router();
-router.use("/production/batches", async (req, res, next) => {
+router.use(["/production/batches", "/production/batch-registration"], async (req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (!req.user) { res.status(401).json({ error: "Sign in required." }); return; }
   const access = await loadAccess(req.user.id);
@@ -21,6 +22,27 @@ router.get("/production/batches", async (req, res) => {
     res.status(403).json({ error: "No access to this production line." }); return;
   }
   res.json(ListProductionBatchesResponse.parse(await readBatches(req.user!.id, parsed.data)));
+});
+router.get("/production/batch-registration/choices", async (req, res) => {
+  try { res.json(await registrationChoices(req.user!.id)); }
+  catch (error) {
+    if (!(error instanceof RegistrationError)) throw error;
+    res.status(error.status).json({ error: error.message, fieldErrors: error.fieldErrors });
+  }
+});
+router.post("/production/batches", async (req, res) => {
+  if (req.get("origin") !== `https://${req.get("host")}` || !req.is("application/json")) {
+    res.status(403).json({ error: "Same-origin JSON request required.", fieldErrors: { form: "Same-origin JSON request required." } }); return;
+  }
+  try {
+    const id = await createRegistration(req.user!.id, req.body);
+    const batch = await readBatch(req.user!.id, id);
+    if (!batch) { res.status(403).json({ error: "Access changed after saving. Contact your administrator.", fieldErrors: {} }); return; }
+    res.status(201).json(GetProductionBatchResponse.parse(batch));
+  } catch (error) {
+    if (!(error instanceof RegistrationError)) throw error;
+    res.status(error.status).json({ error: error.message, fieldErrors: error.fieldErrors });
+  }
 });
 router.get("/production/batches/:batchId", async (req, res) => {
   if (!req.params.batchId || req.params.batchId.length > 200) {

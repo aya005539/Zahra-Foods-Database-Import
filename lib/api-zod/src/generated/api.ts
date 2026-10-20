@@ -387,6 +387,47 @@ export const UpdateOrderResponse = zod.object({
 })
 
 
+export const createProductionBatchBodyBatchIdMax = 200;
+
+export const createProductionBatchBodyLineIdMin = -2147483648;
+export const createProductionBatchBodyLineIdMax = 2147483647;
+
+
+
+
+
+export const CreateProductionBatchBody = zod.object({
+  "requestKey": zod.string().uuid(),
+  "mode": zod.enum(['draft', 'complete']),
+  "batchId": zod.string().min(1).max(createProductionBatchBodyBatchIdMax),
+  "lineId": zod.number().int().min(createProductionBatchBodyLineIdMin).max(createProductionBatchBodyLineIdMax),
+  "product": zod.string().min(1).optional(),
+  "shift": zod.enum(['Morning Shift', 'Evening Shift']).optional(),
+  "quantityKg": zod.string().min(1).optional(),
+  "productionLocal": zod.string().optional(),
+  "timeDisambiguation": zod.enum(['earlier', 'later']).optional()
+})
+
+export const CreateProductionBatchResponse = zod.object({
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "missingFields": zod.array(zod.string()),
+  "producedInstant": zod.string().nullable(),
+  "enteredInstant": zod.string().nullable(),
+  "timezone": zod.string().nullable(),
+  "batchId": zod.string(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "product": zod.string().nullable(),
+  "shift": zod.string().nullable(),
+  "quantityKg": zod.string().nullable().describe('Recorded decimal quantity in kg; null means not recorded, never inferred as zero'),
+  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.'),
+  "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
+  "expiryDate": zod.string().nullable(),
+  "ingredientLotId": zod.string().nullable(),
+  "notes": zod.string().nullable()
+})
+
+
 export const listProductionBatchesQueryBatchNumberMax = 150;
 
 export const listProductionBatchesQueryProductMax = 200;
@@ -409,14 +450,19 @@ export const ListProductionBatchesQueryParams = zod.object({
 
 export const ListProductionBatchesResponse = zod.object({
   "items": zod.array(zod.object({
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "missingFields": zod.array(zod.string()),
+  "producedInstant": zod.string().nullable(),
+  "enteredInstant": zod.string().nullable(),
+  "timezone": zod.string().nullable(),
   "batchId": zod.string(),
   "lineId": zod.number().int().nullable(),
   "lineName": zod.string().nullable(),
   "product": zod.string().nullable(),
   "shift": zod.string().nullable(),
   "quantityKg": zod.string().nullable().describe('Recorded decimal quantity in kg; null means not recorded, never inferred as zero'),
-  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; no timezone conversion'),
-  "enteredAt": zod.string().nullable().describe('Recorded entry timestamp; no timezone conversion'),
+  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.'),
+  "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
   "expiryDate": zod.string().nullable(),
   "ingredientLotId": zod.string().nullable(),
   "notes": zod.string().nullable()
@@ -427,19 +473,35 @@ export const ListProductionBatchesResponse = zod.object({
 })
 
 
+export const GetBatchRegistrationChoicesResponse = zod.object({
+  "lines": zod.array(zod.object({
+  "id": zod.number().int(),
+  "name": zod.string()
+})),
+  "products": zod.array(zod.string()),
+  "shifts": zod.array(zod.string()),
+  "timezone": zod.string()
+})
+
+
 export const GetProductionBatchParams = zod.object({
   "batchId": zod.coerce.string()
 })
 
 export const GetProductionBatchResponse = zod.object({
+  "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved']),
+  "missingFields": zod.array(zod.string()),
+  "producedInstant": zod.string().nullable(),
+  "enteredInstant": zod.string().nullable(),
+  "timezone": zod.string().nullable(),
   "batchId": zod.string(),
   "lineId": zod.number().int().nullable(),
   "lineName": zod.string().nullable(),
   "product": zod.string().nullable(),
   "shift": zod.string().nullable(),
   "quantityKg": zod.string().nullable().describe('Recorded decimal quantity in kg; null means not recorded, never inferred as zero'),
-  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; no timezone conversion'),
-  "enteredAt": zod.string().nullable().describe('Recorded entry timestamp; no timezone conversion'),
+  "producedAt": zod.string().nullable().describe('Recorded wall-clock timestamp; historical values have unknown timezone. New values use Asia/Gaza and also expose producedInstant.'),
+  "enteredAt": zod.string().nullable().describe('Recorded entry wall time; historical values unchanged. New values are server-owned and also expose enteredInstant.'),
   "expiryDate": zod.string().nullable(),
   "ingredientLotId": zod.string().nullable(),
   "notes": zod.string().nullable()

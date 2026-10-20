@@ -8,6 +8,7 @@ import { useDocumentTitle } from '@/shared/ui/use-document-title';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AccessGate } from '@/app/access-gate';
 import { ACCESS_REFRESH_MS, errorStatus, retryPolicy } from '@/app/session';
+import { Instant, RegistrationBadge } from './registration';
 import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from './batch-shared';
 
 const PREFIX = '/production/batches/';
@@ -15,7 +16,8 @@ const PREFIX = '/production/batches/';
 /** Decode the route segment exactly once; raw ID is re-encoded exactly once for the API. */
 function useBatchId(): string | null {
   const [location] = useLocation();
-  const raw = location.startsWith(PREFIX) ? location.slice(PREFIX.length) : '';
+  const segment = location.startsWith(PREFIX) ? location.slice(PREFIX.length) : '';
+  const raw = segment.endsWith('/view') ? segment.slice(0, -5) : segment;
   if (!raw) return null;
   try {
     return decodeURIComponent(raw);
@@ -103,9 +105,15 @@ function BatchDetail({ batchId }: { batchId: string | null }) {
       <section aria-labelledby="batch-fields-title" className="rounded-md border border-card-border bg-card" data-testid="section-batch-detail">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4 sm:px-6">
           <h2 id="batch-fields-title" className="text-xl font-semibold">Recorded fields</h2>
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">Read-only / timezone not recorded</p>
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{b.registrationState === 'legacy_unknown' ? 'Read-only / timezone not recorded' : `Read-only / times in ${b.timezone ?? 'Asia/Gaza'}`}</p>
         </div>
         <dl className="divide-y divide-border">
+          <Row label="Registration state" hint={b.registrationState === 'legacy_unknown' ? 'Imported history. Whether it was complete or approved is not known.' : 'Not approved. Editing is not available here.'}>
+            <RegistrationBadge state={b.registrationState} />
+          </Row>
+          {b.missingFields.length ? (
+            <Row label="Missing fields"><span data-testid="text-missing-fields">{b.missingFields.join(', ')}</span></Row>
+          ) : null}
           <Row label="Batch number"><span className="font-mono font-semibold" data-testid="text-batch-id">{b.batchId}</span></Row>
           <Row label="Product"><Value v={b.product} /></Row>
           <Row label="Production line">
@@ -114,8 +122,17 @@ function BatchDetail({ batchId }: { batchId: string | null }) {
           </Row>
           <Row label="Shift" hint="Shown as entered. Not derived from timestamps."><Value v={b.shift} /></Row>
           <Row label="Quantity"><Quantity v={b.quantityKg} /></Row>
-          <Row label="Produced at" hint="Wall-clock time as recorded. Timezone not recorded."><Recorded v={b.producedAt} /></Row>
-          <Row label="Entered at" hint="Wall-clock time as recorded. Timezone not recorded."><Recorded v={b.enteredAt} /></Row>
+          {b.registrationState === 'legacy_unknown' ? (
+            <>
+              <Row label="Produced at" hint="Wall-clock time as recorded. Timezone not recorded."><Recorded v={b.producedAt} /></Row>
+              <Row label="Entered at" hint="Wall-clock time as recorded. Timezone not recorded."><Recorded v={b.enteredAt} /></Row>
+            </>
+          ) : (
+            <>
+              <Row label="Produced at" hint="When production happened, as entered by staff."><Instant iso={b.producedInstant} tz={b.timezone} /></Row>
+              <Row label="Entered at" hint="Recorded automatically by the server when saved."><Instant iso={b.enteredInstant} tz={b.timezone} /></Row>
+            </>
+          )}
           <Row label="Expiry date" hint="As recorded."><Recorded v={b.expiryDate} /></Row>
           <Row label="Ingredient lot reference (legacy)" hint="Reference text from the legacy record only. It does not record which ingredients or how much were used.">
             <Value v={b.ingredientLotId} mono />

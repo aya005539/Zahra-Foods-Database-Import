@@ -42,8 +42,11 @@ export function batchWhere(subject: string, filters: BatchFilters = {}, batchId?
 const fields = `b.batch_id AS "batchId", b.line_id AS "lineId", p.line_name AS "lineName",
  b.product_name AS product, b.shift, b.produced_qty_kg::text AS "quantityKg",
  b.produced_at::text AS "producedAt", b.entered_at::text AS "enteredAt",
- b.expiry_date::text AS "expiryDate", b.ingredient_lot_id AS "ingredientLotId", b.notes`;
-const from = "FROM batch_records b LEFT JOIN production_lines p ON p.line_id=b.line_id";
+  b.expiry_date::text AS "expiryDate", b.ingredient_lot_id AS "ingredientLotId", b.notes,
+  COALESCE(r.state,'legacy_unknown') AS "registrationState", COALESCE(r.missing_fields,'{}'::text[]) AS "missingFields",
+  to_char(r.produced_instant AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "producedInstant",
+  to_char(r.entered_instant AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "enteredInstant", r.timezone`;
+const from = "FROM batch_records b LEFT JOIN production_lines p ON p.line_id=b.line_id LEFT JOIN batch_registrations r ON r.batch_id=b.batch_id";
 
 export async function readBatches(subject: string, filters: BatchFilters) {
   const where = batchWhere(subject, filters);
