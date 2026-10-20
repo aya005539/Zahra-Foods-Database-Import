@@ -90,6 +90,191 @@ export const SearchTraceabilityResponse = zod.object({
 })
 
 
+export const listOrdersQueryPageDefault = 1;
+export const listOrdersQueryPageMax = 1000000;
+
+
+
+export const ListOrdersQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(listOrdersQueryPageMax).default(listOrdersQueryPageDefault)
+})
+
+export const ListOrdersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "orderId": zod.string().uuid(),
+  "legacyOrderId": zod.number().int().nullable(),
+  "origin": zod.string(),
+  "customerName": zod.string().nullable(),
+  "channel": zod.string().nullable(),
+  "requestedProduct": zod.string().nullable(),
+  "requestedQtyKg": zod.string().nullable(),
+  "orderReceivedAt": zod.string().nullable(),
+  "loggedAt": zod.string().nullable(),
+  "messageText": zod.string().nullable(),
+  "takenBy": zod.string().nullable(),
+  "sourceStatus": zod.string().nullable(),
+  "workflowStatus": zod.string(),
+  "reconciliationStatus": zod.string(),
+  "reconciledBy": zod.string().nullable(),
+  "reconciledAt": zod.string().nullable(),
+  "reconciliationNotes": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
+export const createOrderBodyCustomerNameMax = 500;
+
+
+export const createOrderBodyCustomerNameRegExp = new RegExp('\\S');
+export const createOrderBodyChannelMax = 200;
+
+
+export const createOrderBodyChannelRegExp = new RegExp('\\S');
+export const createOrderBodyRequestedProductMax = 500;
+
+
+export const createOrderBodyRequestedProductRegExp = new RegExp('\\S');
+export const createOrderBodyRequestedQtyKgRegExp = new RegExp('^(?!0+(?:\\.0+)?$)(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$');
+export const createOrderBodyOrderReceivedAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$');
+export const createOrderBodyMessageTextMax = 10000;
+
+export const createOrderBodyTakenByMax = 500;
+
+
+
+export const CreateOrderBody = zod.object({
+  "customerName": zod.string().min(1).max(createOrderBodyCustomerNameMax).regex(createOrderBodyCustomerNameRegExp),
+  "channel": zod.string().min(1).max(createOrderBodyChannelMax).regex(createOrderBodyChannelRegExp),
+  "requestedProduct": zod.string().min(1).max(createOrderBodyRequestedProductMax).regex(createOrderBodyRequestedProductRegExp),
+  "requestedQtyKg": zod.string().regex(createOrderBodyRequestedQtyKgRegExp).describe('Exact positive decimal kg, maximum 999999999.999, no rounding or exponent notation'),
+  "orderReceivedAt": zod.string().regex(createOrderBodyOrderReceivedAtRegExp).describe('Valid calendar wall-clock date/time, no timezone conversion'),
+  "messageText": zod.string().max(createOrderBodyMessageTextMax).nullish(),
+  "takenBy": zod.string().max(createOrderBodyTakenByMax).nullish()
+})
+
+export const CreateOrderResponse = zod.object({
+  "orderId": zod.string().uuid(),
+  "legacyOrderId": zod.number().int().nullable(),
+  "origin": zod.string(),
+  "customerName": zod.string().nullable(),
+  "channel": zod.string().nullable(),
+  "requestedProduct": zod.string().nullable(),
+  "requestedQtyKg": zod.string().nullable(),
+  "orderReceivedAt": zod.string().nullable(),
+  "loggedAt": zod.string().nullable(),
+  "messageText": zod.string().nullable(),
+  "takenBy": zod.string().nullable(),
+  "sourceStatus": zod.string().nullable(),
+  "workflowStatus": zod.string(),
+  "reconciliationStatus": zod.string(),
+  "reconciledBy": zod.string().nullable(),
+  "reconciledAt": zod.string().nullable(),
+  "reconciliationNotes": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int()
+})
+
+
+export const GetOrderParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const GetOrderResponse = zod.object({
+  "orderId": zod.string().uuid(),
+  "legacyOrderId": zod.number().int().nullable(),
+  "origin": zod.string(),
+  "customerName": zod.string().nullable(),
+  "channel": zod.string().nullable(),
+  "requestedProduct": zod.string().nullable(),
+  "requestedQtyKg": zod.string().nullable(),
+  "orderReceivedAt": zod.string().nullable(),
+  "loggedAt": zod.string().nullable(),
+  "messageText": zod.string().nullable(),
+  "takenBy": zod.string().nullable(),
+  "sourceStatus": zod.string().nullable(),
+  "workflowStatus": zod.string(),
+  "reconciliationStatus": zod.string(),
+  "reconciledBy": zod.string().nullable(),
+  "reconciledAt": zod.string().nullable(),
+  "reconciliationNotes": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int()
+})
+
+
+export const UpdateOrderParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const updateOrderBodyCustomerNameMax = 500;
+
+
+export const updateOrderBodyCustomerNameRegExp = new RegExp('\\S');
+export const updateOrderBodyChannelMax = 200;
+
+
+export const updateOrderBodyChannelRegExp = new RegExp('\\S');
+export const updateOrderBodyRequestedProductMax = 500;
+
+
+export const updateOrderBodyRequestedProductRegExp = new RegExp('\\S');
+export const updateOrderBodyRequestedQtyKgRegExp = new RegExp('^(?!0+(?:\\.0+)?$)(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$');
+export const updateOrderBodyOrderReceivedAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$');
+export const updateOrderBodyMessageTextMax = 10000;
+
+export const updateOrderBodyTakenByMax = 500;
+
+export const updateOrderBodyVersionMax = 2147483647;
+
+
+
+export const UpdateOrderBody = zod.object({
+  "customerName": zod.string().min(1).max(updateOrderBodyCustomerNameMax).regex(updateOrderBodyCustomerNameRegExp),
+  "channel": zod.string().min(1).max(updateOrderBodyChannelMax).regex(updateOrderBodyChannelRegExp),
+  "requestedProduct": zod.string().min(1).max(updateOrderBodyRequestedProductMax).regex(updateOrderBodyRequestedProductRegExp),
+  "requestedQtyKg": zod.string().regex(updateOrderBodyRequestedQtyKgRegExp),
+  "orderReceivedAt": zod.string().regex(updateOrderBodyOrderReceivedAtRegExp),
+  "messageText": zod.string().max(updateOrderBodyMessageTextMax).nullish(),
+  "takenBy": zod.string().max(updateOrderBodyTakenByMax).nullish(),
+  "version": zod.number().int().min(1).max(updateOrderBodyVersionMax)
+})
+
+export const UpdateOrderResponse = zod.object({
+  "orderId": zod.string().uuid(),
+  "legacyOrderId": zod.number().int().nullable(),
+  "origin": zod.string(),
+  "customerName": zod.string().nullable(),
+  "channel": zod.string().nullable(),
+  "requestedProduct": zod.string().nullable(),
+  "requestedQtyKg": zod.string().nullable(),
+  "orderReceivedAt": zod.string().nullable(),
+  "loggedAt": zod.string().nullable(),
+  "messageText": zod.string().nullable(),
+  "takenBy": zod.string().nullable(),
+  "sourceStatus": zod.string().nullable(),
+  "workflowStatus": zod.string(),
+  "reconciliationStatus": zod.string(),
+  "reconciledBy": zod.string().nullable(),
+  "reconciledAt": zod.string().nullable(),
+  "reconciliationNotes": zod.string().nullable(),
+  "createdBy": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "version": zod.number().int()
+})
+
+
 export const listProductionBatchesQueryBatchNumberMax = 150;
 
 export const listProductionBatchesQueryProductMax = 200;

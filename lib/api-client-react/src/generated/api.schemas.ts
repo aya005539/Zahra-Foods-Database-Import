@@ -76,6 +76,125 @@ export interface TraceSearch {
   scopeNotice: string | null;
 }
 
+export interface OrderInput {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @pattern \S
+     */
+  customerName: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern \S
+     */
+  channel: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @pattern \S
+     */
+  requestedProduct: string;
+  /**
+     * Exact positive decimal kg, maximum 999999999.999, no rounding or exponent notation
+     * @pattern ^(?!0+(?:\.0+)?$)(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$
+     */
+  requestedQtyKg: string;
+  /**
+     * Valid calendar wall-clock date/time, no timezone conversion
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$
+     */
+  orderReceivedAt: string;
+  /**
+     * @maxLength 10000
+     * @nullable
+     */
+  messageText?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  takenBy?: string | null;
+}
+
+export interface OrderUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @pattern \S
+     */
+  customerName: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern \S
+     */
+  channel: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     * @pattern \S
+     */
+  requestedProduct: string;
+  /** @pattern ^(?!0+(?:\.0+)?$)(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$ */
+  requestedQtyKg: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ */
+  orderReceivedAt: string;
+  /**
+     * @maxLength 10000
+     * @nullable
+     */
+  messageText?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  takenBy?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  version: number;
+}
+
+export interface Order {
+  orderId: string;
+  /** @nullable */
+  legacyOrderId: number | null;
+  origin: string;
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  channel: string | null;
+  /** @nullable */
+  requestedProduct: string | null;
+  /** @nullable */
+  requestedQtyKg: string | null;
+  /** @nullable */
+  orderReceivedAt: string | null;
+  /** @nullable */
+  loggedAt: string | null;
+  /** @nullable */
+  messageText: string | null;
+  /** @nullable */
+  takenBy: string | null;
+  /** @nullable */
+  sourceStatus: string | null;
+  workflowStatus: string;
+  reconciliationStatus: string;
+  /** @nullable */
+  reconciledBy: string | null;
+  /** @nullable */
+  reconciledAt: string | null;
+  /** @nullable */
+  reconciliationNotes: string | null;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
 export interface ProductionBatch {
   batchId: string;
   /** @nullable */
@@ -202,6 +321,21 @@ export type SearchTraceabilityParams = {
  * @maxLength 200
  */
 id: string;
+};
+
+export type ListOrdersParams = {
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type ListOrders200 = {
+  items: Order[];
+  total: number;
+  page: number;
+  pageSize: number;
 };
 
 export type ListProductionBatchesParams = {

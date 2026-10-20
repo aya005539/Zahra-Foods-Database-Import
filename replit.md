@@ -1,6 +1,6 @@
 # Zahra Foods — Database Import
 
-Current authorized scope is the Production foundation, shared identity, access administration, production-line permissions, and read-only historical Batch List and Batch Details with search/filters. Replit Auth is the temporary MVP provider; each staff member needs a Replit account. Identity/access records may be created through these workflows, but do not seed, backfill, repair or modify historical factory records. No batch capture, approval or correction workflows are built yet. See `docs/production-access.md` for access setup, `docs/production-batches.md` for read-only history and tests, and `docs/production-data-policy-plan.md` for remaining operational decisions.
+Current authorized scope includes Orders Management, the Production foundation, shared identity, access administration, production-line permissions, and read-only historical Batch List and Batch Details with search/filters. Replit Auth is the temporary MVP provider; each staff member needs a Replit account. Identity/access records and explicitly entered operational orders may be created through these workflows, but do not seed, backfill, repair or modify historical factory records. No batch capture, approval or correction workflows are built yet. See `docs/orders-management.md` for order policy and tests, `docs/production-access.md` for access setup, `docs/production-batches.md` for read-only history and tests, and `docs/production-data-policy-plan.md` for remaining operational decisions.
 
 ## Run & Operate
 
@@ -37,7 +37,7 @@ Current authorized scope is the Production foundation, shared identity, access a
 
 ## Product
 
-Production & Batch Management provides shared sign-in, line-scoped access, administrator-managed grants, read-only batch history, and integrated Unified Search. Production and Traceability share the main navigation; Access is an admin-only account utility. See `docs/production-traceability.md` for exact-ID search, relationship scope and tests. Batch capture, approval and correction workflows remain unavailable.
+Production & Batch Management provides shared sign-in, line-scoped Production access, administrator-managed grants, read-only batch history, integrated Unified Search and operational Orders. Production, Orders and Traceability share the main navigation. Orders requires active staff but no line assignment; sales, manager and admin can create/edit. Access is an admin-only account utility. See `docs/production-traceability.md` for exact-ID search, relationship scope and tests. Batch capture, approval and correction workflows remain unavailable.
 
 ## User preferences
 

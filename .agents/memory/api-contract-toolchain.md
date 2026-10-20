@@ -1,0 +1,14 @@
+---
+name: API contract composition
+description: Code generation limitations when composing strict writable request schemas.
+---
+
+Avoid YAML merge keys when composing OpenAPI request properties in this workspace.
+Keep a flat object for request bodies that need strict unknown-field rejection.
+
+**Why:** The installed generator treated YAML merge keys as literal properties.
+An `allOf` request generated a Zod intersection instead of an object supporting
+`.strict()`. Both can silently invalidate assumptions about the writable boundary.
+
+**How to apply:** After changing schema composition, inspect generated validator
+shape and exercise real valid and protected-field requests, not typecheck alone.

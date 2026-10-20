@@ -5,8 +5,9 @@ import { useSession } from './session';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
-  { href: '/production', label: 'Production', match: ['/', '/production'], prefix: '/production/', testId: 'link-nav-production' },
-  { href: '/traceability', label: 'Traceability', match: ['/traceability'], prefix: '/traceability/', testId: 'link-nav-traceability' },
+  { href: '/production', label: 'Production', testId: 'link-nav-production', isActive: (l: string) => l === '/' || l === '/production' || l.startsWith('/production/') },
+  { href: '/orders', label: 'Orders', testId: 'link-nav-orders', isActive: (l: string) => l === '/orders' || l.startsWith('/orders/') },
+  { href: '/traceability', label: 'Traceability', testId: 'link-nav-traceability', isActive: (l: string) => l === '/traceability' || l.startsWith('/traceability/') },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -43,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav aria-label="Main">
             <ul className="flex flex-wrap gap-1">
               {NAV_ITEMS.map((item) => {
-                const active = item.match.includes(location) || location.startsWith(item.prefix);
+                const active = item.isActive(location);
                 return (
                   <li key={item.href}>
                     <Link
