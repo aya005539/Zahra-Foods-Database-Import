@@ -59,6 +59,7 @@ export * from './rawMaterialUsage';
 export * from './rawMaterialUsageInput';
 export * from './registrationLot';
 export * from './registrationLots';
+export * from './searchTraceabilityMode';
 export * from './searchTraceabilityParams';
 export * from './traceBatch';
 export * from './traceFinishedLot';

@@ -28,7 +28,7 @@ router.get("/traceability/search", async (req, res): Promise<void> => {
   }
   const query = parseTraceQuery(req.query);
   if (!query) { res.status(400).json({ error: "Enter an ID or name between 1 and 200 characters." }); return; }
-  res.json(await deps.searchTraceability(req.user.id, query.id));
+  res.json(await deps.searchTraceability(req.user.id, query.id, undefined, query.mode ?? "direct"));
 });
 return router;
 }

@@ -302,6 +302,7 @@ export const searchTraceabilityQueryIdMax = 200;
 
 
 export const SearchTraceabilityQueryParams = zod.object({
+  "mode": zod.enum(['direct', 'ingredient']).optional().describe('Direct follows only matched records; ingredient expands batches sharing the matched raw lots or the immediate batches\' raw lots.'),
   "id": zod.coerce.string().min(1).max(searchTraceabilityQueryIdMax)
 })
 

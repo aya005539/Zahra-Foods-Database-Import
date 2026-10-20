@@ -5,8 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SearchTraceabilityMode } from './searchTraceabilityMode';
 
 export type SearchTraceabilityParams = {
+/**
+ * Direct follows only matched records; ingredient expands batches sharing the matched raw lots or the immediate batches' raw lots.
+ */
+mode?: SearchTraceabilityMode;
 /**
  * @minLength 1
  * @maxLength 200

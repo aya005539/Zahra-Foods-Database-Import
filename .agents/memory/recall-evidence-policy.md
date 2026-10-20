@@ -14,3 +14,19 @@ Recorded quantities may include arbitrary units and are not batch allocations.
 **How to apply:** Keep identity tied to successfully resolved records, carry scope and
 missing-link warnings into every report format, and distinguish “not recorded” from
 zero or no impact. Changes to recall execution or coverage require separate scope.
+
+## Separate search scopes
+
+Unified Search should show direct matching evidence; a customer/finished-lot
+search must not include other customers' sibling outputs. Ingredient Tracing
+expands from the matched raw lots (or the immediate matched batches' raw lots)
+to all accessible batches sharing those exact lots, including their outputs.
+Do not equate matching ingredient names with a shared lot or recursively expand
+through newly discovered sibling ingredients. Typed recall reports retain their
+existing bounded scope.
+
+**Why:** On 2026-10-21 the user explicitly requested distinct direct-search and
+shared-material impact views, superseding the earlier identical tab behavior.
+
+**How to apply:** Keep both scopes permission-filtered, use recorded links only,
+and do not silently apply the expanded ingredient scope to recall exports.

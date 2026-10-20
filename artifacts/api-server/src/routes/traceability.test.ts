@@ -68,6 +68,7 @@ test("HTTP contract: authentication, authorization, input, exact matching and re
   let active = true;
   let fail = false;
   const received: string[] = [];
+  const modes: (string | undefined)[] = [];
   const app = express();
   app.use((req, _res, next) => {
     if (signedIn) req.user = { id: "fixture", email: null, firstName: null, lastName: null, profileImageUrl: null };
@@ -76,8 +77,9 @@ test("HTTP contract: authentication, authorization, input, exact matching and re
   app.use("/api", createTraceabilityRouter({
     loadAccess: async () => ({ subject: "fixture", role: "admin", active, lines: [],
       canManageAccess: active, canRecord: active, canApprove: active, canCorrectApproved: active, version: 0 }),
-    searchTraceability: async (_subject, id) => {
+    searchTraceability: async (_subject, id, _db, mode) => {
       received.push(id);
+      modes.push(mode);
       if (fail) throw new Error("Fixture failure");
       return { query: id, matches: [], scopeNotice: null };
     },
@@ -96,7 +98,7 @@ test("HTTP contract: authentication, authorization, input, exact matching and re
     signedIn = true; active = false;
     assert.equal((await fetch(`${url}?id=example`)).status, 403);
     active = true;
-    for (const query of ["", "?id=", "?id=%20", "?id=a&id=b", "?id=a&type=batch", `?id=${"x".repeat(201)}`]) {
+    for (const query of ["", "?id=", "?id=%20", "?id=a&id=b", "?id=a&type=batch", "?id=a&mode=other", "?id=a&mode=direct&mode=ingredient", `?id=${"x".repeat(201)}`]) {
       assert.equal((await fetch(url + query)).status, 400, query);
     }
     assert.equal(received.length, 0);
@@ -105,6 +107,9 @@ test("HTTP contract: authentication, authorization, input, exact matching and re
     assert.equal(result.headers.get("cache-control"), "no-store");
     assert.deepEqual(await result.json(), { query: "B-0091", matches: [], scopeNotice: null });
     assert.deepEqual(received, ["B-0091"]);
+    assert.deepEqual(modes, ["direct"]);
+    assert.equal((await fetch(`${url}?id=B-0091&mode=ingredient`)).status, 200);
+    assert.equal(modes.at(-1), "ingredient");
     fail = true;
     assert.equal((await fetch(`${url}?id=B-0091`)).status, 500);
     fail = false;

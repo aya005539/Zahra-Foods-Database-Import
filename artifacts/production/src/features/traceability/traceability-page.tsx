@@ -47,7 +47,7 @@ function Traceability({ access }: { access: AccessContext }) {
     ctrl.current = c;
     const mine = ++seq.current;
     setState({ kind: 'loading', id });
-    searchTraceability({ id }, { signal: c.signal }).then(
+    searchTraceability({ id, mode: 'direct' }, { signal: c.signal }).then(
       (data) => {
         if (mine === seq.current && !c.signal.aborted) setState({ kind: 'done', id, data });
       },

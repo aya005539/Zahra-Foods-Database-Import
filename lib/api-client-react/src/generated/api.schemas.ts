@@ -761,11 +761,23 @@ export const GetTraceRootType = {
 
 export type SearchTraceabilityParams = {
 /**
+ * Direct follows only matched records; ingredient expands batches sharing the matched raw lots or the immediate batches' raw lots.
+ */
+mode?: SearchTraceabilityMode;
+/**
  * @minLength 1
  * @maxLength 200
  */
 id: string;
 };
+
+export type SearchTraceabilityMode = typeof SearchTraceabilityMode[keyof typeof SearchTraceabilityMode];
+
+
+export const SearchTraceabilityMode = {
+  direct: 'direct',
+  ingredient: 'ingredient',
+} as const;
 
 export type ListOrdersParams = {
 /**

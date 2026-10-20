@@ -19,6 +19,8 @@ test("input is trimmed, bounded, exact and scalar", () => {
     assert.equal(parseTraceQuery(query), null);
   }
   assert.equal(parseTraceQuery({ id: "%_' OR TRUE --" })?.id, "%_' OR TRUE --");
+  assert.deepEqual(parseTraceQuery({ id: " B ", mode: "ingredient" }), { id: "B", mode: "ingredient" });
+  for (const mode of ["other", ["ingredient"], {}]) assert.equal(parseTraceQuery({ id: "B", mode }), null);
 });
 
 test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing data, bounded traversal and scope", async () => {
@@ -75,6 +77,28 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
     assert.ok(products.matches.some(m => m.type === "batch"));
     assert.ok(products.matches.some(m => m.type === "finished_lot"));
     assert.deepEqual((await searchTraceability("admin", "customer a", client)).matches.map(m => m.id), ["SAME"]);
+    const directCustomer = await searchTraceability("admin", "customer a", client);
+    assert.deepEqual(directCustomer.matches[0].batches.map(b => b.id), ["NEWONLY", "SAME"]);
+    assert.ok(directCustomer.matches[0].batches.every(b => b.finishedLots.every(l => l.id === "SAME")));
+    const impactedCustomer = await searchTraceability("admin", "customer a", client, "ingredient");
+    assert.deepEqual(impactedCustomer.matches[0].batches.map(b => b.id), ["NEWONLY", "OTHER", "SAME"]);
+    assert.ok(impactedCustomer.matches[0].batches.some(b => b.finishedLots.some(l => l.id === "F2")));
+    const directBatch = await searchTraceability("admin", "NEWONLY", client);
+    assert.deepEqual(directBatch.matches[0].batches.map(b => b.id), ["NEWONLY"]);
+    const impactedBatch = await searchTraceability("admin", "NEWONLY", client, "ingredient");
+    assert.deepEqual(impactedBatch.matches[0].batches.map(b => b.id), ["NEWONLY", "OTHER", "SAME"]);
+    const scopedImpact = await searchTraceability("staff", "customer a", client, "ingredient");
+    assert.deepEqual(scopedImpact.matches[0].batches.map(b => b.id), ["NEWONLY", "SAME"]);
+    assert.ok(!JSON.stringify(scopedImpact).includes("OTHER"));
+    // Same ingredient name is not a shared lot; discovered sibling lots do not
+    // recursively seed another expansion.
+    await client.query(`INSERT INTO raw_ingredient_lots VALUES ('UNRELATED','Salt',NULL,NULL,NULL);
+      INSERT INTO batch_records VALUES ('UNRELATED-B',1,'Unrelated','UNRELATED',NULL),
+        ('SIBLING-ONLY',1,'Unrelated','SAME',NULL)`);
+    const boundedImpact = await searchTraceability("admin", "NEWONLY", client, "ingredient");
+    assert.deepEqual(boundedImpact.matches[0].batches.map(b => b.id), ["NEWONLY", "OTHER", "SAME"]);
+    await client.query("DELETE FROM batch_records WHERE batch_id IN ('UNRELATED-B','SIBLING-ONLY')");
+    await client.query("DELETE FROM raw_ingredient_lots WHERE lot_id='UNRELATED'");
     assert.deepEqual((await searchTraceability("staff", "CUSTOM", client)).matches[0].batches.map(b => b.id), ["NEWONLY", "SAME"]);
     assert.ok(!(await searchTraceability("staff", "Bread", client)).matches.some(m => m.id === "OTHER"));
     for (const subject of ["disabled", "unknown"]) {

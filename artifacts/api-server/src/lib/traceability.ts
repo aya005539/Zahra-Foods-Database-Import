@@ -3,13 +3,14 @@ import { SearchTraceabilityQueryParams, SearchTraceabilityResponse, LookupTraceR
 
 // Reject arrays/objects before the generated coercing validator sees them.
 export function parseTraceQuery(query: Record<string, unknown>) {
-  if (Object.keys(query).some(key => key !== "id") || typeof query.id !== "string") return null;
-  const parsed = SearchTraceabilityQueryParams.safeParse({ id: query.id.trim() });
+  if (Object.keys(query).some(key => !["id", "mode"].includes(key)) || typeof query.id !== "string" ||
+    (query.mode !== undefined && typeof query.mode !== "string")) return null;
+  const parsed = SearchTraceabilityQueryParams.safeParse({ ...query, id: query.id.trim() });
   return parsed.success ? parsed.data : null;
 }
 
-// A single statement/snapshot. Only the root's immediate batches are expanded;
-// ingredient siblings and finished-lot siblings never introduce more batches.
+// A single authorized snapshot. Ingredient mode expands once through seed raw
+// lots; newly discovered sibling ingredients never recursively broaden scope.
 export const traceScopeSql = `
 WITH viewer AS (
  SELECT u.user_id, u.role FROM app_users u WHERE u.auth_subject=$1 AND u.is_active
@@ -37,11 +38,22 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  ), roots AS (
  SELECT * FROM candidates WHERE ($3::text IS NULL OR type=$3)
  AND (NOT $4::boolean OR id=$2)
- ), root_batches AS (
+ ), direct_batches AS (
  SELECT DISTINCT r.type,r.id,b.batch_id FROM roots r JOIN scoped b ON
  (r.type='batch' AND b.batch_id=r.id)
  OR (r.type='raw_lot' AND EXISTS (SELECT 1 FROM ingredient_links i WHERE i.batch_id=b.batch_id AND i.ingredient_lot_id=r.id))
  OR (r.type='finished_lot' AND EXISTS (SELECT 1 FROM finished_lot_batches l WHERE l.batch_id=b.batch_id AND l.finished_lot_id=r.id))
+), seed_lots AS (
+ SELECT r.type,r.id,r.id AS lot_id FROM roots r WHERE r.type='raw_lot'
+ UNION
+ SELECT d.type,d.id,i.ingredient_lot_id FROM direct_batches d
+ JOIN ingredient_links i USING(batch_id) WHERE d.type<>'raw_lot'
+), root_batches AS (
+ SELECT * FROM direct_batches
+ UNION
+ SELECT s.type,s.id,b.batch_id FROM seed_lots s
+ JOIN ingredient_links i ON i.ingredient_lot_id=s.lot_id
+ JOIN scoped b USING(batch_id) WHERE $5::boolean
 ), selected_batches AS (
  SELECT b.batch_id AS id,b.product_name AS product,b.line_id AS "lineId",p.line_name AS "lineName",
  b.produced_at::text AS "producedAt",
@@ -85,14 +97,24 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  SELECT COALESCE((SELECT jsonb_agg(to_jsonb(m)) FROM matches m),'[]'::jsonb) AS matches,
  EXISTS (SELECT 1 FROM viewer WHERE role='admin') AS admin`;
 
-export async function searchTraceability(subject: string, id: string, queryable: Pick<typeof pool, "query"> = pool) {
-  return retrieveTrace(subject, id, null, false, queryable);
+export async function searchTraceability(subject: string, id: string, queryable: Pick<typeof pool, "query"> = pool, mode: "direct" | "ingredient" = "direct") {
+  const result = await retrieveTrace(subject, id, null, false, queryable, mode === "ingredient");
+  if (mode === "direct") {
+    // A customer/finished-lot search must not pull in other customers' outputs.
+    // Batch and material searches retain the outputs of their directly linked batches.
+    for (const match of result.matches) {
+      if (match.type === "finished_lot") {
+        for (const batch of match.batches) batch.finishedLots = batch.finishedLots.filter(lot => lot.id === match.id);
+      }
+    }
+  }
+  return result;
 }
 
 const scopeNotice = "Only records available to your assigned production lines are shown. Other relationships may exist.";
 
-async function retrieveTrace(subject: string, id: string, type: string | null, exact: boolean, queryable: Pick<typeof pool, "query">) {
-  const { rows } = await queryable.query(traceSql, [subject, id, type, exact]);
+async function retrieveTrace(subject: string, id: string, type: string | null, exact: boolean, queryable: Pick<typeof pool, "query">, expanded = false) {
+  const { rows } = await queryable.query(traceSql, [subject, id, type, exact, expanded]);
   const result = SearchTraceabilityResponse.parse({
     query: id, matches: rows[0]?.matches ?? [],
     scopeNotice: rows[0]?.admin ? null : scopeNotice,

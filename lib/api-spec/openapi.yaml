@@ -146,6 +146,10 @@ paths:
       operationId: searchTraceability
       summary: Search recorded traceability by exact ID or partial material, product, or customer name
       parameters:
+        - name: mode
+          in: query
+          description: Direct follows only matched records; ingredient expands batches sharing the matched raw lots or the immediate batches' raw lots.
+          schema: {type: string, enum: [direct, ingredient]}
         - name: id
           in: query
           required: true

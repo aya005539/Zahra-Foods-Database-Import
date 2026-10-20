@@ -33,7 +33,7 @@ export function IngredientTracing(_props: { access: AccessContext }) {
     ctrl.current = c;
     const mine = ++seq.current;
     setState({ kind: 'loading', query });
-    searchTraceability({ id: query }, { signal: c.signal }).then(
+    searchTraceability({ id: query, mode: 'ingredient' }, { signal: c.signal }).then(
       (data) => {
         if (mine !== seq.current || c.signal.aborted) return;
         setState({ kind: 'done', query, data });
