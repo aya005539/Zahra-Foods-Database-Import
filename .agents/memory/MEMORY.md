@@ -1,0 +1,1 @@
+- [Production company policies](production-policies.md) — confirmed entry, approval, draft, correction and timezone rules; do not infer missing details.

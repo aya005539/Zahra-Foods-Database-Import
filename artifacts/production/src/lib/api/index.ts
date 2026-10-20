@@ -1,0 +1,8 @@
+/**
+ * Application API boundary. The foundation does not fetch operational data.
+ * Reuse generated contracts here when an approved feature needs them.
+ * The existing client uses same-origin /api paths, owned by the API artifact,
+ * independently of this frontend's BASE_URL. Do not prepend the UI base path.
+ */
+export { healthCheck } from "@workspace/api-client-react";
+export type { HealthStatus } from "@workspace/api-client-react";

@@ -1,0 +1,72 @@
+---
+name: Production company policies
+description: User-confirmed factory policies and limits on interpreting them.
+---
+
+Workers record batches within assigned lines; supervisors review and approve.
+Incomplete drafts are allowed and must be clearly labelled. Authorized personnel
+may correct approved records while preserving the original date. Every correction
+requires a reason. The factory uses morning/evening shifts and Palestine time.
+
+**Why:** The user explicitly confirmed these policies on 2026-10-20. They are
+company decisions, not behavior inferred from the current foundation.
+
+**How to apply:** Follow these rules in future planning and implementation.
+Do not assume exact shift hours, a fixed UTC offset, the factory's IANA timezone
+identifier or reapproval rules. Preserve original
+date evidence; clarify whether production-time corrections are permitted.
+See `docs/production-data-policy-plan.md` for remaining decisions and proposals.
+
+## Identity and access policy
+
+Use shared authentication when available; otherwise temporary Replit Auth for
+the MVP, documenting that staff need Replit accounts. New identities get no
+permissions. Only an authorized administrator assigns roles and lines; users
+cannot assign their own unless already active administrators. One assigned line is selected automatically, multiple
+assignments allow choosing only those lines, and no assignments deny Production for non-administrators.
+Supervisors view/approve only assigned lines; grant additional lines explicitly.
+Correcting approved records requires its own explicit permission for non-administrators;
+supervisors do not receive it automatically.
+
+**Why:** The user explicitly confirmed this access policy before implementation.
+
+**How to apply:** Enforce on both server and interface; do not promote first
+sign-in automatically or create a separate login system. Authentication is shared; a future team provider should
+replace the temporary identity adapter, not create a second set of access rules.
+
+The user explicitly designated the existing first signed-in account as the initial
+administrator. Treat this as a one-time nomination tied to its verified identity,
+not a rule to auto-promote whichever account next signs in first.
+
+**Why:** The user wants the same person recognized as administrator on subsequent
+logins while other sign-ins do not automatically become administrators.
+
+**How to apply:** Use persisted identity-linked grants; never select an
+administrator dynamically from session order, display name or email.
+
+## Administrator override
+
+Active administrators have full access to all existing production lines and all
+Production capabilities, including recording, approval, corrections and access
+administration. They can manage their own access. Inactive accounts remain denied.
+Do not require explicit assignments or a separate correction flag for admins.
+
+**Why:** The user explicitly changed the earlier restrictive admin policy,
+requesting that an administrator can do everything in the app.
+
+**How to apply:** Apply this exception consistently in server checks and UI.
+Keep non-admin scope unchanged. Preserve validation, audit reasons and safeguards
+against disabling/demoting the last active administrator; full permission does not
+mean bypassing data integrity or creating workflows outside the current task.
+
+## Requested sign-in direction
+
+The user wants direct Google-account sign-in while retaining the existing
+administrator and administrator-assigned staff roles/lines.
+
+**Why:** Staff should not need Replit accounts just to use Production.
+
+**How to apply:** Preserve identity-to-permission mappings when changing providers.
+Do not replace the administrator with the first new Google login, grant roles
+from Google profile claims, or treat a matching display name as account ownership.
+Provider changes must follow the supported migration path, not overwrite grants.

@@ -11,6 +11,157 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /production/batches:
+    get:
+      operationId: listProductionBatches
+      parameters:
+        - {name: batchNumber, in: query, schema: {type: string, maxLength: 150}}
+        - {name: product, in: query, schema: {type: string, maxLength: 200}}
+        - {name: lineId, in: query, schema: {type: integer}}
+        - {name: dateFrom, in: query, schema: {type: string}}
+        - {name: dateTo, in: query, schema: {type: string}}
+        - {name: shift, in: query, schema: {type: string, maxLength: 100}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        "200":
+          description: Line-scoped historical batches, newest production time first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items: {type: array, items: {$ref: "#/components/schemas/ProductionBatch"}}
+                  total: {type: integer}
+                  page: {type: integer}
+                  pageSize: {type: integer}
+        "400": {description: Invalid filters}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
+  /production/batches/{batchId}:
+    get:
+      operationId: getProductionBatch
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: Historical batch, timestamps are recorded wall-clock text without a known timezone
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProductionBatch"}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
+        "404": {description: Batch not found or outside assigned lines}
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      responses:
+        "200":
+          description: Identity, not application permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+  /login:
+    get:
+      operationId: beginBrowserLogin
+      responses:
+        "302":
+          description: Redirect to OIDC
+  /callback:
+    get:
+      operationId: handleBrowserLoginCallback
+      responses:
+        "302":
+          description: OIDC callback redirect
+  /logout:
+    get:
+      operationId: logoutBrowserSession
+      responses:
+        "302":
+          description: End session
+  /access:
+    get:
+      operationId: getAccess
+      responses:
+        "200":
+          description: Current live permissions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessContext"
+        "401":
+          description: Sign in required
+  /production/context:
+    get:
+      operationId: getProductionContext
+      parameters:
+        - name: lineId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Authorized line context; no operational data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductionContext"
+        "401":
+          description: Sign in required
+        "403":
+          description: No access to this line
+        "400":
+          description: Choose an assigned line
+  /access/users:
+    get:
+      operationId: listAccessUsers
+      responses:
+        "200":
+          description: Administrator-only identity and access directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessDirectory"
+        "401":
+          description: Sign in required
+        "403":
+          description: Administrator required
+  /access/users/{subject}:
+    put:
+      operationId: updateUserAccess
+      parameters:
+        - name: subject
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessGrantInput"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessContext"
+        "400":
+          description: Invalid grant
+        "401":
+          description: Sign in required
+        "403":
+          description: Administrator required; same-origin JSON required
+        "404":
+          description: Identity not found
+        "409":
+          description: Stale version
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +177,109 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ProductionBatch:
+      type: object
+      required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes]
+      properties:
+        batchId: {type: string}
+        lineId: {type: [integer, "null"]}
+        lineName: {type: [string, "null"]}
+        product: {type: [string, "null"]}
+        shift: {type: [string, "null"]}
+        quantityKg:
+          type: [string, "null"]
+          description: Recorded decimal quantity in kg; null means not recorded, never inferred as zero
+        producedAt: {type: [string, "null"], description: "Recorded wall-clock timestamp; no timezone conversion"}
+        enteredAt: {type: [string, "null"], description: "Recorded entry timestamp; no timezone conversion"}
+        expiryDate: {type: [string, "null"]}
+        ingredientLotId: {type: [string, "null"]}
+        notes: {type: [string, "null"]}
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id: { type: string }
+        email: { type: [string, "null"] }
+        firstName: { type: [string, "null"] }
+        lastName: { type: [string, "null"] }
+        profileImageUrl: { type: [string, "null"] }
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+    ProductionLine:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    AccessGrantInput:
+      type: object
+      additionalProperties: false
+      required: [role, active, lineIds, canCorrectApproved, version, reason]
+      properties:
+        role:
+          type: string
+          enum: [production, supervisor, sales, quality, manager, admin]
+        active: { type: boolean }
+        lineIds:
+          type: array
+          uniqueItems: true
+          items: { type: integer }
+        canCorrectApproved: { type: boolean }
+        version: { type: integer, minimum: 0 }
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+    AccessContext:
+      type: object
+      required: [subject, role, active, lines, canManageAccess, canRecord, canApprove, canCorrectApproved, version]
+      properties:
+        subject: { type: string }
+        role: { type: [string, "null"] }
+        active: { type: boolean }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/ProductionLine" }
+        canManageAccess: { type: boolean }
+        canRecord: { type: boolean }
+        canApprove: { type: boolean }
+        canCorrectApproved: { type: boolean }
+        version: { type: integer }
+    ProductionContext:
+      type: object
+      required: [line, canRecord, canApprove, canCorrectApproved]
+      properties:
+        line: { $ref: "#/components/schemas/ProductionLine" }
+        canRecord: { type: boolean }
+        canApprove: { type: boolean }
+        canCorrectApproved: { type: boolean }
+    AccessDirectory:
+      type: object
+      required: [users, lines]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessUser"
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/ProductionLine" }
+    AccessUser:
+      type: object
+      required: [subject, name, role, active, lineIds, canCorrectApproved, version]
+      properties:
+        subject: { type: string }
+        name: { type: string }
+        role: { type: [string, "null"] }
+        active: { type: boolean }
+        lineIds:
+          type: array
+          items: { type: integer }
+        canCorrectApproved: { type: boolean }
+        version: { type: integer }
     HealthStatus:
       type: object
       properties:

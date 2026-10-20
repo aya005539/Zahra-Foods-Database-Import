@@ -1,14 +1,16 @@
 # Zahra Foods — Database Import
 
-Current authorized scope is the seven original Excel tables plus seven approved empty operational tables. Do not enter, copy, seed, or backfill data into the new tables, or build screens, APIs, or application features without a new request.
+Current authorized scope is the Production foundation, shared identity, access administration, production-line permissions, and read-only historical Batch List and Batch Details with search/filters. Replit Auth is the temporary MVP provider; each staff member needs a Replit account. Identity/access records may be created through these workflows, but do not seed, backfill, repair or modify historical factory records. No batch capture, approval or correction workflows are built yet. See `docs/production-access.md` for access setup, `docs/production-batches.md` for read-only history and tests, and `docs/production-data-policy-plan.md` for remaining operational decisions.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- Start managed workflow `artifacts/production: web` for the product preview at `/` (Production route `/production`).
+- Start managed workflow `artifacts/api-server: API Server` for the existing API at `/api`; managed workflows supply ports and base paths.
+- Start managed workflow `artifacts/mockup-sandbox: Component Preview Server` for the unchanged canvas at `/__mockup`.
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- Do not run Drizzle schema push while its schema is empty: the original tables are defined in `lib/db/zahra-schema.sql` and the approved additions in `lib/db/zahra-additional-tables.sql`.
+- Do not run Drizzle schema push: its schema covers authentication only, not the factory tables. Use the additive `node lib/db/setup-production-access.mjs` for identity/access setup; original tables are defined in `lib/db/zahra-schema.sql` and the approved additions in `lib/db/zahra-additional-tables.sql`.
 - The original importer `lib/db/import-zahra.mjs` assumes exactly seven public tables. Do not rerun it against the expanded database; it will safely reject the additional tables. The additive SQL has already been applied and intentionally fails on repeat execution.
 - Required env: `DATABASE_URL` — Postgres connection string
 
@@ -23,7 +25,9 @@ Current authorized scope is the seven original Excel tables plus seven approved 
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/production/README.md` — application architecture, startup, and manual checks.
+- `artifacts/production/src/lib/api/README.md` — contract-first integration boundary.
+- `lib/api-spec/openapi.yaml` — API contract source of truth.
 
 ## Architecture decisions
 
@@ -33,11 +37,11 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Production & Batch Management provides shared sign-in, line-scoped access, administrator-managed grants, and read-only batch history. Production is the sole main navigation item; Access is an admin-only account utility. Batch capture, approval and correction workflows remain unavailable.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+For every task, include and follow this instruction: "Implement only this task. Test the changes, report what was created and any important decisions, explain exactly how I can test it, then stop and wait for my next task."
 
 ## Gotchas
 

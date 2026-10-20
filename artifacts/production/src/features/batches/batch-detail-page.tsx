@@ -1,0 +1,142 @@
+import { type ReactNode } from 'react';
+import { Link, useLocation, useSearch } from 'wouter';
+import { ChevronLeft } from 'lucide-react';
+import { getGetProductionBatchQueryKey, useGetProductionBatch } from '@workspace/api-client-react';
+import { PageHeader } from '@/shared/ui/page-header';
+import { Notice } from '@/shared/ui/notice';
+import { useDocumentTitle } from '@/shared/ui/use-document-title';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AccessGate } from '@/app/access-gate';
+import { ACCESS_REFRESH_MS, errorStatus, retryPolicy } from '@/app/session';
+import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from './batch-shared';
+
+const PREFIX = '/production/batches/';
+
+/** Decode the route segment exactly once; raw ID is re-encoded exactly once for the API. */
+function useBatchId(): string | null {
+  const [location] = useLocation();
+  const raw = location.startsWith(PREFIX) ? location.slice(PREFIX.length) : '';
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function BatchDetailPage() {
+  const batchId = useBatchId();
+  useDocumentTitle(batchId ? `Batch ${batchId}` : 'Batch record');
+  return <AccessGate>{() => <BatchDetail batchId={batchId} />}</AccessGate>;
+}
+
+function Row({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <div className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6 sm:px-6">
+      <dt className="text-sm font-semibold text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words text-base text-card-foreground">
+        {children}
+        {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
+      </dd>
+    </div>
+  );
+}
+
+function BatchDetail({ batchId }: { batchId: string | null }) {
+  const search = useSearch();
+  const backHref = `/production/batches${search ? `?${search}` : ''}`;
+  const encoded = batchId ? encodeURIComponent(batchId) : '';
+
+  const q = useGetProductionBatch(encoded, {
+    query: {
+      queryKey: getGetProductionBatchQueryKey(encoded),
+      enabled: !!batchId,
+      retry: retryPolicy,
+      refetchInterval: ACCESS_REFRESH_MS,
+      refetchOnWindowFocus: 'always',
+      staleTime: 0,
+    },
+  });
+  const denied = useRefreshAccessOnDenied(q.error, q.isError);
+  const notFound = q.isError && errorStatus(q.error) === 404;
+
+  const back = (
+    <Link href={backHref} className={`inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid="link-back-batches">
+      <ChevronLeft aria-hidden="true" className="mr-1 h-4 w-4" /> Back to batch records
+    </Link>
+  );
+
+  let body: ReactNode;
+  if (!batchId) {
+    body = (
+      <Notice title="Batch not found" testId="status-batch-missing">
+        <p>This link does not contain a valid batch identifier.</p>
+      </Notice>
+    );
+  } else if (q.isError) {
+    body = notFound ? (
+      <Notice title="Batch not found" testId="status-batch-missing">
+        <p>
+          No batch <span className="font-mono">{batchId}</span> is available to you. It may not exist, or it may belong to a line you are not assigned to.
+        </p>
+      </Notice>
+    ) : (
+      <ErrorPanel
+        testId={denied ? 'status-batch-forbidden' : 'status-batch-error'}
+        title={denied ? 'Access to this batch was refused' : 'Could not load this batch'}
+        err={denied ? undefined : q.error}
+        onRetry={denied ? undefined : () => void q.refetch()}
+      >
+        <p>{denied ? 'Your permissions may have changed. They are being refreshed now.' : 'The record is hidden until it can be loaded again.'}</p>
+      </ErrorPanel>
+    );
+  } else if (!q.data) {
+    body = (
+      <div aria-busy="true" className="space-y-3" data-testid="status-batch-loading">
+        <p className="sr-only" role="status">Loading batch record</p>
+        {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+      </div>
+    );
+  } else {
+    const b = q.data;
+    body = (
+      <section aria-labelledby="batch-fields-title" className="rounded-md border border-card-border bg-card" data-testid="section-batch-detail">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4 sm:px-6">
+          <h2 id="batch-fields-title" className="text-xl font-semibold">Recorded fields</h2>
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">Read-only / timezone not recorded</p>
+        </div>
+        <dl className="divide-y divide-border">
+          <Row label="Batch number"><span className="font-mono font-semibold" data-testid="text-batch-id">{b.batchId}</span></Row>
+          <Row label="Product"><Value v={b.product} /></Row>
+          <Row label="Production line">
+            {lineLabel(b.lineName, b.lineId) ?? <Missing />}
+            {b.lineId !== null && b.lineName ? <span className="ml-2 font-mono text-sm text-muted-foreground">(line {b.lineId})</span> : null}
+          </Row>
+          <Row label="Shift" hint="Shown as entered. Not derived from timestamps."><Value v={b.shift} /></Row>
+          <Row label="Quantity"><Quantity v={b.quantityKg} /></Row>
+          <Row label="Produced at" hint="Wall-clock time as recorded. Timezone not recorded."><Recorded v={b.producedAt} /></Row>
+          <Row label="Entered at" hint="Wall-clock time as recorded. Timezone not recorded."><Recorded v={b.enteredAt} /></Row>
+          <Row label="Expiry date" hint="As recorded."><Recorded v={b.expiryDate} /></Row>
+          <Row label="Ingredient lot reference (legacy)" hint="Reference text from the legacy record only. It does not record which ingredients or how much were used.">
+            <Value v={b.ingredientLotId} mono />
+          </Row>
+          <Row label="Notes">
+            {b.notes && b.notes.trim() ? <p className="whitespace-pre-wrap">{b.notes}</p> : <Missing />}
+          </Row>
+        </dl>
+      </section>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      {back}
+      <PageHeader
+        eyebrow="Zahra Foods / Production / Batch records"
+        title={batchId ? `Batch ${batchId}` : 'Batch record'}
+        description="Historical record, read-only. Corrections are not available here."
+      />
+      {body}
+    </div>
+  );
+}

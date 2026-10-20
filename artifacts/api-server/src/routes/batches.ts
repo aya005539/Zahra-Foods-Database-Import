@@ -1,0 +1,33 @@
+import { Router, type IRouter } from "express";
+import { ListProductionBatchesResponse, GetProductionBatchResponse } from "@workspace/api-zod";
+import { loadAccess } from "../lib/production-access";
+import { batchFilters, readBatch, readBatches } from "../lib/batches";
+
+const router: IRouter = Router();
+router.use("/production/batches", async (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (!req.user) { res.status(401).json({ error: "Sign in required." }); return; }
+  const access = await loadAccess(req.user.id);
+  if (!access.active || (!access.canManageAccess && !access.lines.length)) {
+    res.status(403).json({ error: "No Production access." }); return;
+  }
+  res.locals.batchAccess = access;
+  next();
+});
+router.get("/production/batches", async (req, res) => {
+  const parsed = batchFilters.safeParse(req.query);
+  if (!parsed.success) { res.status(400).json({ error: "Invalid filters. Check dates and page number." }); return; }
+  if (parsed.data.lineId !== undefined && !res.locals.batchAccess.lines.some((l: {id: number}) => l.id === parsed.data.lineId)) {
+    res.status(403).json({ error: "No access to this production line." }); return;
+  }
+  res.json(ListProductionBatchesResponse.parse(await readBatches(req.user!.id, parsed.data)));
+});
+router.get("/production/batches/:batchId", async (req, res) => {
+  if (!req.params.batchId || req.params.batchId.length > 200) {
+    res.status(400).json({ error: "Invalid batch identifier." }); return;
+  }
+  const batch = await readBatch(req.user!.id, req.params.batchId);
+  if (!batch) { res.status(404).json({ error: "Batch not found or not available to your account." }); return; }
+  res.json(GetProductionBatchResponse.parse(batch));
+});
+export default router;

@@ -1,4 +1,5 @@
 #!/bin/bash
 set -e
 pnpm install --frozen-lockfile
-pnpm --filter db push
+# Existing factory tables are not fully represented in Drizzle. Never push it.
+node lib/db/setup-production-access.mjs

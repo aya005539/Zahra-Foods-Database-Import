@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Production & Batch Management"
+description = "Zahra Foods factory staff application foundation with a Production landing page. Operational workflows are not yet available."
+version = "1.0.0"
+id = "artifacts/production"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24487
+
+[services.development]
+run = "pnpm --filter @workspace/production run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/production", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/production/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24487"
+BASE_PATH = "/"
