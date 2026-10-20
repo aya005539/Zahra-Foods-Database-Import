@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { getListOrdersQueryKey, useListOrders } from '@workspace/api-client-react';
@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
 import { ACCESS_REFRESH_MS, retryPolicy } from '@/app/session';
 import { ErrorPanel, Quantity, Recorded, Value, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CapacityPanel, EMPTY_CAPACITY_FILTERS, type CapacityFilters } from './capacity-panel';
 import { canEditOrders, isImportedOrder, orderHref } from './order-shared';
 
 function parsePage(search: string) {
@@ -26,6 +28,15 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
   const search = useSearch();
   const [, navigate] = useLocation();
   const page = parsePage(search);
+  const tab = new URLSearchParams(search).get('tab') === 'capacity' ? 'capacity' : 'orders';
+  const [capFilters, setCapFilters] = useState<CapacityFilters>(EMPTY_CAPACITY_FILTERS);
+  const switchTab = (t: string) => {
+    const sp = new URLSearchParams();
+    if (page > 1) sp.set('page', String(page));
+    if (t === 'capacity') sp.set('tab', 'capacity');
+    const qs = sp.toString();
+    navigate(qs ? `/orders?${qs}` : '/orders');
+  };
   const q = useListOrders({ page }, {
     query: {
       queryKey: getListOrdersQueryKey({ page }),
@@ -118,12 +129,23 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <PageHeader eyebrow="Zahra Foods / Orders" title="Orders" description="Sales staff manually record customer orders received through WhatsApp or phone. No messages are imported automatically. Imported historical orders are read-only." />
+      <Tabs value={tab} onValueChange={switchTab} className="space-y-6">
+        <TabsList aria-label="Orders sections" data-testid="tabs-orders">
+          <TabsTrigger value="orders" className="min-h-9" data-testid="tab-orders">Orders</TabsTrigger>
+          <TabsTrigger value="capacity" className="min-h-9" data-testid="tab-capacity">Capacity Management</TabsTrigger>
+        </TabsList>
+        <TabsContent value="orders" className="space-y-6">
       {canCreate ? (
         <Link href="/orders/new" className={`inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90 ${focusRing}`} data-testid="link-new-order">
           <Plus aria-hidden="true" className="mr-2 h-4 w-4" /> New order
         </Link>
       ) : null}
       {body}
+        </TabsContent>
+        <TabsContent value="capacity">
+          {tab === 'capacity' ? <CapacityPanel filters={capFilters} onChange={setCapFilters} /> : null}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

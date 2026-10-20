@@ -27,10 +27,13 @@ import type {
   BatchEditInput,
   BatchRegistrationError,
   BatchRegistrationInput,
+  CapacityLine,
+  CapacitySchedules,
   GetBatchRegistrationChoices200,
   GetProductionContextParams,
   GetTraceRootParams,
   HealthStatus,
+  ListCapacitySchedulesParams,
   ListOrders200,
   ListOrdersParams,
   ListProductionBatches200,
@@ -72,6 +75,155 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListCapacityLinesUrl = () => {
+
+
+
+
+  return `/api/capacity/lines`
+}
+
+export const listCapacityLines = async ( options?: Parameters<typeof customFetch>[1]): Promise<CapacityLine[]> => {
+
+  return customFetch<CapacityLine[]>(getListCapacityLinesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCapacityLinesQueryKey = () => {
+    return [
+    `/api/capacity/lines`
+    ] as const;
+    }
+
+
+export const getListCapacityLinesQueryOptions = <TData = Awaited<ReturnType<typeof listCapacityLines>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCapacityLines>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCapacityLinesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCapacityLines>>> = ({ signal }) => listCapacityLines({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCapacityLines>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCapacityLinesQueryResult = NonNullable<Awaited<ReturnType<typeof listCapacityLines>>>
+export type ListCapacityLinesQueryError = ErrorType<void>
+
+
+
+export function useListCapacityLines<TData = Awaited<ReturnType<typeof listCapacityLines>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCapacityLines>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCapacityLinesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListCapacitySchedulesUrl = (params?: ListCapacitySchedulesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/capacity/schedules?${stringifiedParams}` : `/api/capacity/schedules`
+}
+
+export const listCapacitySchedules = async (params?: ListCapacitySchedulesParams, options?: Parameters<typeof customFetch>[1]): Promise<CapacitySchedules> => {
+
+  return customFetch<CapacitySchedules>(getListCapacitySchedulesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCapacitySchedulesQueryKey = (params?: ListCapacitySchedulesParams,) => {
+    return [
+    `/api/capacity/schedules`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCapacitySchedulesQueryOptions = <TData = Awaited<ReturnType<typeof listCapacitySchedules>>, TError = ErrorType<void>>(params?: ListCapacitySchedulesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCapacitySchedules>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCapacitySchedulesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCapacitySchedules>>> = ({ signal }) => listCapacitySchedules(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCapacitySchedules>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCapacitySchedulesQueryResult = NonNullable<Awaited<ReturnType<typeof listCapacitySchedules>>>
+export type ListCapacitySchedulesQueryError = ErrorType<void>
+
+
+
+export function useListCapacitySchedules<TData = Awaited<ReturnType<typeof listCapacitySchedules>>, TError = ErrorType<void>>(
+ params?: ListCapacitySchedulesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCapacitySchedules>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCapacitySchedulesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getLookupTraceRootsUrl = (params: LookupTraceRootsParams,) => {
   const normalizedParams = new URLSearchParams();

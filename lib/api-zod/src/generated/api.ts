@@ -8,6 +8,45 @@
 import * as zod from 'zod';
 
 
+export const ListCapacityLinesResponseItem = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string().nullable()
+})
+export const ListCapacityLinesResponse = zod.array(ListCapacityLinesResponseItem)
+
+
+export const listCapacitySchedulesQueryLineIdMin = -2147483648;
+export const listCapacitySchedulesQueryLineIdMax = 2147483647;
+
+export const listCapacitySchedulesQueryDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const listCapacitySchedulesQueryPageDefault = 1;
+export const listCapacitySchedulesQueryPageMax = 1000000;
+
+
+
+export const ListCapacitySchedulesQueryParams = zod.object({
+  "lineId": zod.coerce.number().int().min(listCapacitySchedulesQueryLineIdMin).max(listCapacitySchedulesQueryLineIdMax).optional(),
+  "date": zod.coerce.string().regex(listCapacitySchedulesQueryDateRegExp).optional(),
+  "page": zod.coerce.number().int().min(1).max(listCapacitySchedulesQueryPageMax).default(listCapacitySchedulesQueryPageDefault)
+})
+
+export const ListCapacitySchedulesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "scheduleId": zod.number().int(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "date": zod.string().nullable(),
+  "capacityKg": zod.string().nullable(),
+  "committedKg": zod.string().nullable(),
+  "remainingKg": zod.string().nullable(),
+  "overCapacity": zod.boolean().nullable()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int()
+})
+
+
 /**
  * @summary Paged typed ingredient tracing roots
  */

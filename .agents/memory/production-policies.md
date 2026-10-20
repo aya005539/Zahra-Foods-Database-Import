@@ -136,3 +136,17 @@ custom channels and historical values, rather than normalize or backfill them.
 **How to apply:** Describe new manual entry separately from historical imports.
 Preserve the existing received/logged wall-clock convention; this workflow
 clarification does not authorize a timezone-policy change.
+
+
+## Capacity evidence
+
+Capacity management is a read-only view of recorded schedules, not an inference
+from order demand. Preserve independent records for the same line/date, unknown
+quantities, and negative remaining values.
+
+**Why:** The user explicitly excluded reservations, allocation, reconciliation,
+backfills and schedule editing from the capacity view.
+
+**How to apply:** Future capacity work must not silently equate orders with
+committed load or normalize historical schedule evidence. Changes to these
+business rules require separate authorization.

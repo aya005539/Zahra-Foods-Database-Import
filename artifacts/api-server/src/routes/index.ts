@@ -4,6 +4,7 @@ import authRouter from "./auth";
 import accessRouter from "./access";
 import batchesRouter from "./batches";
 import ordersRouter from "./orders";
+import capacityRouter from "./capacity";
 import traceabilityRouter from "./traceability";
 
 const router: IRouter = Router();
@@ -13,6 +14,7 @@ router.use(authRouter);
 router.use(accessRouter);
 router.use(batchesRouter);
 router.use(ordersRouter);
+router.use(capacityRouter);
 router.use(traceabilityRouter);
 
 export default router;

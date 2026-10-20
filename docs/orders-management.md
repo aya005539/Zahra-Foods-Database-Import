@@ -1,8 +1,62 @@
 # Orders Management
 
 Orders is part of the existing Production application at `/orders`, with the same
-sign-in, shell and API. It reads only `orders`, never `whatsapp_orders`.
-No migrations, imports, backfills, seeds or production-line associations are used.
+sign-in, shell and API. The order workflow reads `orders`, never `whatsapp_orders`;
+the capacity tab separately reads existing production lines and schedules.
+No migrations, imports, backfills, seeds or order-to-line associations are used.
+
+## Capacity Management
+
+The `/orders` destination defaults to Orders and includes a Capacity Management
+tab. Switching tabs retains the order page and in-memory capacity filters.
+Capacity is independent of permission to read Orders: staff without assigned
+production lines can still use otherwise permitted Orders functionality.
+
+- `GET /api/capacity/lines` returns accessible existing lines, even without schedules.
+- `GET /api/capacity/schedules` accepts optional `lineId`, calendar `date`
+  (`YYYY-MM-DD`), and `page` (1–1,000,000). Filters combine with AND.
+- Active admins see all schedules, including records without a line. Other
+  active provisioned users see only assigned lines; an explicitly unassigned
+  line filter returns 403. Every request reloads existing access rules.
+- Results are paged at 25, sorted by date descending (unknown last), line ID,
+  then schedule ID. Counts and rows use one SQL snapshot. Duplicate line/date
+  records remain separate and identifiable.
+- Original numeric quantities are returned as text. PostgreSQL numeric
+  subtraction/comparison computes remaining and over-capacity without floating
+  point rounding. Unknown operands remain null; negative remaining is retained.
+  Dates are date-only text, without browser/server timezone conversion.
+- All capacity endpoints are GET-only SELECT queries. They never read order
+  demand as committed capacity, write audit entries, create reservations,
+  allocate batches, or modify schedules, lines, historical values or grants.
+
+### Verification and environment limits
+
+On 2026-10-20, read-only development inspection confirmed the repository schema:
+nullable line/date/quantity fields and unrestricted numeric quantities. It had
+26 schedules, fractional quantities, two over-capacity records, and no current
+null or duplicate line/date records. Nulls, duplicate dates, empty lines, exact
+high-precision decimals, zero, negative remaining, filters, pagination and
+authorization are covered using SQL VALUES fixtures (no stored sample data).
+Production inspection was attempted but unavailable: this agent session lacked
+authenticated production-database access. Development observations are not
+represented as production verification.
+
+```sh
+pnpm --filter @workspace/api-server exec tsx --test src/routes/capacity.test.ts src/lib/production-access.test.ts
+pnpm --filter @workspace/api-server exec tsx --test src/lib/orders.test.ts
+pnpm run typecheck
+```
+
+The existing Orders regression uses isolated transaction-local temporary tables
+to exercise list/create/detail/edit and rollback, never stored sample orders.
+
+A signed-in browser pass verified actual schedule #15 at 350 kg capacity,
+420 kg committed and -70 kg remaining, line/date filtering, reset, pagination,
+tab/filter retention, keyboard tabs, mobile horizontal scrolling, and logout.
+Order detail/new/edit navigation was inspected without saving. Browser-only
+responses verified empty/error/denied capacity states without blocking Orders.
+Duplicate line/date preservation is verified by the isolated API fixture, not
+the browser pass; duplicate primary-key IDs are not valid schedule data.
 
 ## Manual customer-order entry
 

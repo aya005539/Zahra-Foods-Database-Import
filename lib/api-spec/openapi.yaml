@@ -11,6 +11,35 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /capacity/lines:
+    get:
+      operationId: listCapacityLines
+      responses:
+        "200":
+          description: Accessible production lines including lines with no schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/CapacityLine"}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
+  /capacity/schedules:
+    get:
+      operationId: listCapacitySchedules
+      parameters:
+        - {name: lineId, in: query, schema: {type: integer, minimum: -2147483648, maximum: 2147483647}}
+        - {name: date, in: query, schema: {type: string, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+      responses:
+        "200":
+          description: Separate recorded schedules; exact numeric strings and date-only text
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CapacitySchedules"}
+        "400": {description: Invalid filters}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
   /traceability/roots:
     get:
       operationId: lookupTraceRoots
@@ -360,6 +389,34 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    CapacityLine:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: [string, "null"]}
+    CapacitySchedule:
+      type: object
+      required: [scheduleId, lineId, lineName, date, capacityKg, committedKg, remainingKg, overCapacity]
+      properties:
+        scheduleId: {type: integer}
+        lineId: {type: [integer, "null"]}
+        lineName: {type: [string, "null"]}
+        date: {type: [string, "null"]}
+        capacityKg: {type: [string, "null"]}
+        committedKg: {type: [string, "null"]}
+        remainingKg: {type: [string, "null"]}
+        overCapacity: {type: [boolean, "null"]}
+    CapacitySchedules:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/CapacitySchedule"}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
     BatchEditInput:
       type: object
       additionalProperties: false

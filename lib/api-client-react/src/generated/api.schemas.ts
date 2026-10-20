@@ -5,6 +5,37 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface CapacityLine {
+  id: number;
+  /** @nullable */
+  name: string | null;
+}
+
+export interface CapacitySchedule {
+  scheduleId: number;
+  /** @nullable */
+  lineId: number | null;
+  /** @nullable */
+  lineName: string | null;
+  /** @nullable */
+  date: string | null;
+  /** @nullable */
+  capacityKg: string | null;
+  /** @nullable */
+  committedKg: string | null;
+  /** @nullable */
+  remainingKg: string | null;
+  /** @nullable */
+  overCapacity: boolean | null;
+}
+
+export interface CapacitySchedules {
+  items: CapacitySchedule[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export type BatchEditInputMode = typeof BatchEditInputMode[keyof typeof BatchEditInputMode];
 
 
@@ -472,6 +503,23 @@ export interface AccessDirectory {
 export interface HealthStatus {
   status: string;
 }
+
+export type ListCapacitySchedulesParams = {
+/**
+ * @minimum -2147483648
+ * @maximum 2147483647
+ */
+lineId?: number;
+/**
+ * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+ */
+date?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
 
 export type LookupTraceRootsParams = {
 type: LookupTraceRootsType;
