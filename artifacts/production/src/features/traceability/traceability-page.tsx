@@ -15,7 +15,7 @@ import { AccessGate } from '@/app/access-gate';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IngredientTracing } from './ingredient-tracing';
 import { subscribeFinishedLotsChanged } from '@/features/finished-lots/changes';
-import { TraceGraphView } from './trace-graph';
+import { TraceSummaryList } from './trace-summary';
 import { ErrorPanel, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
 
 export const TRACE_ID_MAX = 200;
@@ -171,7 +171,7 @@ function Results({ data }: { data: TraceSearch }) {
           <p className="text-sm text-muted-foreground">No lot, batch, product, material or customer matches <span className="font-mono">{data.query}</span>.</p>
         </div>
       ) : (
-        <TraceGraphView data={data} testPrefix="search" />
+        <TraceSummaryList data={data} />
       )}
     </section>
   );
