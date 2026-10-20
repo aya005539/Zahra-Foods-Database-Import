@@ -29,7 +29,7 @@ export async function listFinishedLots(subject: string, db: DB = pool, id: strin
     FROM finished_lots f WHERE ($2::text IS NULL OR f.finished_lot_id=$2)
     AND (EXISTS(SELECT 1 FROM viewer WHERE role='admin') OR EXISTS(
       SELECT 1 FROM finished_lot_batches l JOIN scoped b USING(batch_id) WHERE l.finished_lot_id=f.finished_lot_id))
-    ORDER BY f.finished_lot_id`, [subject, id]);
+    ORDER BY f.created_at DESC NULLS LAST, f.finished_lot_id`, [subject, id]);
   return ListFinishedLotsResponse.parse(result.rows);
 }
 export async function finishedLotChoices(subject: string, query: string, page: number, db: DB = pool) {

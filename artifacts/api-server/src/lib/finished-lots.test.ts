@@ -25,7 +25,7 @@ test("isolated database: roles, hidden links, atomic edits, stale versions and l
       CREATE TEMP TABLE batch_registrations(batch_id text,state text,return_reason text) ON COMMIT DROP;
       CREATE TEMP TABLE raw_ingredient_lots(lot_id text,ingredient_name text,supplier text,received_date date,expiry_date date) ON COMMIT DROP;
       CREATE TEMP TABLE batch_ingredient_lots(batch_id text,ingredient_lot_id text) ON COMMIT DROP;
-      CREATE TEMP TABLE finished_lots(finished_lot_id text PRIMARY KEY,product_name text,customer_name text,ship_date date,quantity text,version bigint DEFAULT 1) ON COMMIT DROP;
+      CREATE TEMP TABLE finished_lots(finished_lot_id text PRIMARY KEY,product_name text,customer_name text,ship_date date,quantity text,version bigint DEFAULT 1,created_at timestamptz DEFAULT clock_timestamp()) ON COMMIT DROP;
       CREATE TEMP TABLE finished_lot_batches(finished_lot_id text REFERENCES finished_lots,batch_id text REFERENCES batch_records,PRIMARY KEY(finished_lot_id,batch_id)) ON COMMIT DROP;
       INSERT INTO app_users VALUES ('a','admin','admin',true,false,1),('s','sales','sales',true,false,1),
         ('p','production','production',true,false,1),('v','supervisor','supervisor',true,false,1),
@@ -34,7 +34,7 @@ test("isolated database: roles, hidden links, atomic edits, stale versions and l
       INSERT INTO production_lines VALUES (1,'One'),(2,'Two');
       INSERT INTO batch_records VALUES ('B1',1,'Bread','RAW',NULL),('B2',1,'Bread','RAW',NULL),('HIDDEN',2,'Bread',NULL,NULL);
       INSERT INTO raw_ingredient_lots VALUES ('RAW','Flour','Supplier',NULL,NULL);
-      INSERT INTO finished_lots(finished_lot_id) VALUES ('EMPTY'),('PARTIAL');
+      INSERT INTO finished_lots(finished_lot_id,created_at) VALUES ('EMPTY',NULL),('PARTIAL',NULL);
       INSERT INTO finished_lot_batches VALUES ('PARTIAL','B1'),('PARTIAL','HIDDEN');
     `);
     let saved = await saveFinishedLot(db,"sales",input);
@@ -51,6 +51,11 @@ test("isolated database: roles, hidden links, atomic edits, stale versions and l
     await reject("sales",{...input,id:"BAD",batchIds:["HIDDEN"]});
     for (const who of ["quality","disabled","unassigned","unknown"]) await reject(who,{...input,id:who});
     for (const who of ["production","supervisor","admin"]) assert.ok(await saveFinishedLot(db,who,{...input,id:who}));
+    await saveFinishedLot(db,"admin",{...input,id:"AAA-NEWEST",shipDate:"2000-01-01"});
+    const ordered = await listFinishedLots("admin",db);
+    assert.equal(ordered[0].id,"AAA-NEWEST"); // entry time, not ID or shipment date
+    assert.deepEqual(ordered.slice(-2).map(l=>l.id),["EMPTY","PARTIAL"]);
+    const createdBefore = (await db.query("SELECT created_at FROM finished_lots WHERE finished_lot_id='LOT'")).rows[0].created_at;
     const partial = (await listFinishedLots("sales",db,"PARTIAL"))[0];
     assert.deepEqual(partial.batchIds,["B1"]);
     assert.equal(partial.canEdit,false);
@@ -65,6 +70,8 @@ test("isolated database: roles, hidden links, atomic edits, stale versions and l
     assert.deepEqual((await listFinishedLots("sales",db,"LOT"))[0],saved);
     await db.query("ALTER TABLE finished_lot_batches DROP CONSTRAINT fixture_failure");
     saved = await saveFinishedLot(db,"sales",{...edit,batchIds:["B2"],quantity:"  "},"LOT");
+    assert.deepEqual((await db.query("SELECT created_at FROM finished_lots WHERE finished_lot_id='LOT'")).rows[0].created_at,createdBefore);
+    assert.equal((await listFinishedLots("admin",db))[0].id,"AAA-NEWEST");
     assert.equal(saved.quantity,null);
     await reject("sales",edit,"LOT"); // stale
     const reverse = await getTraceRoot("sales","finished_lot","LOT",db);

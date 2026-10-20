@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, List, Pencil, Search, X } from 'lucide-react';
 import {
   getGetFinishedLotQueryKey,
   getListFinishedLotBatchChoicesQueryKey,
@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const DASH = '-';
 const show = (v: string | null) => (v === null ? DASH : v);
@@ -34,7 +35,7 @@ export function canCreateFinishedLots(a: AccessContext) {
 }
 
 export function FinishedLotsPage() {
-  useDocumentTitle('Finished Lots & Linking');
+  useDocumentTitle('Finished Lots');
   return (
     <AccessGate>
       {(access) => (
@@ -45,7 +46,7 @@ export function FinishedLotsPage() {
   );
 }
 
-type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'edit'; id: string };
+type Mode = { kind: 'create' } | { kind: 'edit'; id: string };
 
 function ScopedFinishedLots({canCreate}: {canCreate:boolean}) {
   const [client] = useState(() => new QueryClient());
@@ -54,47 +55,63 @@ function ScopedFinishedLots({canCreate}: {canCreate:boolean}) {
 }
 
 function FinishedLots({ canCreate }: { canCreate: boolean }) {
-  const [mode, setMode] = useState<Mode>({ kind: 'none' });
+  const [recordsOpen, setRecordsOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [createKey, setCreateKey] = useState(0);
   const [success, setSuccess] = useState<string | null>(null);
-  const formRef = useRef<HTMLDivElement>(null);
-  const open = (m: Mode) => {
-    setSuccess(null);
-    setMode(m);
-    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const [editNote, setEditNote] = useState<string | null>(null);
+  const recordsTrigger = useRef<HTMLElement | null>(null);
+  const openRecords = () => {
+    recordsTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setEditNote(null); setEditingId(null); setRecordsOpen(true);
   };
   return (
-    <div className="mx-auto min-w-0 w-full max-w-6xl space-y-6 [overflow-wrap:anywhere]">
-      <PageHeader
-        eyebrow="Zahra Foods / Finished goods"
-        title="Finished Lots & Linking"
-        description="Record shipped finished lots and link each one to the production batches it came from. Every link is saved explicitly; nothing is inferred from production lines."
-      />
-      <p lang="ar" dir="rtl" className="text-lg text-muted-foreground">إدارة وربط المنتجات النهائية</p>
+    <div className="mx-auto min-w-0 w-full max-w-5xl space-y-6 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <PageHeader title="Finished Lots" />
+        </div>
+        <Button type="button" variant="outline" className="min-h-11" onClick={openRecords} aria-haspopup="dialog" data-testid="button-view-recorded-lots">
+          <List aria-hidden="true" className="mr-2 h-4 w-4" />View Recorded Lots
+        </Button>
+      </div>
       {success ? (
-        <section role="status" data-testid="status-lot-saved" className="flex items-start justify-between gap-4 rounded-md border border-card-border border-l-4 border-l-primary bg-card p-4">
+        <section role="status" data-testid="status-lot-saved" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-card-border border-l-4 border-l-primary bg-card p-4">
           <p className="text-base">{success}</p>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setSuccess(null)} aria-label="Dismiss" data-testid="button-dismiss-success"><X className="h-4 w-4" /></Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={openRecords} data-testid="button-success-view-records">View Recorded Lots</Button>
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setSuccess(null)} aria-label="Dismiss" data-testid="button-dismiss-success"><X className="h-4 w-4" /></Button>
+          </div>
         </section>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        {canCreate ? (
-          <Button type="button" className="min-h-11" onClick={() => open({ kind: 'create' })} disabled={mode.kind === 'create'} data-testid="button-new-lot">
-            <Plus aria-hidden="true" className="mr-2 h-4 w-4" /> New finished lot
-          </Button>
-        ) : (
-          <Notice title="View only" testId="status-lots-readonly">
-            <p>Your role can view finished lots. Creating lots requires recording permission, an admin role, or a sales role with assigned lines.</p>
-          </Notice>
-        )}
-      </div>
-      <div ref={formRef}>
-        {mode.kind === 'create' ? (
-          <LotForm key="create" mode={mode} onClose={() => setMode({ kind: 'none' })} onSaved={(l) => { setMode({ kind: 'none' }); setSuccess(`Finished lot ${l.id} created with ${l.batchIds.length} linked batch${l.batchIds.length === 1 ? '' : 'es'}.`); }} />
-        ) : mode.kind === 'edit' ? (
-          <EditLoader key={`edit:${mode.id}`} id={mode.id} onClose={() => setMode({ kind: 'none' })} onSaved={(l) => { setMode({ kind: 'none' }); setSuccess(`Finished lot ${l.id} updated.`); }} />
-        ) : null}
-      </div>
-      <LotTable onEdit={(id) => open({ kind: 'edit', id })} editingId={mode.kind === 'edit' ? mode.id : null} />
+      {canCreate ? (
+        <LotForm key={`create:${createKey}`} idPrefix="create" mode={{ kind: 'create' }} onSaved={(l) => { setCreateKey((k) => k + 1); setSuccess(`Finished lot ${l.id} created with ${l.batchIds.length} linked batch${l.batchIds.length === 1 ? '' : 'es'}.`); }} />
+      ) : (
+        <Notice title="View only" testId="status-lots-readonly">
+          <p>Your role can view finished lots. Creating lots requires recording permission, an admin role, or a sales role with assigned lines.</p>
+        </Notice>
+      )}
+      <Sheet open={recordsOpen} onOpenChange={(o) => { setRecordsOpen(o); if (!o) setEditingId(null); }}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-4xl" onCloseAutoFocus={(event) => { event.preventDefault(); recordsTrigger.current?.focus(); }} data-testid="sheet-recorded-lots">
+          <SheetHeader>
+            <SheetTitle>{editingId ? `Edit finished lot ${editingId}` : 'Recorded Lots'}</SheetTitle>
+            <SheetDescription>{editingId ? 'Changes save to this lot only. Your create draft is kept.' : 'Newest recorded first; older records with unknown entry times appear last. Your create draft is kept while this is open.'}</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 space-y-4">
+            {editNote && !editingId ? (
+              <p role="status" data-testid="status-lot-updated" className="rounded-md border border-l-4 border-l-primary bg-card p-3 text-sm">{editNote}</p>
+            ) : null}
+            {editingId ? (
+              <>
+                <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={() => setEditingId(null)} data-testid="button-back-to-records"><ArrowLeft aria-hidden="true" className="mr-1 h-4 w-4" />Back to records</Button>
+                <EditLoader key={`edit:${editingId}`} id={editingId} onClose={() => setEditingId(null)} onSaved={(l) => { setEditingId(null); setEditNote(`Finished lot ${l.id} updated.`); }} />
+              </>
+            ) : (
+              <LotTable onEdit={(id) => { setEditNote(null); setEditingId(id); }} editingId={editingId} />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
@@ -125,7 +142,7 @@ function LotTable({ onEdit, editingId }: { onEdit: (id: string) => void; editing
   return (
     <section aria-labelledby="lots-title" className="min-w-0 max-w-full overflow-hidden rounded-md border border-card-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <h2 id="lots-title" className="text-xl font-semibold">All visible lots <span className="font-mono text-sm text-muted-foreground">({q.data.length})</span></h2>
+        <h2 id="lots-title" className="text-xl font-semibold">Recorded lots <span className="font-mono text-sm text-muted-foreground">({q.data.length})</span></h2>
         <div className="relative w-full sm:w-72">
           <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Filter lots" placeholder="Filter by lot, product, customer, batch" value={filter} onChange={(e) => setFilter(e.target.value)} className="min-h-11 pl-9" data-testid="input-filter-lots" />
@@ -205,12 +222,12 @@ function EditLoader({ id, onClose, onSaved }: { id: string; onClose: () => void;
   if (!initial.canEdit) {
     return <Notice title="You cannot edit this lot" testId="status-lot-not-editable"><p>The server reports this lot is not editable for your account.</p><Button type="button" variant="outline" onClick={onClose} className="min-h-11">Close</Button></Notice>;
   }
-  return <LotForm mode={{ kind: 'edit', id }} lot={initial} onClose={onClose} onSaved={onSaved} />;
+  return <LotForm idPrefix="edit" mode={{ kind: 'edit', id }} lot={initial} onClose={onClose} onSaved={onSaved} />;
 }
 
 /* ---------- Form ---------- */
 
-function LotForm({ mode, lot, onClose, onSaved }: { mode: Mode; lot?: ManagedFinishedLot; onClose: () => void; onSaved: (l: ManagedFinishedLot) => void }) {
+function LotForm({ idPrefix, mode, lot, onClose, onSaved }: { idPrefix: string; mode: Mode; lot?: ManagedFinishedLot; onClose?: () => void; onSaved: (l: ManagedFinishedLot) => void }) {
   const isEdit = mode.kind === 'edit';
   const qc = useQueryClient();
   const create = useCreateFinishedLot();
@@ -259,9 +276,9 @@ function LotForm({ mode, lot, onClose, onSaved }: { mode: Mode; lot?: ManagedFin
   const hist = isEdit && lot ? (['product', 'customer', 'shipDate', 'quantity'] as const).filter((k) => lot[k] === null) : [];
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="lot-form-title" data-testid={isEdit ? 'form-edit-lot' : 'form-create-lot'} className="rounded-md border border-card-border border-t-4 border-t-primary bg-card">
+    <form onSubmit={submit} noValidate aria-labelledby={`${idPrefix}-lot-form-title`} data-testid={isEdit ? 'form-edit-lot' : 'form-create-lot'} className="rounded-md border border-card-border border-t-4 border-t-primary bg-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4 sm:px-6">
-        <h2 id="lot-form-title" className="text-xl font-semibold">{isEdit ? `Edit finished lot ${lot?.id}` : 'Create finished lot'}</h2>
+        <h2 id={`${idPrefix}-lot-form-title`} className="text-xl font-semibold">{isEdit ? `Edit finished lot ${lot?.id}` : 'Create Finished Lot'}</h2>
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{isEdit ? `Editing / version ${lot?.version}` : 'New record'}</p>
       </div>
       <div className="space-y-5 px-5 py-5 sm:px-6">
@@ -280,34 +297,34 @@ function LotForm({ mode, lot, onClose, onSaved }: { mode: Mode; lot?: ManagedFin
           </p>
         ) : null}
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Lot ID" required={!isEdit} error={errors.id} hint={isEdit ? 'Lot ID cannot be changed.' : undefined}>
+          <Field p={idPrefix} label="Lot ID" required={!isEdit} error={errors.id} hint={isEdit ? 'Lot ID cannot be changed.' : undefined}>
             {(p) => <Input {...p} value={id} onChange={(e) => setId(e.target.value)} readOnly={isEdit} disabled={isEdit} maxLength={200} className="min-h-11 font-mono" data-testid="input-lot-id" />}
           </Field>
-          <Field label="Product" required={!isEdit} error={errors.product}>
+          <Field p={idPrefix} label="Product" required={!isEdit} error={errors.product}>
             {(p) => <Input {...p} value={product} onChange={(e) => setProduct(e.target.value)} maxLength={200} className="min-h-11" placeholder={isEdit && lot?.product === null ? 'Not recorded' : undefined} data-testid="input-lot-product" />}
           </Field>
-          <Field label="Customer" required={!isEdit} error={errors.customer}>
+          <Field p={idPrefix} label="Customer" required={!isEdit} error={errors.customer}>
             {(p) => <Input {...p} value={customer} onChange={(e) => setCustomer(e.target.value)} maxLength={200} className="min-h-11" placeholder={isEdit && lot?.customer === null ? 'Not recorded' : undefined} data-testid="input-lot-customer" />}
           </Field>
-          <Field label="Ship date" required={!isEdit} error={errors.shipDate}>
+          <Field p={idPrefix} label="Ship date" required={!isEdit} error={errors.shipDate}>
             {(p) => <Input {...p} type="date" value={shipDate} onChange={(e) => setShipDate(e.target.value)} className="min-h-11 font-mono" data-testid="input-lot-ship-date" />}
           </Field>
-          <Field label="Quantity" error={errors.quantity} hint="Optional free text, for example 150 kg or 500 Bags.">
+          <Field p={idPrefix} label="Quantity" error={errors.quantity} hint="Optional free text, for example 150 kg or 500 Bags.">
             {(p) => <Input {...p} value={quantity} onChange={(e) => setQuantity(e.target.value)} maxLength={200} className="min-h-11" placeholder="150 kg" data-testid="input-lot-quantity" />}
           </Field>
         </div>
-        <BatchPicker value={batchIds} onChange={setBatchIds} error={errors.batchIds} />
+        <BatchPicker p={idPrefix} value={batchIds} onChange={setBatchIds} error={errors.batchIds} />
       </div>
       <div className="flex flex-wrap gap-3 border-t border-border px-5 py-4 sm:px-6">
         <Button type="submit" className="min-h-11" disabled={pending} data-testid="button-save-lot">{pending ? 'Saving...' : isEdit ? 'Save changes' : 'Create lot'}</Button>
-        <Button type="button" variant="outline" className="min-h-11" onClick={onClose} disabled={pending} data-testid="button-cancel-lot">Cancel</Button>
+        {onClose ? <Button type="button" variant="outline" className="min-h-11" onClick={onClose} disabled={pending} data-testid="button-cancel-lot">Cancel</Button> : null}
       </div>
     </form>
   );
 }
 
-function Field({ label, required, error, hint, children }: { label: string; required?: boolean; error?: string; hint?: string; children: (p: { id: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string; 'aria-required'?: boolean }) => ReactNode }) {
-  const fid = `f-${label.toLowerCase().replace(/\s+/g, '-')}`;
+function Field({ p: pre, label, required, error, hint, children }: { p: string; label: string; required?: boolean; error?: string; hint?: string; children: (p: { id: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string; 'aria-required'?: boolean }) => ReactNode }) {
+  const fid = `${pre}-f-${label.toLowerCase().replace(/\s+/g, '-')}`;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={fid} className="text-sm font-semibold">{label}{required ? <span className="text-destructive"> *</span> : <span className="font-normal text-muted-foreground"> (optional)</span>}</Label>
@@ -322,7 +339,7 @@ function Field({ label, required, error, hint, children }: { label: string; requ
 
 /* ---------- Batch multi-select ---------- */
 
-function BatchPicker({ value, onChange, error }: { value: string[]; onChange: (v: string[]) => void; error?: string }) {
+function BatchPicker({ p: pre, value, onChange, error }: { p: string; value: string[]; onChange: (v: string[]) => void; error?: string }) {
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -337,7 +354,7 @@ function BatchPicker({ value, onChange, error }: { value: string[]; onChange: (v
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
   return (
-    <fieldset className="space-y-3" aria-describedby="batch-picker-d">
+    <fieldset className="space-y-3" aria-describedby={`${pre}-batch-picker-d`}>
       <legend className="text-sm font-semibold">Linked batches <span className="text-destructive">*</span> <span className="font-normal text-muted-foreground">(at least one)</span></legend>
       <div className="min-h-12 rounded-md border border-border bg-muted/40 p-2" data-testid="list-selected-batches">
         {value.length === 0 ? <p className="px-1 py-1.5 text-sm text-muted-foreground">No batches linked yet.</p> : (
@@ -355,7 +372,7 @@ function BatchPicker({ value, onChange, error }: { value: string[]; onChange: (v
           </ul>
         )}
       </div>
-      <div id="batch-picker-d">{error ? <p className="text-sm font-medium text-destructive" data-testid="error-batches">{error}</p> : null}</div>
+      <div id={`${pre}-batch-picker-d`}>{error ? <p className="text-sm font-medium text-destructive" data-testid="error-batches">{error}</p> : null}</div>
       <div className="relative">
         <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label="Search batches" placeholder="Search existing batches by ID or product" value={text} onChange={(e) => setText(e.target.value)} className="min-h-11 pl-9" data-testid="input-search-batches" />
