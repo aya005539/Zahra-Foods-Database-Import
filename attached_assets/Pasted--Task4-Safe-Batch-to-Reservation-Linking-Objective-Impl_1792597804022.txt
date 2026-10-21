@@ -1,0 +1,36 @@
+#Task4 : Safe Batch-to-Reservation Linking
+
+## Objective
+Implement a simple, reliable workflow to link production batches to reservations in the existing Zahra Foods application.
+
+## Step 1 — Inspect Before Building
+- Inspect the existing project structure, database schema, and current reservation and batch workflows.
+- Identify the correct target database and confirm the available tables before making changes.
+- Reuse existing tables and components wherever possible.
+- List any missing requirements or blockers before implementation.
+
+## Step 2 — Implement the Linking Workflow
+- Allow authorized users to view eligible reservations and production batches.
+- Allow users to link a batch to a reservation and view existing links.
+- Validate product compatibility, production line compatibility where applicable, quantities, and production dates according to existing business rules.
+- Prevent duplicate links and prevent allocations from exceeding permitted quantities.
+- Preserve existing committed capacity and historical records.
+- Record who created or changed each link and when, using the existing audit approach where available.
+
+## Step 3 — Safety and Testing
+- Do not reset the database or delete existing data.
+- Do not create duplicate tables.
+- Make schema changes only if genuinely required and explain them before applying them.
+- Test successful linking, invalid links, duplicate submissions, quantity limits, and permission checks.
+- Verify persistence using the existing application and database.
+- Document any test that could not be completed.
+
+## Step 4 — Completion
+- Keep changes limited to batch-to-reservation linking.
+- Do not modify unrelated login, orders, or capacity-management functionality.
+- Provide a concise summary of files changed, database changes, tests performed, and remaining risks.
+- Do not deploy or perform destructive database operations without explicit approval.
+- If a required dependency cannot be verified, stop and explain the specific blocker instead of leaving the task indefinitely active.
+
+## Final deliverable
+A working, tested batch-to-reservation linking workflow integrated with the existing Zahra Foods application.

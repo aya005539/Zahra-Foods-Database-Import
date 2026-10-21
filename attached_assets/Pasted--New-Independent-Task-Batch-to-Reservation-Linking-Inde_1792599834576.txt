@@ -1,0 +1,41 @@
+# New Independent Task: Batch-to-Reservation Linking
+
+## Independence requirement
+This is a new, standalone task. Do not inspect, reference, import, reuse, modify, or depend on Task #40 or its workspace, code, test results, reports, task status, or merge holds.
+
+Treat this task as a new implementation based only on the current main application and the requirements below.
+
+## Objective
+Implement a simple workflow allowing authorized users to link eligible production batches to reservations within the existing Zahra Foods application.
+
+## Functional requirements
+1. Display eligible reservations and production batches using the application's existing screens and components.
+2. Allow authorized users to link an eligible batch to a reservation and view the resulting link.
+3. Validate product compatibility, production line, production date, user permissions, and quantity limits according to existing business rules.
+4. Prevent duplicate links and concurrent over-allocation.
+5. Preserve historical records, existing audit evidence, and committed production capacity.
+6. Block mismatches or uncertain eligibility; do not implement exception approvals or evidence-review workflows.
+
+## Database restrictions
+- Use the existing application database and schema as they currently are.
+- Do not reset, replace, migrate, seed, or destructively modify the database.
+- Do not create duplicate tables.
+- If a required database capability is unavailable, explain the limitation and do not silently alter the schema.
+
+## Implementation and verification
+- Build only the functionality described in this task.
+- Keep login, order management, and unrelated application features unchanged.
+- Validate required fields and authorization.
+- Run appropriate isolated tests for valid linking, invalid linking, duplicates, quantity limits, concurrency, and historical preservation.
+- Do not claim tests passed unless they actually ran.
+
+## Completion
+- Follow this new task's own normal Replit lifecycle.
+- Complete implementation and required reviews, then move to Ready only when the actual completion criteria are satisfied.
+- Do not apply changes to main or deploy automatically.
+- When Ready, provide the normal Apply action and clear instructions for applying this task.
+- Do not bypass platform controls or claim the Apply button is guaranteed to appear.
+- If any mandatory requirement prevents completion, identify that exact requirement and stop.
+
+## Deliverable
+A standalone batch-to-reservation linking feature implemented and tested within the existing Zahra Foods application, with no database schema changes and no dependency on Task #40.
