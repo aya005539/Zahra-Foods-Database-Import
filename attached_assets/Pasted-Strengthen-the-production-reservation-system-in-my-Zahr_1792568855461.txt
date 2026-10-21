@@ -1,0 +1,17 @@
+Strengthen the production reservation system in my Zahra Foods project with reliable concurrency and duplicate-prevention safeguards.
+
+1. Prevent production capacity from being exceeded, even when two or more reservation requests arrive simultaneously. Use database transactions and appropriate row-level locking, atomic conditional updates, or another concurrency-safe mechanism supported by the existing database. Recheck available capacity inside the transaction before committing the reservation.
+
+2. Prevent duplicate reservations when the same request is submitted or retried multiple times. Implement idempotency using a stable unique request key or an equivalent database-enforced uniqueness mechanism. Repeated submissions must return the original result instead of creating another reservation or counting committed quantities twice.
+
+3. Make cancellation idempotent and atomic. A reservation may release committed capacity only once and only when cancellation is permitted by the reservation lifecycle rules. Repeated cancellation requests must not release capacity again. Reject invalid cancellations without changing capacity or reservation records.
+
+4. Keep the accounting rule consistent: available capacity = capacity − committed quantities, because committed quantities already include reservations. Never subtract reservations a second time. Ensure creation, approval, and cancellation update the relevant committed quantities exactly once.
+
+5. Add automated tests for simultaneous requests competing for the last available capacity, duplicate submissions, repeated cancellation, concurrent cancellation, insufficient capacity, and transaction rollback after failure. Verify that no race condition allows overbooking.
+
+6. Inspect the existing database and implementation first. Make the smallest safe changes necessary, including database constraints or migrations if required. Do not claim concurrency safety unless the implementation actually guarantees it.
+
+7. Run the tests and report which safeguards are implemented and verified. Preserve historical WhatsApp order records and do not automatically add their quantities to committed totals.
+
+Implement the actual code changes, not just documentation or a proposed plan.

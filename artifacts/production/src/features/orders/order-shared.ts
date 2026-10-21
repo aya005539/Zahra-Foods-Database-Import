@@ -15,6 +15,13 @@ export function orderHref(orderId: string) {
   return `/orders/${encodeURIComponent(orderId)}`;
 }
 
+/** Structural entry point only, not verified planning eligibility. */
+export function canSuggestPlan(o: Order) {
+  return !isImportedOrder(o) && ['new', 'reserved', 'in_production'].includes(o.workflowStatus)
+    && o.requestedQtyKg !== null && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(o.requestedQtyKg)
+    && /[1-9]/.test(o.requestedQtyKg) && !!o.requestedProduct?.trim();
+}
+
 export interface OrderFormValues {
   customerName: string;
   channel: string;

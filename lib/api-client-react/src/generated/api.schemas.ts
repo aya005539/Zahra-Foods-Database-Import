@@ -5,6 +5,139 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface ReservationAllocation {
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  scheduleId: number;
+  /** @pattern ^(?!0(?:\.0{1,3})?$)(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$ */
+  quantityKg: string;
+}
+
+export interface ReservationPlanInput {
+  orderId: string;
+  /** @minimum 1 */
+  orderVersion: number;
+  requestKey: string;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  allocations: ReservationAllocation[];
+}
+
+export interface ReservationDemand {
+  orderId: string;
+  version: number;
+  /** @nullable */
+  requestedKg: string | null;
+  reservedKg: string;
+  /** @nullable */
+  outstandingKg: string | null;
+  eligible: boolean;
+}
+
+export type ReservationPlanPreviewAllocationsItem = {
+  scheduleId: number;
+  quantityKg: string;
+  lineId: number;
+  /** @nullable */
+  lineName: string | null;
+  date: string;
+  remainingBeforeKg: string;
+  remainingAfterKg: string;
+};
+
+export interface ReservationPlanPreview {
+  orderId: string;
+  orderVersion: number;
+  totalKg: string;
+  allocations: ReservationPlanPreviewAllocationsItem[];
+}
+
+export interface ReservationApproval {
+  reservationIds: string[];
+  replayed: boolean;
+}
+
+export interface ReservationCancellation {
+  /** @minimum 1 */
+  version: number;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @pattern \S
+     */
+  reason: string;
+}
+
+export type ReservationCancellationResultStatus = typeof ReservationCancellationResultStatus[keyof typeof ReservationCancellationResultStatus];
+
+
+export const ReservationCancellationResultStatus = {
+  cancelled: 'cancelled',
+} as const;
+
+export interface ReservationCancellationResult {
+  reservationId: string;
+  status: ReservationCancellationResultStatus;
+  replayed: boolean;
+}
+
+export type ReservationGateCode = typeof ReservationGateCode[keyof typeof ReservationGateCode];
+
+
+export const ReservationGateCode = {
+  ADMIN_APPROVAL_REQUIRED: 'ADMIN_APPROVAL_REQUIRED',
+} as const;
+
+export interface ReservationGate {
+  code: ReservationGateCode;
+  error: string;
+  available: boolean;
+}
+
+export type ProductionReservationStatus = typeof ProductionReservationStatus[keyof typeof ProductionReservationStatus];
+
+
+export const ProductionReservationStatus = {
+  reserved: 'reserved',
+  in_progress: 'in_progress',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface ProductionReservation {
+  reservationId: string;
+  orderId: string;
+  orderAvailable: boolean;
+  /** @nullable */
+  customerName: string | null;
+  scheduleId: number;
+  scheduleAvailable: boolean;
+  /** @nullable */
+  lineId: number | null;
+  /** @nullable */
+  lineName: string | null;
+  /** @nullable */
+  date: string | null;
+  /** @pattern ^[0-9]+(\.[0-9]+)?$ */
+  reservedQtyKg: string;
+  status: ProductionReservationStatus;
+  version: number;
+  canCancel: boolean;
+}
+
+export interface ReservationList {
+  items: ProductionReservation[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  page: number;
+  pageSize: number;
+}
+
 export interface FinishedLotInput {
   /**
      * @minLength 1
@@ -689,6 +822,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export type ListReservationsParams = {
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
 export type ListFinishedLotBatchChoicesParams = {
 /**
  * @maxLength 200
@@ -857,4 +998,3 @@ export type GetBatchRegistrationChoices200 = {
 export type GetProductionContextParams = {
 lineId?: number;
 };
-

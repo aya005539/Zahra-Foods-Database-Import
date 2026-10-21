@@ -40,7 +40,7 @@ test("HTTP and PostgreSQL persistence, permissions, conflict and audit atomicity
   try {
     await db.query("BEGIN");
     // Session-local tables copy live constraints/defaults/indexes; no public operational writes.
-    for (const table of ["app_users", "orders", "audit_logs"]) {
+    for (const table of ["app_users", "orders", "audit_logs", "production_reservations"]) {
       await db.query(`CREATE TEMP TABLE ${table} (LIKE public.${table} INCLUDING ALL) ON COMMIT DROP`);
     }
     for (const role of ["production", "supervisor", "sales", "quality", "manager", "admin"]) {

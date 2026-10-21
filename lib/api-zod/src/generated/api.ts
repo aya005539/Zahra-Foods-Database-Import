@@ -8,6 +8,167 @@
 import * as zod from 'zod';
 
 
+export const listReservationsQueryPageDefault = 1;
+export const listReservationsQueryPageMax = 1000000;
+
+
+export const ListReservationsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(listReservationsQueryPageMax).default(listReservationsQueryPageDefault)
+})
+
+export const listReservationsResponseItemsItemReservedQtyKgRegExp = new RegExp('^[0-9]+(\\.[0-9]+)?$');
+export const listReservationsResponseTotalMin = 0;
+
+
+export const ListReservationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "reservationId": zod.string().uuid(),
+  "orderId": zod.string().uuid(),
+  "orderAvailable": zod.boolean(),
+  "customerName": zod.string().nullable(),
+  "scheduleId": zod.number().int(),
+  "scheduleAvailable": zod.boolean(),
+  "lineId": zod.number().int().nullable(),
+  "lineName": zod.string().nullable(),
+  "date": zod.string().nullable(),
+  "reservedQtyKg": zod.string().regex(listReservationsResponseItemsItemReservedQtyKgRegExp),
+  "status": zod.enum(['reserved', 'in_progress', 'completed', 'cancelled']),
+  "version": zod.number().int(),
+  "canCancel": zod.boolean()
+})),
+  "total": zod.number().int().min(listReservationsResponseTotalMin),
+  "page": zod.number().int().min(1),
+  "pageSize": zod.number().int()
+})
+
+
+/**
+ * Admin direct creation uses the same atomic approval operation as a reviewed plan.
+ */
+
+export const createReservationBodyAllocationsItemScheduleIdMin = -2147483648;
+export const createReservationBodyAllocationsItemScheduleIdMax = 2147483647;
+
+export const createReservationBodyAllocationsItemQuantityKgRegExp = new RegExp('^(?!0(?:\\.0{1,3})?$)(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$');
+export const createReservationBodyAllocationsMax = 50;
+
+
+export const CreateReservationBody = zod.object({
+  "orderId": zod.string().uuid(),
+  "orderVersion": zod.number().int().min(1),
+  "requestKey": zod.string().uuid(),
+  "allocations": zod.array(zod.object({
+  "scheduleId": zod.number().int().min(createReservationBodyAllocationsItemScheduleIdMin).max(createReservationBodyAllocationsItemScheduleIdMax),
+  "quantityKg": zod.string().regex(createReservationBodyAllocationsItemQuantityKgRegExp)
+})).min(1).max(createReservationBodyAllocationsMax)
+})
+
+export const CreateReservationResponse = zod.object({
+  "reservationIds": zod.array(zod.string().uuid()),
+  "replayed": zod.boolean()
+})
+
+
+export const CancelReservationParams = zod.object({
+  "reservationId": zod.coerce.string().uuid()
+})
+
+
+export const cancelReservationBodyReasonMax = 2000;
+
+
+export const cancelReservationBodyReasonRegExp = new RegExp('\\S');
+
+
+export const CancelReservationBody = zod.object({
+  "version": zod.number().int().min(1),
+  "reason": zod.string().min(1).max(cancelReservationBodyReasonMax).regex(cancelReservationBodyReasonRegExp)
+})
+
+export const CancelReservationResponse = zod.object({
+  "reservationId": zod.string().uuid(),
+  "status": zod.enum(['cancelled']),
+  "replayed": zod.boolean()
+})
+
+
+export const GetReservationPlanningStatusResponse = zod.object({
+  "code": zod.enum(['ADMIN_APPROVAL_REQUIRED']),
+  "error": zod.string(),
+  "available": zod.boolean()
+})
+
+
+export const previewReservationPlanBodyAllocationsItemScheduleIdMin = -2147483648;
+export const previewReservationPlanBodyAllocationsItemScheduleIdMax = 2147483647;
+
+export const previewReservationPlanBodyAllocationsItemQuantityKgRegExp = new RegExp('^(?!0(?:\\.0{1,3})?$)(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$');
+export const previewReservationPlanBodyAllocationsMax = 50;
+
+
+export const PreviewReservationPlanBody = zod.object({
+  "orderId": zod.string().uuid(),
+  "orderVersion": zod.number().int().min(1),
+  "requestKey": zod.string().uuid(),
+  "allocations": zod.array(zod.object({
+  "scheduleId": zod.number().int().min(previewReservationPlanBodyAllocationsItemScheduleIdMin).max(previewReservationPlanBodyAllocationsItemScheduleIdMax),
+  "quantityKg": zod.string().regex(previewReservationPlanBodyAllocationsItemQuantityKgRegExp)
+})).min(1).max(previewReservationPlanBodyAllocationsMax)
+})
+
+export const PreviewReservationPlanResponse = zod.object({
+  "orderId": zod.string(),
+  "orderVersion": zod.number().int(),
+  "totalKg": zod.string(),
+  "allocations": zod.array(zod.object({
+  "scheduleId": zod.number().int(),
+  "quantityKg": zod.string(),
+  "lineId": zod.number().int(),
+  "lineName": zod.string().nullable(),
+  "date": zod.string(),
+  "remainingBeforeKg": zod.string(),
+  "remainingAfterKg": zod.string()
+}))
+})
+
+
+export const approveReservationPlanBodyAllocationsItemScheduleIdMin = -2147483648;
+export const approveReservationPlanBodyAllocationsItemScheduleIdMax = 2147483647;
+
+export const approveReservationPlanBodyAllocationsItemQuantityKgRegExp = new RegExp('^(?!0(?:\\.0{1,3})?$)(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$');
+export const approveReservationPlanBodyAllocationsMax = 50;
+
+
+export const ApproveReservationPlanBody = zod.object({
+  "orderId": zod.string().uuid(),
+  "orderVersion": zod.number().int().min(1),
+  "requestKey": zod.string().uuid(),
+  "allocations": zod.array(zod.object({
+  "scheduleId": zod.number().int().min(approveReservationPlanBodyAllocationsItemScheduleIdMin).max(approveReservationPlanBodyAllocationsItemScheduleIdMax),
+  "quantityKg": zod.string().regex(approveReservationPlanBodyAllocationsItemQuantityKgRegExp)
+})).min(1).max(approveReservationPlanBodyAllocationsMax)
+})
+
+export const ApproveReservationPlanResponse = zod.object({
+  "reservationIds": zod.array(zod.string().uuid()),
+  "replayed": zod.boolean()
+})
+
+
+export const GetReservationDemandParams = zod.object({
+  "orderId": zod.coerce.string().uuid()
+})
+
+export const GetReservationDemandResponse = zod.object({
+  "orderId": zod.string().uuid(),
+  "version": zod.number().int(),
+  "requestedKg": zod.string().nullable(),
+  "reservedKg": zod.string(),
+  "outstandingKg": zod.string().nullable(),
+  "eligible": zod.boolean()
+})
+
+
 export const ListFinishedLotsResponseItem = zod.object({
   "id": zod.string(),
   "product": zod.string().nullable(),
@@ -31,8 +192,6 @@ export const createFinishedLotBodyShipDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2
 export const createFinishedLotBodyQuantityMax = 200;
 
 export const createFinishedLotBodyBatchIdsItemMax = 200;
-
-
 
 
 export const CreateFinishedLotBody = zod.object({
@@ -63,7 +222,6 @@ export const listFinishedLotBatchChoicesQueryPageDefault = 1;
 export const listFinishedLotBatchChoicesQueryPageMax = 1000000;
 
 
-
 export const ListFinishedLotBatchChoicesQueryParams = zod.object({
   "query": zod.coerce.string().max(listFinishedLotBatchChoicesQueryQueryMax).default(listFinishedLotBatchChoicesQueryQueryDefault),
   "page": zod.coerce.number().int().min(1).max(listFinishedLotBatchChoicesQueryPageMax).default(listFinishedLotBatchChoicesQueryPageDefault)
@@ -81,7 +239,6 @@ export const ListFinishedLotBatchChoicesResponse = zod.object({
 
 
 export const getFinishedLotPathLotIdMax = 200;
-
 
 
 export const GetFinishedLotParams = zod.object({
@@ -103,7 +260,6 @@ export const GetFinishedLotResponse = zod.object({
 export const updateFinishedLotPathLotIdMax = 200;
 
 
-
 export const UpdateFinishedLotParams = zod.object({
   "lotId": zod.coerce.string().min(1).max(updateFinishedLotPathLotIdMax)
 })
@@ -116,8 +272,6 @@ export const updateFinishedLotBodyShipDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2
 export const updateFinishedLotBodyQuantityMax = 200;
 
 export const updateFinishedLotBodyBatchIdsItemMax = 200;
-
-
 
 
 export const UpdateFinishedLotBody = zod.object({
@@ -156,7 +310,6 @@ export const listCapacitySchedulesQueryPageDefault = 1;
 export const listCapacitySchedulesQueryPageMax = 1000000;
 
 
-
 export const ListCapacitySchedulesQueryParams = zod.object({
   "lineId": zod.coerce.number().int().min(listCapacitySchedulesQueryLineIdMin).max(listCapacitySchedulesQueryLineIdMax).optional(),
   "date": zod.coerce.string().regex(listCapacitySchedulesQueryDateRegExp).optional(),
@@ -189,7 +342,6 @@ export const lookupTraceRootsQueryPageDefault = 1;
 export const lookupTraceRootsQueryPageMax = 1000000;
 
 
-
 export const LookupTraceRootsQueryParams = zod.object({
   "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
   "query": zod.coerce.string().min(1).max(lookupTraceRootsQueryQueryMax),
@@ -213,7 +365,6 @@ export const LookupTraceRootsResponse = zod.object({
  * @summary Retrieve only the explicitly selected typed root and its immediate relationships
  */
 export const getTraceRootQueryIdMax = 200;
-
 
 
 export const GetTraceRootQueryParams = zod.object({
@@ -300,7 +451,6 @@ export const GetTraceRootResponse = zod.object({
 export const searchTraceabilityQueryIdMax = 200;
 
 
-
 export const SearchTraceabilityQueryParams = zod.object({
   "mode": zod.enum(['direct', 'ingredient']).optional().describe('Direct follows only matched records; ingredient expands batches sharing the matched raw lots or the immediate batches\' raw lots.'),
   "id": zod.coerce.string().min(1).max(searchTraceabilityQueryIdMax)
@@ -383,7 +533,6 @@ export const listOrdersQueryPageDefault = 1;
 export const listOrdersQueryPageMax = 1000000;
 
 
-
 export const ListOrdersQueryParams = zod.object({
   "page": zod.coerce.number().int().min(1).max(listOrdersQueryPageMax).default(listOrdersQueryPageDefault)
 })
@@ -435,7 +584,6 @@ export const createOrderBodyOrderReceivedAtRegExp = new RegExp('^[0-9]{4}-[0-9]{
 export const createOrderBodyMessageTextMax = 10000;
 
 export const createOrderBodyTakenByMax = 500;
-
 
 
 export const CreateOrderBody = zod.object({
@@ -527,7 +675,6 @@ export const updateOrderBodyTakenByMax = 500;
 export const updateOrderBodyVersionMax = 2147483647;
 
 
-
 export const UpdateOrderBody = zod.object({
   "customerName": zod.string().min(1).max(updateOrderBodyCustomerNameMax).regex(updateOrderBodyCustomerNameRegExp),
   "channel": zod.string().min(1).max(updateOrderBodyChannelMax).regex(updateOrderBodyChannelRegExp),
@@ -573,7 +720,6 @@ export const createProductionBatchBodyBatchIdMax = 200;
 
 export const createProductionBatchBodyLineIdMin = -2147483648;
 export const createProductionBatchBodyLineIdMax = 2147483647;
-
 
 
 export const createProductionBatchBodyExpiryDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
@@ -640,7 +786,6 @@ export const listProductionBatchesQueryShiftMax = 100;
 export const listProductionBatchesQueryPageDefault = 1;
 
 
-
 export const ListProductionBatchesQueryParams = zod.object({
   "state": zod.enum(['draft', 'complete_unapproved', 'approved', 'returned', 'legacy_unknown']).optional(),
   "batchNumber": zod.coerce.string().max(listProductionBatchesQueryBatchNumberMax).optional(),
@@ -698,7 +843,6 @@ export const lookupRegistrationLotsQueryPageDefault = 1;
 export const lookupRegistrationLotsQueryPageMax = 1000000;
 
 
-
 export const LookupRegistrationLotsQueryParams = zod.object({
   "query": zod.coerce.string().max(lookupRegistrationLotsQueryQueryMax).optional(),
   "page": zod.coerce.number().int().min(1).max(lookupRegistrationLotsQueryPageMax).default(lookupRegistrationLotsQueryPageDefault)
@@ -734,7 +878,6 @@ export const ReviewProductionBatchParams = zod.object({
 
 
 export const reviewProductionBatchBodyReasonMax = 1000;
-
 
 
 export const ReviewProductionBatchBody = zod.object({
@@ -791,7 +934,6 @@ export const updateProductionBatchBodyLineIdMin = -2147483648;
 export const updateProductionBatchBodyLineIdMax = 2147483647;
 
 export const updateProductionBatchBodyNotesMax = 10000;
-
 
 
 export const UpdateProductionBatchBody = zod.object({
@@ -961,7 +1103,6 @@ export const updateUserAccessBodyVersionMin = 0;
 export const updateUserAccessBodyReasonMax = 1000;
 
 
-
 export const UpdateUserAccessBody = zod.object({
   "role": zod.enum(['production', 'supervisor', 'sales', 'quality', 'manager', 'admin']),
   "active": zod.boolean(),
@@ -994,5 +1135,4 @@ export const UpdateUserAccessResponse = zod.object({
 export const HealthCheckResponse = zod.object({
   "status": zod.string()
 })
-
 

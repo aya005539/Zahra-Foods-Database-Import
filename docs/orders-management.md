@@ -1,11 +1,169 @@
 # Orders Management
 
+## Current reservation workflow
+
+The earlier safety-gate investigation below is historical. The user subsequently
+confirmed that committed quantities include reservations, active admins may
+approve/create, approval creates reservations and commits once, and cancellation
+is limited to unstarted/unlinked reservations. Completion releases nothing.
+See [Reservation approval](reservation-approval.md) for the implemented behavior,
+verification, and remaining limitations.
+
 Orders is part of the existing Production application at `/orders`, with the same
 sign-in, shell and API. The order workflow reads `orders`, never `whatsapp_orders`;
 the capacity tab separately reads existing production lines and schedules.
 No migrations, imports, backfills, seeds or order-to-line associations are used.
 
+## Production Reservations safety gate
+
+Orders now also includes a Production Reservations tab; no new navigation
+destination was added. Existing order entry/edit and Capacity Management remain.
+Application orders with a product, positive plain-decimal quantity, and status
+`new`, `reserved`, or `in_production` expose **Suggest Production Plan**.
+This is only a structural entry point: final eligibility is unverified. It opens
+an explanation, not an allocation or an unscheduled-total calculation.
+
+- `GET /api/reservations?page=1` reads existing reservation/order/schedule/line
+  relationships. Pages contain 25 rows, ordered by reservation UUID with count
+  and rows from one statement. Reserved kilograms remain exact decimal strings;
+  dates remain date-only. Each schedule ID remains distinct.
+- Viewing reuses capacity visibility, not newly invented reservation roles.
+  Active admins see all records; other active staff need assigned lines and
+  see only those lines. Access reloads on each request. Missing schedules are
+  visible only to admins; missing orders are labelled unavailable, not linked.
+  Missing names/dates are not invented. Database failures return errors, not
+  empty success. Client polling/focus refresh and denied-state handling hide
+  previously loaded data on failure.
+- `GET /api/reservations/planning-status` reports `available: false`.
+- `POST /api/reservations` and
+  `POST /api/reservations/{reservationId}/cancel` always reject accessible,
+  same-origin JSON requests with HTTP 409 and stable code
+  `RESERVATION_ACCOUNTING_UNVERIFIED`. Normal 401/403 failures remain; cancellation
+  returns 404 for missing/out-of-scope records and 400 for malformed IDs.
+  Request bodies cannot override the gate and are deliberately not interpreted
+  as a future writable contract. There is no enabled approval endpoint.
+- These routes perform SELECTs only: no reservation, commitment, order status,
+  batch, consumption, traceability, or audit writes. No migrations or changes to
+  `whatsapp_orders` were made.
+
+### Decisions required before planning can be enabled
+
+Verify whether stored committed quantities already include reservations, which
+statuses consume/release capacity, cancellation after production/batch links,
+reservation creator/reviewer/approver roles, and authorization/lifecycle rules.
+Product-to-line eligibility, deadlines, planning horizon/calendar, balancing
+policy and plan grouping are also not established. Do not infer these from
+empty reservation tables. Balanced allocation, confirmation, approval and
+cancellation are deferred, including their concurrency/idempotency testing.
+
+Read-only development reinspection on 2026-10-20 found 26 schedules, 2 over
+capacity and 0 reservations. These are development snapshots, not production
+guarantees. No production database inspection was performed for this work.
+
+Verification: `pnpm --filter @workspace/api-spec run codegen` and
+`pnpm run typecheck` passed. The command
+`pnpm --filter @workspace/api-server exec tsx --test src/routes/reservations.test.ts src/routes/capacity.test.ts src/lib/orders.test.ts src/lib/production-access.test.ts`
+passed 10 tests. Reservation SQL tests use SELECT-only generated fixtures,
+including exact quantities, paging, missing relations, all visible staff roles,
+revoked scope/inactive access, errors and direct blocked requests. SQL guards
+reject writes, and blocked requests leave fixture results unchanged. Existing
+order regression tests use session-local temporary tables rolled back at end.
+
+Browser verification passed with intercepted, isolated session/API responses:
+desktop and 390px mobile tabs, keyboard-opened planning explanation, structural
+order eligibility, disabled actions with no mutation requests, exact displayed
+quantities, missing relationships, pagination, and 500/403 states hiding prior
+rows. This was not real-login end-to-end testing. Capacity remained reachable,
+but its unmocked requests returned 401 in that fixture session; actual capacity
+data was verified by the API regression suite, not that browser run. Real
+production authentication and reservation writes remain untested.
+
 ## Capacity Management
+
+### Accounting investigation follow-up (2026-10-20)
+
+The user requested an accounting fix only if the inclusion rule can be verified.
+Reinspection did not establish that rule; no accounting implementation or schema
+change was made. The safety gate remains closed, not a completed planning workflow.
+
+Evidence:
+- The importer copies workbook schedule values; it does not calculate commitments
+  from orders. No original XLSX/CSV was found under attached_assets for comparison.
+- The current capacity query reads stored committed_kg and computes
+  capacity_kg - committed_kg using PostgreSQL numeric arithmetic.
+- Live development schema shows an ordinary nullable numeric committed column,
+  not a generated value. There are no public non-internal triggers or rules, nor
+  public functions/procedures referencing committed_kg or production_reservations.
+- Development has 26 schedules, zero reservations and zero reservation-batch links.
+  Schedule 15 is 350 capacity / 420 committed; schedule 20 is 300 / 335.
+  These over-capacity historical values were not changed.
+- No automatic inclusion of reservation quantities exists in the inspected
+  application. That does not prove imported commitments exclude the demand for
+  orders that could later receive reservations, or rule out external/manual writers.
+
+Required evidence before enabling:
+1. The original schedule workbook or commitment ledger, with the source and
+   as-of time of each committed quantity, and identification of any external or
+   manual process maintaining it.
+2. A per-schedule reconciliation: schedule ID, stored committed kg, included
+   order/reference IDs and quantities, evidence reference, and unresolved kg.
+   Do not require totals from reservation rows to match when those rows are empty.
+   Unverified demand must not be reserved a second time.
+3. An accountable planner's confirmation of whether commitments are an inclusive
+   total or an exclusive baseline, which reservation statuses consume capacity,
+   and what approval, production, completion and cancellation do to that load.
+4. Confirmation of creator/approver/canceller roles and handling of partially
+   produced reservations. Product/line eligibility and balancing rules remain
+   prerequisites for a useful planning workflow.
+
+Further record inspection found only one application order marked
+not_applicable for reconciliation, no imported order reconciliation evidence in
+orders, and no schedule/capacity/reservation audit entries under those entity
+names. The attached proposed database decisions explicitly prohibit assuming
+historical order inclusion and propose Orders/Capacity coordination with the
+factory. That proposal does not identify or verify who maintains commitments.
+
+Who must confirm (responsibilities to be designated, not inferred app roles):
+- The project/business owner should identify the authoritative source and the
+  actual person or process maintaining committed quantities.
+- That source custodian should supply the original ledger/workbook, update
+  procedure and as-of dates, including any external imports or manual adjustments.
+- A factory planning representative authorized by the business owner should
+  validate per-schedule included demand and lifecycle/release rules; the relevant
+  order-record custodian should corroborate the order/reference links.
+- The business owner must approve reservation permissions and cancellation policy.
+No named person, app role, or team member is established as that authority by
+the available evidence. Preserve the gate until these confirmations are supplied.
+
+Safe alternatives, conditional on that evidence:
+- Inclusive total: remaining = capacity - committed. Never subtract reservation
+  totals again; future changes must maintain the inclusive total atomically.
+- Verified exclusive baseline: remaining = capacity - baseline - consuming
+  reservations. Do not increment that baseline for the same reservations.
+  Introducing provenance storage would need a separately explained and approved
+  schema change. Never relabel unexplained imported values as a verified baseline.
+In either model, count each reservation once by schedule ID, not once per batch
+allocation, and verify retries, concurrency and lifecycle transitions before writes.
+
+Renewed verification:
+- `pnpm run typecheck`: passed across the workspace.
+- `pnpm --filter @workspace/api-server exec tsx --test src/routes/reservations.test.ts src/routes/capacity.test.ts src/lib/orders.test.ts src/lib/production-access.test.ts`:
+  10 passed, 0 failed.
+- Browser follow-up passed desktop and 390px mobile checks with intercepted
+  auth/access/data responses: keyboard opening, eligibility, disabled actions,
+  exact reservation quantities, missing links, and 500/403 hiding previously
+  shown data. No reservation mutation requests occurred.
+- Capacity GETs were mocked in this follow-up, resolving the earlier fixture
+  gap: line selection worked and displayed 100.000 - 40.250 = 59.750 kg.
+  This is UI verification, not a real authenticated backend integration test.
+- Successful reservation creation/approval/cancellation were intentionally NOT
+  tested because accounting verification did not pass. Real production data,
+  real login, and future concurrency/idempotency behavior remain unverified.
+
+Only documentation changed in this follow-up. No operational records, historical
+values, whatsapp_orders, application logic, permissions or database schema changed.
+
+### Capacity view behavior
 
 The `/orders` destination defaults to Orders and includes a Capacity Management
 tab. Switching tabs retains the order page and in-memory capacity filters.

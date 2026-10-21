@@ -12,7 +12,9 @@ import { ACCESS_REFRESH_MS, retryPolicy } from '@/app/session';
 import { ErrorPanel, Quantity, Recorded, Value, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CapacityPanel, EMPTY_CAPACITY_FILTERS, type CapacityFilters } from './capacity-panel';
-import { canEditOrders, isImportedOrder, orderHref } from './order-shared';
+import { canEditOrders, canSuggestPlan, isImportedOrder, orderHref } from './order-shared';
+import { ReservationsPanel } from './reservations-panel';
+import { SuggestPlan } from './plan-builder';
 
 function parsePage(search: string) {
   const p = Number(new URLSearchParams(search).get('page'));
@@ -28,12 +30,13 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
   const search = useSearch();
   const [, navigate] = useLocation();
   const page = parsePage(search);
-  const tab = new URLSearchParams(search).get('tab') === 'capacity' ? 'capacity' : 'orders';
+  const requestedTab = new URLSearchParams(search).get('tab');
+  const tab = requestedTab === 'capacity' || requestedTab === 'reservations' ? requestedTab : 'orders';
   const [capFilters, setCapFilters] = useState<CapacityFilters>(EMPTY_CAPACITY_FILTERS);
   const switchTab = (t: string) => {
     const sp = new URLSearchParams();
     if (page > 1) sp.set('page', String(page));
-    if (t === 'capacity') sp.set('tab', 'capacity');
+    if (t === 'capacity' || t === 'reservations') sp.set('tab', t);
     const qs = sp.toString();
     navigate(qs ? `/orders?${qs}` : '/orders');
   };
@@ -109,6 +112,7 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
                     <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{o.workflowStatus}</p>
                   </div>
                 </Link>
+                {canSuggestPlan(o) ? <SuggestPlan order={o} /> : null}
               </li>
             ))}
           </ul>
@@ -130,9 +134,10 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <PageHeader eyebrow="Zahra Foods / Orders" title="Orders" description="Sales staff manually record customer orders received through WhatsApp or phone. No messages are imported automatically. Imported historical orders are read-only." />
       <Tabs value={tab} onValueChange={switchTab} className="space-y-6">
-        <TabsList aria-label="Orders sections" data-testid="tabs-orders">
+        <TabsList aria-label="Orders sections" data-testid="tabs-orders" className="h-auto flex flex-wrap justify-start">
           <TabsTrigger value="orders" className="min-h-9" data-testid="tab-orders">Orders</TabsTrigger>
           <TabsTrigger value="capacity" className="min-h-9" data-testid="tab-capacity">Capacity Management</TabsTrigger>
+          <TabsTrigger value="reservations" className="min-h-9" data-testid="tab-reservations">Production Reservations</TabsTrigger>
         </TabsList>
         <TabsContent value="orders" className="space-y-6">
       {canCreate ? (
@@ -144,6 +149,9 @@ function OrderList({ canCreate }: { canCreate: boolean }) {
         </TabsContent>
         <TabsContent value="capacity">
           {tab === 'capacity' ? <CapacityPanel filters={capFilters} onChange={setCapFilters} /> : null}
+        </TabsContent>
+        <TabsContent value="reservations">
+          {tab === 'reservations' ? <ReservationsPanel /> : null}
         </TabsContent>
       </Tabs>
     </div>

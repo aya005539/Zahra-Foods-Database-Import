@@ -62,6 +62,11 @@ export async function saveOrder(db: OrderDb, subject: string, raw: unknown, id?:
     before = await readOrder(db, id);
     if (before.origin !== "application") throw new OrderError(403, "Historical orders are read-only.");
     if (!("version" in input) || before.version !== input.version) throw new OrderError(409, "This order changed. Reload the latest order before saving.");
+    const reserved = (await db.query(`SELECT count(*)::int AS n,COALESCE(sum(reserved_qty_kg),0)>$2::numeric AS exceeds
+      FROM production_reservations WHERE order_id=$1 AND status<>'cancelled'`,[id,input.requestedQtyKg])).rows[0];
+    if (reserved.exceeds || (reserved.n>0 && before.requestedProduct!==input.requestedProduct.trim())) {
+      throw new OrderError(409,"Order quantity cannot fall below reserved quantities, and a reserved product cannot be changed.");
+    }
     await db.query(`UPDATE orders SET customer_name=$1,channel=$2,requested_product=$3,
       requested_qty_kg=$4,order_received_at=$5::timestamp,message_text=$6,taken_by=$7,
       version=version+1,updated_at=clock_timestamp() WHERE order_id=$8`, [...values, id]);

@@ -173,6 +173,15 @@ all suggested technical choices, or teammates' API contracts.
 
 ## How to review / test this planning task
 
+Reservation safety decision (2026-10-20): Orders may expose recorded reservations
+and a blocked Suggest Production Plan entry point, but no capacity accounting
+model is approved. Keep creation, approval and cancellation disabled until
+committed-quantity inclusion, consuming/releasing statuses, reservation roles,
+and cancellation rules are verified with the user. Compatibility, balancing,
+horizon/calendar, deadlines and grouping remain undecided. See
+`docs/orders-management.md` for the read-only implementation and verification
+limits; it does not authorize any migrations or operational changes.
+
 1. Read the reuse table against the two SQL definition files (do not execute them).
 2. In the development database viewer, inspect table columns/constraints and row
    counts; expect 14 public tables, 157 original rows and empty added tables.

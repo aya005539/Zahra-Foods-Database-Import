@@ -43,6 +43,7 @@ import type {
   ListOrdersParams,
   ListProductionBatches200,
   ListProductionBatchesParams,
+  ListReservationsParams,
   LookupRegistrationLotsParams,
   LookupTraceRootsParams,
   ManagedFinishedLot,
@@ -52,6 +53,14 @@ import type {
   ProductionBatch,
   ProductionContext,
   RegistrationLots,
+  ReservationApproval,
+  ReservationCancellation,
+  ReservationCancellationResult,
+  ReservationDemand,
+  ReservationGate,
+  ReservationList,
+  ReservationPlanInput,
+  ReservationPlanPreview,
   SearchTraceabilityParams,
   TraceRoots,
   TraceSearch
@@ -83,6 +92,558 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListReservationsUrl = (params?: ListReservationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reservations?${stringifiedParams}` : `/api/reservations`
+}
+
+export const listReservations = async (params?: ListReservationsParams, options?: Parameters<typeof customFetch>[1]): Promise<ReservationList> => {
+
+  return customFetch<ReservationList>(getListReservationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReservationsQueryKey = (params?: ListReservationsParams,) => {
+    return [
+    `/api/reservations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<void>>(params?: ListReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReservationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReservations>>> = ({ signal }) => listReservations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReservationsQueryResult = NonNullable<Awaited<ReturnType<typeof listReservations>>>
+export type ListReservationsQueryError = ErrorType<void>
+
+
+
+export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<void>>(
+ params?: ListReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReservationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateReservationUrl = () => {
+
+
+
+
+  return `/api/reservations`
+}
+
+/**
+ * Admin direct creation uses the same atomic approval operation as a reviewed plan.
+ */
+export const createReservation = async (reservationPlanInput: ReservationPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<ReservationApproval> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReservationApproval>(getCreateReservationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reservationPlanInput)
+  }
+);}
+
+
+
+
+
+export const getCreateReservationMutationKey = () => ['createReservation'] as const;
+
+export const getCreateReservationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReservation>>, TError,CreateReservationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createReservation>>, TError,CreateReservationMutationVariables, TContext> => {
+
+const mutationKey = getCreateReservationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReservation>>, CreateReservationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createReservation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateReservationMutationResult = NonNullable<Awaited<ReturnType<typeof createReservation>>>
+    export type CreateReservationMutationBody = BodyType<ReservationPlanInput>
+    export type CreateReservationMutationError = ErrorType<void>
+    export type CreateReservationMutationVariables = {data: BodyType<ReservationPlanInput>}
+
+    export const useCreateReservation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReservation>>, TError,CreateReservationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createReservation>>,
+        TError,
+        CreateReservationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateReservationMutationOptions(options));
+    }
+
+export const getCancelReservationUrl = (reservationId: string,) => {
+
+
+
+
+  return `/api/reservations/${reservationId}/cancel`
+}
+
+export const cancelReservation = async (reservationId: string,
+    reservationCancellation: ReservationCancellation, options?: Parameters<typeof customFetch>[1]): Promise<ReservationCancellationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReservationCancellationResult>(getCancelReservationUrl(reservationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reservationCancellation)
+  }
+);}
+
+
+
+
+
+export const getCancelReservationMutationKey = () => ['cancelReservation'] as const;
+
+export const getCancelReservationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelReservation>>, TError,CancelReservationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelReservation>>, TError,CancelReservationMutationVariables, TContext> => {
+
+const mutationKey = getCancelReservationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelReservation>>, CancelReservationMutationVariables> = (props) => {
+          const {reservationId,data} = props ?? {};
+
+          return  cancelReservation(reservationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelReservationMutationResult = NonNullable<Awaited<ReturnType<typeof cancelReservation>>>
+    export type CancelReservationMutationBody = BodyType<ReservationCancellation>
+    export type CancelReservationMutationError = ErrorType<void>
+    export type CancelReservationMutationVariables = {reservationId: string;data: BodyType<ReservationCancellation>}
+
+    export const useCancelReservation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelReservation>>, TError,CancelReservationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelReservation>>,
+        TError,
+        CancelReservationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelReservationMutationOptions(options));
+    }
+
+export const getGetReservationPlanningStatusUrl = () => {
+
+
+
+
+  return `/api/reservations/planning-status`
+}
+
+export const getReservationPlanningStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReservationGate> => {
+
+  return customFetch<ReservationGate>(getGetReservationPlanningStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReservationPlanningStatusQueryKey = () => {
+    return [
+    `/api/reservations/planning-status`
+    ] as const;
+    }
+
+
+export const getGetReservationPlanningStatusQueryOptions = <TData = Awaited<ReturnType<typeof getReservationPlanningStatus>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReservationPlanningStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReservationPlanningStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReservationPlanningStatus>>> = ({ signal }) => getReservationPlanningStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReservationPlanningStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetReservationPlanningStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getReservationPlanningStatus>>>
+export type GetReservationPlanningStatusQueryError = ErrorType<void>
+
+
+
+export function useGetReservationPlanningStatus<TData = Awaited<ReturnType<typeof getReservationPlanningStatus>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReservationPlanningStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetReservationPlanningStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewReservationPlanUrl = () => {
+
+
+
+
+  return `/api/reservation-plans/preview`
+}
+
+export const previewReservationPlan = async (reservationPlanInput: ReservationPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<ReservationPlanPreview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReservationPlanPreview>(getPreviewReservationPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reservationPlanInput)
+  }
+);}
+
+
+
+
+
+export const getPreviewReservationPlanMutationKey = () => ['previewReservationPlan'] as const;
+
+export const getPreviewReservationPlanMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewReservationPlan>>, TError,PreviewReservationPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewReservationPlan>>, TError,PreviewReservationPlanMutationVariables, TContext> => {
+
+const mutationKey = getPreviewReservationPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewReservationPlan>>, PreviewReservationPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewReservationPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewReservationPlanMutationResult = NonNullable<Awaited<ReturnType<typeof previewReservationPlan>>>
+    export type PreviewReservationPlanMutationBody = BodyType<ReservationPlanInput>
+    export type PreviewReservationPlanMutationError = ErrorType<void>
+    export type PreviewReservationPlanMutationVariables = {data: BodyType<ReservationPlanInput>}
+
+    export const usePreviewReservationPlan = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewReservationPlan>>, TError,PreviewReservationPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof previewReservationPlan>>,
+        TError,
+        PreviewReservationPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewReservationPlanMutationOptions(options));
+    }
+
+export const getApproveReservationPlanUrl = () => {
+
+
+
+
+  return `/api/reservation-plans/approve`
+}
+
+export const approveReservationPlan = async (reservationPlanInput: ReservationPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<ReservationApproval> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReservationApproval>(getApproveReservationPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reservationPlanInput)
+  }
+);}
+
+
+
+
+
+export const getApproveReservationPlanMutationKey = () => ['approveReservationPlan'] as const;
+
+export const getApproveReservationPlanMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveReservationPlan>>, TError,ApproveReservationPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveReservationPlan>>, TError,ApproveReservationPlanMutationVariables, TContext> => {
+
+const mutationKey = getApproveReservationPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveReservationPlan>>, ApproveReservationPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  approveReservationPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveReservationPlanMutationResult = NonNullable<Awaited<ReturnType<typeof approveReservationPlan>>>
+    export type ApproveReservationPlanMutationBody = BodyType<ReservationPlanInput>
+    export type ApproveReservationPlanMutationError = ErrorType<void>
+    export type ApproveReservationPlanMutationVariables = {data: BodyType<ReservationPlanInput>}
+
+    export const useApproveReservationPlan = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveReservationPlan>>, TError,ApproveReservationPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveReservationPlan>>,
+        TError,
+        ApproveReservationPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveReservationPlanMutationOptions(options));
+    }
+
+export const getGetReservationDemandUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/reservation-plans/orders/${orderId}`
+}
+
+export const getReservationDemand = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<ReservationDemand> => {
+
+  return customFetch<ReservationDemand>(getGetReservationDemandUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReservationDemandQueryKey = (orderId: string,) => {
+    return [
+    `/api/reservation-plans/orders/${orderId}`
+    ] as const;
+    }
+
+
+export const getGetReservationDemandQueryOptions = <TData = Awaited<ReturnType<typeof getReservationDemand>>, TError = ErrorType<void>>(orderId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReservationDemand>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReservationDemandQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReservationDemand>>> = ({ signal }) => getReservationDemand(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReservationDemand>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetReservationDemandQueryResult = NonNullable<Awaited<ReturnType<typeof getReservationDemand>>>
+export type GetReservationDemandQueryError = ErrorType<void>
+
+
+
+export function useGetReservationDemand<TData = Awaited<ReturnType<typeof getReservationDemand>>, TError = ErrorType<void>>(
+ orderId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReservationDemand>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetReservationDemandQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListFinishedLotsUrl = () => {
 

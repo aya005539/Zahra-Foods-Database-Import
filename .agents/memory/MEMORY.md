@@ -1,3 +1,4 @@
 - [Production company policies](production-policies.md) — confirmed entry, approval, draft, correction and timezone rules; do not infer missing details.
 - [API contract composition](api-contract-toolchain.md) — strict request objects and YAML composition need runtime validation with the installed generator.
 - [Recall evidence boundaries](recall-evidence-policy.md) — summaries are authorized recorded evidence, not verified shipments or exhaustive recall coverage.
+- [PostgreSQL race-test isolation](postgres-race-tests.md) — shared disposable fixtures and fresh activity snapshots are needed for real cross-session race verification.

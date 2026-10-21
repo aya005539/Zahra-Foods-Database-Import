@@ -176,6 +176,28 @@ backfills and schedule editing from the capacity view.
 committed load or normalize historical schedule evidence. Changes to these
 business rules require separate authorization.
 
+
+## Reservation planning safety policy
+
+Committed production quantities include existing production reservations.
+Available capacity is capacity minus committed; never subtract reservations
+again. The project owner/admin may create reservations and approve production
+plans subject to capacity validation; over-capacity reservations must be rejected.
+
+**Why:** The user explicitly confirmed inclusion and admin authorization on
+2026-10-20, superseding the earlier unresolved inclusion question.
+
+Approval creates reservations and commits capacity once; proposed plans hold
+nothing. Admin cancellation releases capacity only for unstarted reservations
+with no batch links. Completion releases nothing.
+
+**Why:** The user explicitly accepted these lifecycle rules on 2026-10-20.
+
+**How to apply:** Do not ask these settled accounting/lifecycle questions again.
+Use verified active admin access, not an inferred owner identity. Which historical
+orders are already covered remains unverified: preserve them and keep
+whatsapp_orders read-only, never automatically reserve historical demand.
+
 ## Raw-material consumption evidence
 
 New registrations require at least one lot and a positive consumed quantity per
