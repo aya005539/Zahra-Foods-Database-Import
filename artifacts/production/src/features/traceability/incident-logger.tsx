@@ -137,7 +137,7 @@ function IncidentForm() {
   const saveDenied = useRefreshAccessOnDenied(saveErr, saveErr !== null);
 
   const changeType = (t: TargetType | '') => { setType(t); setQuery(''); setPage(1); setTarget(null); setTargetsOpen(!!t); };
-  const changeQuery = (q: string) => { setQuery(q); setPage(1); setTargetsOpen(true); };
+  const changeQuery = (q: string) => { setQuery(q); setTarget(null); setPage(1); setTargetsOpen(true); };
 
   const missing = {
     type: !type, target: !target, issue: !issue, action: !action, status: !status,
@@ -161,7 +161,7 @@ function IncidentForm() {
       pending.current = null;
       if (mounted.current) {
         setSaved(res);
-        setTarget(null); setIssue(''); setAction(''); setStatus(''); setTouched(false);
+        setTarget(null); setQuery(''); setPage(1); setIssue(''); setAction(''); setStatus(''); setTouched(false);
         setTargetsOpen(false);
       }
       void qc.invalidateQueries({ queryKey: getListQualityIncidentsQueryKey() });
@@ -200,9 +200,12 @@ function IncidentForm() {
               onFocus={() => setTargetsOpen(true)} onClick={() => setTargetsOpen(true)}
               onChange={(e) => changeQuery(e.target.value)} aria-controls={targetsOpen ? ids.list : undefined} aria-expanded={targetsOpen}
               placeholder={type ? `Search ${TARGET_LABEL[type].toLowerCase()} IDs or names` : 'Choose a target type first'}
-              className={`${fieldCls} pl-9 font-mono`} data-testid="input-incident-target-search" />
+              className={`${fieldCls} pl-9 pr-16 font-mono`} data-testid="input-incident-target-search" />
+            {query || target ? <button type="button" disabled={saving} aria-label="Clear target ID"
+              onClick={() => { changeQuery(''); searchRef.current?.focus(); }}
+              className={`absolute right-2 top-1/2 min-h-9 -translate-y-1/2 rounded-sm px-2 text-xs font-semibold text-primary hover:bg-muted disabled:opacity-60 ${focusRing}`}
+              data-testid="button-incident-clear-target">Clear</button> : null}
           </div>
-          {target ? <p className="mt-2 text-sm" data-testid="text-incident-selected">Selected: <span className="font-mono font-semibold">{target}</span> <button type="button" disabled={saving} onClick={() => setTarget(null)} className={`ml-2 rounded-sm text-xs font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid="button-incident-clear-target">Clear</button></p> : null}
           {err('target', 'Choose a target record from the list.')}
           {targetsOpen && <div id={ids.list} className="mt-2" aria-live="polite" aria-busy={targets.kind === 'loading'}>
             {targets.kind === 'idle' ? null : targets.kind === 'error' ? (
@@ -221,7 +224,7 @@ function IncidentForm() {
                     const on = target === o.id;
                     return (
                       <li key={`${o.type}:${o.id}`}>
-                        <button type="button" role="radio" aria-checked={on} disabled={saving || targets.kind !== 'done' || o.type !== type} onClick={() => { setTarget(o.id); searchRef.current?.focus(); setTargetsOpen(false); }} data-testid={`option-incident-target-${o.id}`}
+                        <button type="button" role="radio" aria-checked={on} disabled={saving || targets.kind !== 'done' || o.type !== type} onClick={() => { setTarget(o.id); setQuery(o.id); setPage(1); searchRef.current?.focus(); setTargetsOpen(false); }} data-testid={`option-incident-target-${o.id}`}
                           className={`flex w-full flex-wrap items-baseline gap-x-3 px-3 py-2 text-left text-sm transition-colors ${on ? 'bg-primary/10' : 'hover:bg-muted/60'} ${focusRing}`}>
                           <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full border-2 ${on ? 'border-primary bg-primary' : 'border-muted-foreground'}`} />
                           <span className="font-mono font-semibold">{o.id}</span>
