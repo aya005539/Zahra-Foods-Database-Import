@@ -19,6 +19,13 @@ export interface TraceBatch {
   lineName: string | null;
   /** @nullable */
   producedAt: string | null;
+  /** @nullable */
+  shift?: string | null;
+  /**
+     * Recorded production output in kilograms; not an allocation to finished lots.
+     * @nullable
+     */
+  quantityKg?: string | null;
   ingredients: TraceRawLot[];
   finishedLots: TraceFinishedLot[];
   warnings: TraceWarning[];

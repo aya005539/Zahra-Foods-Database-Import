@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { Search } from 'lucide-react';
 import {
@@ -12,10 +12,9 @@ import { useDocumentTitle } from '@/shared/ui/use-document-title';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { IngredientTracing } from './ingredient-tracing';
 import { subscribeFinishedLotsChanged } from '@/features/finished-lots/changes';
 import { TraceSummaryList } from './trace-summary';
+import { DATE_RANGE_LABEL, TRACE_TZ, rankMatches, type DateRange } from './search-model';
 import { ErrorPanel, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
 
 export const TRACE_ID_MAX = 200;
@@ -35,6 +34,7 @@ function Traceability({ access }: { access: AccessContext }) {
   const [draft, setDraft] = useState('');
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<State>({ kind: 'initial' });
+  const [range, setRange] = useState<DateRange>('all');
   const seq = useRef(0);
   const ctrl = useRef<AbortController | null>(null);
   const ids = { input: useId(), err: useId() };
@@ -92,17 +92,9 @@ function Traceability({ access }: { access: AccessContext }) {
           <p>Traceability results stay hidden until an administrator assigns you to at least one active line.</p>
         </Notice>
       ) : (
-        <Tabs defaultValue="search" className="space-y-6">
-          <TabsList aria-label="Traceability views" className="h-auto w-full justify-start sm:w-auto" data-testid="tabs-traceability">
-            <TabsTrigger value="search" className={`min-h-10 flex-1 px-4 font-semibold sm:flex-none ${focusRing}`} data-testid="tab-unified-search">Unified Search</TabsTrigger>
-            <TabsTrigger value="tracing" className={`min-h-10 flex-1 px-4 font-semibold sm:flex-none ${focusRing}`} data-testid="tab-ingredient-tracing">Ingredient Tracing</TabsTrigger>
-          </TabsList>
-          <TabsContent value="tracing" className="mt-0">
-            <IngredientTracing access={access} />
-          </TabsContent>
-          <TabsContent value="search" forceMount className="mt-0 space-y-8 data-[state=inactive]:hidden">
+        <div className="space-y-8">
           <form onSubmit={submit} role="search" aria-label="Traceability search" noValidate className="rounded-md border border-card-border bg-card p-5 sm:p-6" data-testid="form-trace-search">
-            <label htmlFor={ids.input} className="sr-only">Search by ID or name</label>
+            <label htmlFor={ids.input} className="sr-only">Search by lot or batch number, customer name, or product name</label>
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 id={ids.input}
@@ -113,7 +105,7 @@ function Traceability({ access }: { access: AccessContext }) {
                 aria-describedby={inputError ? ids.err : undefined}
                 aria-invalid={!!inputError}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="Search by ID, material name, product name, or customer..."
+                placeholder="Search by Lot / Batch No. (e.g., B-0093), Customer Name, or Product Name..."
                 data-testid="input-trace-id"
                 className={`block min-h-11 w-full flex-1 rounded-md border-2 border-input bg-background px-3 font-mono text-base text-foreground ${focusRing}`}
               />
@@ -124,6 +116,16 @@ function Traceability({ access }: { access: AccessContext }) {
             {inputError ? (
               <p id={ids.err} role="alert" className="mt-3 text-sm font-semibold text-destructive" data-testid="text-trace-input-error">{inputError}</p>
             ) : null}
+            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Production date filter" data-testid="group-date-filter">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Production date</span>
+              {(Object.keys(DATE_RANGE_LABEL) as DateRange[]).map((r) => (
+                <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} data-testid={`button-date-${r}`}
+                  className={`min-h-8 rounded-full border px-3 text-xs font-semibold transition-colors ${range === r ? 'border-primary bg-primary text-primary-foreground' : 'border-card-border bg-background hover:bg-muted'} ${focusRing}`}>
+                  {DATE_RANGE_LABEL[r]}
+                </button>
+              ))}
+              <span className="text-xs text-muted-foreground">({TRACE_TZ} days)</span>
+            </div>
           </form>
 
           <div aria-live="polite" aria-busy={state.kind === 'loading'}>
@@ -148,32 +150,40 @@ function Traceability({ access }: { access: AccessContext }) {
                 )}
               </ErrorPanel>
             ) : (
-              <Results data={state.data} />
+              <Results data={state.data} range={range} />
             )}
           </div>
-          </TabsContent>
-        </Tabs>
+        </div>
       )}
     </div>
   );
 }
 
-function Results({ data }: { data: TraceSearch }) {
+function Results({ data, range }: { data: TraceSearch; range: DateRange }) {
+  const rows = useMemo(() => rankMatches(data, range), [data, range]);
+  const hidden = data.matches.length - rows.length;
   return (
     <section aria-labelledby="trace-results-title" className="space-y-5" data-testid="section-trace-results">
       <h2 id="trace-results-title" className="text-xl font-semibold">
-        {data.matches.length === 0 ? 'No match' : `${data.matches.length} ${data.matches.length === 1 ? 'match' : 'matches'}`} for{' '}
+        {rows.length === 0 ? 'No match' : `${rows.length} ${rows.length === 1 ? 'match' : 'matches'}`} for{' '}
         <span className="font-mono">{data.query}</span>
+        {range !== 'all' ? <span className="ml-2 text-sm font-normal text-muted-foreground">· {DATE_RANGE_LABEL[range]} by production date</span> : null}
       </h2>
-      {data.matches.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="rounded-md border border-dashed border-card-border bg-card px-5 py-6" data-testid="status-trace-empty">
           <p className="font-semibold">Nothing found</p>
-          <p className="text-sm text-muted-foreground">No lot, batch, product, material or customer matches <span className="font-mono">{data.query}</span>.</p>
+          <p className="text-sm text-muted-foreground">
+            {hidden > 0
+              ? `${hidden} ${hidden === 1 ? 'match is' : 'matches are'} outside ${DATE_RANGE_LABEL[range]} or ${hidden === 1 ? 'has' : 'have'} no recorded production date. Choose All Time to see ${hidden === 1 ? 'it' : 'them'}.`
+              : <>No lot, batch, product or customer matches <span className="font-mono">{data.query}</span>.</>}
+          </p>
         </div>
       ) : (
-        <TraceSummaryList data={data} />
+        <>
+          <TraceSummaryList data={data} rows={rows} />
+          {hidden > 0 ? <p className="text-sm text-muted-foreground" data-testid="text-trace-hidden">{hidden} more {hidden === 1 ? 'match' : 'matches'} hidden by the date filter (including unknown production dates).</p> : null}
+        </>
       )}
     </section>
   );
 }
-

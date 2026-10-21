@@ -30,3 +30,17 @@ shared-material impact views, superseding the earlier identical tab behavior.
 
 **How to apply:** Keep both scopes permission-filtered, use recorded links only,
 and do not silently apply the expanded ingredient scope to recall exports.
+
+## Unified entry and safety evidence
+
+The user now requests one search field with summary cards and a per-result full-tree
+action, replacing tab switching. Preserve direct summary versus expanded tree scope.
+Tree reports must retain their explicit evidence boundaries.
+
+**Why:** The single-search request supersedes the earlier two-tab presentation,
+not permission boundaries or the prohibition on inventing historical links.
+
+**How to apply:** Treat each tree action as an exact typed selection. Never infer
+compromised/safe status from expiry, a search match, or absence of warnings.
+Until an authoritative safety-status source is agreed, show Unknown rather than
+false red/green classifications.

@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AlertTriangle, Printer } from 'lucide-react';
+import { useMemo } from 'react';
+import { AlertTriangle, GitBranch, Printer } from 'lucide-react';
 import type { TraceMatch, TraceSearch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { focusRing } from '@/features/batches/batch-shared';
-import { buildRecallReport, recorded } from './recall-model';
-import './recall-report.css';
+import { buildRecallReport } from './recall-model';
+import { RecallReportDialog } from './recall-report';
+import { FullTreeDialog } from './full-tree';
+import { batchQuantityKg, batchShift, productionDay, type RankedMatch } from './search-model';
 
 const TYPE_LABEL: Record<string, string> = {
   raw_lot: 'Raw material lot',
@@ -40,23 +40,29 @@ type Summary = ReturnType<typeof buildMatchSummary>;
 
 const slug = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-export function TraceSummaryList({ data }: { data: TraceSearch }) {
+export function TraceSummaryList({ data, rows }: { data: TraceSearch; rows: RankedMatch[] }) {
   return (
     <ol className="space-y-4" data-testid="list-trace-summary">
-      {data.matches.map((m, i) => <li key={`${m.type}:${m.id}`}><SummaryCard data={data} index={i} /></li>)}
+      {rows.map((r) => <li key={`${r.match.type}:${r.match.id}`}><SummaryCard data={data} index={r.index} day={r.day} /></li>)}
     </ol>
   );
 }
 
-function SummaryCard({ data, index }: { data: TraceSearch; index: number }) {
+const Missing = ({ children = 'Not recorded' }: { children?: string }) => <span className="italic text-muted-foreground">{children}</span>;
+
+function SummaryCard({ data, index, day }: { data: TraceSearch; index: number; day: string | null }) {
   const s = useMemo(() => buildMatchSummary(data, index), [data, index]);
   const key = slug(`${s.match.type}-${s.match.id}`);
+  const multi = s.match.batches.length > 1;
   return (
     <article className="overflow-hidden rounded-md border border-card-border bg-card [overflow-wrap:anywhere]" data-testid={`card-trace-summary-${key}`}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-card-border bg-muted/40 px-5 py-4">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Match · {matchTypeLabel(s.match.type)}</p>
           <h3 className="mt-1 font-mono text-lg font-semibold" data-testid={`text-match-id-${key}`}>{s.match.id}</h3>
+          <p className="mt-1 text-xs text-muted-foreground" data-testid={`text-match-date-${key}`}>
+            Production date{multi ? ' (latest linked batch)' : ''}: {day ? <time dateTime={day} className="font-mono font-semibold text-foreground">{day}</time> : <Missing>Unknown</Missing>}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {s.warnings.length > 0 && (
@@ -65,10 +71,18 @@ function SummaryCard({ data, index }: { data: TraceSearch; index: number }) {
               {s.warnings.length} {s.warnings.length === 1 ? 'warning' : 'warnings'}
             </span>
           )}
-          <SummaryPrint summary={s} testKey={key} />
+          <RecallReportDialog data={data} index={index} testKey={key} trigger={
+            <Button size="sm" variant="outline" className="min-h-9" data-testid={`button-print-report-${key}`}><Printer aria-hidden="true" className="mr-2 h-4 w-4" />Print Recall Report</Button>
+          } />
+          <FullTreeDialog match={s.match} testKey={key} trigger={
+            <Button size="sm" className="min-h-9" data-testid={`button-view-tree-${key}`}><GitBranch aria-hidden="true" className="mr-2 h-4 w-4" />View Full Tree</Button>
+          } />
         </div>
       </header>
-      <div className="px-5 py-4"><SummaryFields s={s} testKey={key} /></div>
+      <div className="space-y-4 px-5 py-4">
+        <LotFields s={s} testKey={key} />
+        <BatchFields s={s} testKey={key} />
+      </div>
       {s.warnings.length > 0 && (
         <details className="border-t border-card-border px-5 py-3" data-testid={`details-warnings-${key}`}>
           <summary className={`cursor-pointer rounded-sm text-sm font-semibold ${focusRing}`}>Show warnings and missing records</summary>
@@ -79,41 +93,30 @@ function SummaryCard({ data, index }: { data: TraceSearch; index: number }) {
   );
 }
 
-const Missing = ({ children }: { children: string }) => <span className="italic text-muted-foreground">{children}</span>;
+const DT = ({ children }: { children: string }) => <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</dt>;
 
-function SummaryFields({ s, testKey }: { s: Summary; testKey?: string }) {
-  const t = (n: string) => (testKey ? `${n}-${testKey}` : undefined);
+function LotFields({ s, testKey }: { s: Summary; testKey: string }) {
+  const many = s.lots.length > 1;
   return (
-    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="min-w-0">
-        <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Finished lot</dt>
-        <dd className="mt-1 space-y-1" data-testid={t('text-summary-lots')}>
+    <dl className="grid gap-4 sm:grid-cols-3">
+      <div className="min-w-0"><DT>Lot ID</DT>
+        <dd className="mt-1 space-y-1" data-testid={`text-summary-lots-${testKey}`}>
           {s.lots.length === 0 ? <Missing>No finished lot recorded</Missing> : s.lots.map(l => (
-            <p key={l.id}><span className="font-mono font-semibold">{l.id}</span>{l.product ? <span className="text-sm text-muted-foreground"> · {l.product}</span> : null}{!l.available ? <span className="text-sm text-muted-foreground"> (record unavailable)</span> : null}</p>
+            <p key={l.id}><span className="font-mono font-semibold">{l.id}</span>{!l.available ? <span className="text-sm text-muted-foreground"> (record unavailable)</span> : null}</p>
           ))}
         </dd>
       </div>
-      <div className="min-w-0">
-        <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Customer</dt>
-        <dd className="mt-1 space-y-1" data-testid={t('text-summary-customers')}>
+      <div className="min-w-0"><DT>Customer</DT>
+        <dd className="mt-1 space-y-1" data-testid={`text-summary-customers-${testKey}`}>
           {s.lots.length === 0 ? <Missing>No customer recorded</Missing> : s.lots.map(l => (
-            <p key={l.id}>{l.customer?.trim() ? <span className="font-semibold">{l.customer}</span> : <Missing>Not recorded</Missing>}{s.lots.length > 1 ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
+            <p key={l.id}>{l.customer?.trim() ? <span className="font-semibold">{l.customer}</span> : <Missing />}{many ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
           ))}
         </dd>
       </div>
-      <div className="min-w-0">
-        <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Shipment Date</dt>
-        <dd className="mt-1 space-y-1" data-testid={t('text-summary-dates')}>
+      <div className="min-w-0"><DT>Shipment Date</DT>
+        <dd className="mt-1 space-y-1" data-testid={`text-summary-dates-${testKey}`}>
           {s.lots.length === 0 ? <Missing>No finished lot recorded</Missing> : s.lots.map(l => (
-            <p key={l.id}>{l.shipDate ? <time dateTime={l.shipDate} className="font-mono font-semibold">{l.shipDate}</time> : <Missing>Not recorded</Missing>}{s.lots.length > 1 ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
-          ))}
-        </dd>
-      </div>
-      <div className="min-w-0">
-        <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Line</dt>
-        <dd className="mt-1 space-y-1" data-testid={t('text-summary-lines')}>
-          {s.lines.length === 0 ? <Missing>No linked batch or line recorded</Missing> : s.lines.map(l => (
-            <p key={l.batchId}>{l.line ? <span className="font-semibold">{l.line}</span> : <Missing>Line not recorded</Missing>}<span className="font-mono text-xs text-muted-foreground"> — batch {l.batchId}</span></p>
+            <p key={l.id}>{l.shipDate ? <time dateTime={l.shipDate} className="font-mono font-semibold">{l.shipDate}</time> : <Missing />}{many ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
           ))}
         </dd>
       </div>
@@ -121,46 +124,35 @@ function SummaryFields({ s, testKey }: { s: Summary; testKey?: string }) {
   );
 }
 
-function PrintBody({ s }: { s: Summary }) {
+/** One row per linked batch; batch output quantities are never summed into finished-lot quantities. */
+function BatchFields({ s, testKey }: { s: Summary; testKey: string }) {
+  const batches = s.match.batches;
+  if (batches.length === 0) return <p className="text-sm" data-testid={`text-summary-lines-${testKey}`}><Missing>No linked batch or line recorded</Missing></p>;
+  const multi = batches.length > 1;
   return (
-    <div className="space-y-4 [overflow-wrap:anywhere]">
-      <p><strong>Selected ID:</strong> {s.match.id}<br /><strong>Selected type:</strong> {matchTypeLabel(s.match.type)}<br /><strong>Resolved search:</strong> {s.query}</p>
-      <table className="w-full table-fixed border-collapse text-left text-sm">
-        <caption className="mb-2 text-left font-semibold">Finished lots and recorded customers ({s.lots.length})</caption>
-        <thead><tr><th scope="col" className="border p-2">Finished lot</th><th scope="col" className="border p-2">Recorded customer</th><th scope="col" className="border p-2">Shipment Date</th></tr></thead>
-        <tbody>{s.lots.length === 0 ? <tr><td colSpan={3} className="border p-2">No finished lot recorded</td></tr> : s.lots.map(l => <tr key={l.id}><td className="border p-2 align-top">{l.id}{!l.available ? ' (record unavailable)' : ''}</td><td className="border p-2 align-top">{recorded(l.customer)}</td><td className="border p-2 align-top">{recorded(l.shipDate)}</td></tr>)}</tbody>
+    <div className="overflow-x-auto rounded-md border border-card-border" data-testid={`text-summary-lines-${testKey}`}>
+      <table className="w-full min-w-[36rem] text-left text-sm">
+        <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
+          <tr>{['Batch', 'Product', 'Line ID', 'Shift', 'Batch output (kg)', 'Production Date'].map(h => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y divide-card-border">
+          {batches.map(b => {
+            const q = batchQuantityKg(b);
+            const d = productionDay(b.producedAt);
+            return (
+              <tr key={b.id} data-testid={`row-summary-batch-${testKey}-${slug(b.id)}`}>
+                <th scope="row" className="px-3 py-2 font-mono font-semibold">{b.id}</th>
+                <td className="px-3 py-2">{b.product?.trim() ? b.product : <Missing />}</td>
+                <td className="px-3 py-2 font-mono">{b.lineId != null ? b.lineId : <Missing />}{b.lineName?.trim() ? <span className="ml-1 font-sans text-xs text-muted-foreground">{b.lineName}</span> : null}</td>
+                <td className="px-3 py-2">{batchShift(b)?.trim() ? batchShift(b) : <Missing />}</td>
+                <td className="px-3 py-2 font-mono tabular-nums">{q ? `${q} kg` : <Missing />}</td>
+                <td className="px-3 py-2 font-mono">{d ? <time dateTime={d}>{d}</time> : <Missing>Unknown</Missing>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
       </table>
-      <table className="w-full table-fixed border-collapse text-left text-sm">
-        <caption className="mb-2 text-left font-semibold">Linked batches and lines ({s.lines.length})</caption>
-        <thead><tr><th scope="col" className="border p-2">Batch</th><th scope="col" className="border p-2">Recorded line</th></tr></thead>
-        <tbody>{s.lines.length === 0 ? <tr><td colSpan={2} className="border p-2">No linked batch recorded</td></tr> : s.lines.map(l => <tr key={l.batchId}><td className="border p-2 align-top">{l.batchId}</td><td className="border p-2 align-top">{recorded(l.line)}</td></tr>)}</tbody>
-      </table>
-      <section aria-label="Report scope"><h3 className="font-semibold">Scope</h3>{s.scope.map(x => <p key={x} className="text-sm">{x}</p>)}</section>
-      {s.warnings.length > 0 && <section aria-label="Report warnings"><h3 className="font-semibold">Warnings and missing records</h3><ul className="list-disc space-y-1 pl-5 text-sm">{s.warnings.map(w => <li key={w}>{w}</li>)}</ul></section>}
+      {multi ? <p className="border-t border-card-border px-3 py-2 text-xs text-muted-foreground">Quantities are recorded per batch and are not totals for the finished lots.</p> : null}
     </div>
-  );
-}
-
-function SummaryPrint({ summary: s, testKey }: { summary: Summary; testKey: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="min-h-9" data-testid={`button-print-report-${testKey}`}>
-          <Printer aria-hidden="true" className="mr-2 h-4 w-4" /> Print report
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto" data-testid={`dialog-print-report-${testKey}`}>
-        <DialogHeader>
-          <DialogTitle>Trace summary — {s.match.id}</DialogTitle>
-          <DialogDescription>Direct lot, customer and line records for this match. Review scope and warnings before printing.</DialogDescription>
-        </DialogHeader>
-        <PrintBody s={s} />
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => window.print()} data-testid={`button-print-confirm-${testKey}`}><Printer aria-hidden="true" className="mr-2 h-4 w-4" /> Print</Button>
-        </div>
-      </DialogContent>
-      {open && createPortal(<article className="recall-print"><h1>Trace summary — {s.match.id}</h1><PrintBody s={s} /></article>, document.body)}
-    </Dialog>
   );
 }

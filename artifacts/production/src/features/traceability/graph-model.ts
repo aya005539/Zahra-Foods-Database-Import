@@ -79,3 +79,44 @@ export function orphanWarnings(data: TraceSearch, g: TraceGraph): { id: string; 
   }
   return out;
 }
+
+/** Auxiliary stages derived from fields recorded on real nodes. No entity or link is invented. */
+export type AuxStage = 'supplier' | 'line' | 'customer';
+export type AuxNode = { key: string; stage: AuxStage; label: string; sources: string[] };
+export type AuxEdge = { key: string; from: string; to: string };
+export const AUX_LABEL: Record<AuxStage, string> = { supplier: 'Suppliers', line: 'Production lines', customer: 'Customers' };
+
+export function buildAuxiliary(g: TraceGraph) {
+  const nodes = new Map<string, AuxNode>();
+  const edges = new Map<string, AuxEdge>();
+  const add = (stage: AuxStage, ident: string, label: string, source: string) => {
+    const key = `${stage}:${ident}`;
+    const n = nodes.get(key) ?? { key, stage, label, sources: [] };
+    if (!n.sources.includes(source)) n.sources.push(source);
+    nodes.set(key, n);
+    return key;
+  };
+  const link = (from: string, to: string) => { const k = `${from}->${to}`; if (!edges.has(k)) edges.set(k, { key: k, from, to }); };
+  for (const n of g.nodes.raw) {
+    if (n.stage !== 'raw') continue;
+    const s = n.data.supplier?.trim();
+    if (s) link(add('supplier', s.toLowerCase(), s, n.key), n.key);
+  }
+  for (const n of g.nodes.batch) {
+    if (n.stage !== 'batch') continue;
+    const name = n.data.lineName?.trim();
+    const ident = n.data.lineId != null ? `id-${n.data.lineId}` : name ? `name-${name.toLowerCase()}` : null;
+    if (!ident) continue;
+    const label = name ? (n.data.lineId != null ? `${name} (ID ${n.data.lineId})` : name) : `Line ID ${n.data.lineId}`;
+    link(add('line', ident, label, n.key), n.key);
+  }
+  for (const n of g.nodes.fin) {
+    if (n.stage !== 'fin') continue;
+    const c = n.data.customer?.trim();
+    if (c) link(n.key, add('customer', c.toLowerCase(), c, n.key));
+  }
+  const by: Record<AuxStage, AuxNode[]> = { supplier: [], line: [], customer: [] };
+  for (const n of nodes.values()) by[n.stage].push(n);
+  return { nodes: by, byKey: nodes, edges: [...edges.values()] };
+}
+export type Auxiliary = ReturnType<typeof buildAuxiliary>;

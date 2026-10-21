@@ -932,6 +932,8 @@ components:
         lineId: {type: [integer, "null"]}
         lineName: {type: [string, "null"]}
         producedAt: {type: [string, "null"]}
+        shift: {type: [string, "null"]}
+        quantityKg: {type: [string, "null"], description: "Recorded production output in kilograms; not an allocation to finished lots."}
         ingredients: {type: array, items: {$ref: "#/components/schemas/TraceRawLot"}}
         finishedLots: {type: array, items: {$ref: "#/components/schemas/TraceFinishedLot"}}
         warnings: {type: array, items: {$ref: "#/components/schemas/TraceWarning"}}

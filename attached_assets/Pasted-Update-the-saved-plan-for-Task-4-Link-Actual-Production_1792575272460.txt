@@ -1,0 +1,14 @@
+Update the saved plan for Task 4 — Link Actual Production Batches to Reservations using these approved decisions.
+
+1. Count only production batches with an explicitly approved registration status as executed. Pending, draft, returned, and historical/unknown batches must not count as approved execution.
+2. Allow one reservation to use multiple batches and one batch to be split across multiple reservations, while enforcing aggregate quantity limits across all links.
+3. Reject allocations that exceed either the reservation's remaining quantity or the batch's available output.
+4. Require matching product and production line. Any exception must require authorized approval and an audit record. Review how production dates and schedule mismatches should be handled before implementation.
+5. Allow linking only for authenticated users with explicitly authorized permissions, initially active administrators, subject to verification against the current role and permission implementation.
+6. Do not allow ordinary edits or deletions of allocations initially. Any future correction workflow must be authorized, audited, and concurrency-safe.
+7. Derive executed and remaining quantities from valid allocation records. Propose reservation lifecycle updates based on these quantities, but do not implement status transitions until their exact rules are reviewed and approved.
+8. Linking, partial execution, and completion must not change committed-capacity accounting. Do not double-count reservations or release committed capacity when batches are linked or completed.
+9. Preserve all historical production records, reservations, IDs, and timestamps. Do not backfill or infer historical links.
+10. Reconcile the plan with Tasks #27, #36, and #38. Identify conflicting assumptions, shared files, dependencies, and required coordination without changing those tasks or implementing code.
+
+Do not modify application code, database schema, production data, accounting rules, or task execution status. Update the saved plan only, then report the exact unresolved decisions and dependencies. Do not start implementation; wait for my explicit approval.

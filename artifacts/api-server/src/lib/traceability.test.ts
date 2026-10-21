@@ -47,11 +47,15 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
       INSERT INTO batch_ingredient_lots VALUES ('SAME','SAME'),('SAME','NEW'),('NEWONLY','NEW');
       INSERT INTO finished_lots VALUES ('SAME','Bread','Customer A',NULL,'12 cases / 6 kg'),('F2','Bread',NULL,NULL,NULL),('FEMPTY',NULL,NULL,NULL,NULL);
       INSERT INTO finished_lot_batches VALUES ('SAME','SAME'),('SAME','NEWONLY'),('SAME','MISSING-B'),('F2','SAME'),('F2','OTHER'),('MISSING-F','BROKEN');
+      ALTER TABLE batch_records ADD COLUMN shift text, ADD COLUMN produced_qty_kg numeric;
+      UPDATE batch_records SET shift='Morning Shift', produced_qty_kg=12.34567 WHERE batch_id='SAME';
     `);
     const all = await searchTraceability("admin", "SAME", client);
     assert.deepEqual(all.matches.map(m => m.type), ["batch", "finished_lot", "raw_lot"]);
     const batch = all.matches[0].batches[0];
     assert.equal(batch.producedAt, "2026-01-02 12:34:56");
+    assert.equal(batch.shift, "Morning Shift");
+    assert.equal(batch.quantityKg, "12.34567");
     assert.deepEqual(batch.ingredients.map(i => i.id), ["NEW", "SAME"]);
     assert.deepEqual(batch.finishedLots.map(i => i.id), ["F2", "SAME"]);
     assert.equal(batch.ingredients[1].supplier, "Supplier A");

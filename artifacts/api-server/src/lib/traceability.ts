@@ -56,7 +56,7 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  JOIN scoped b USING(batch_id) WHERE $5::boolean
 ), selected_batches AS (
  SELECT b.batch_id AS id,b.product_name AS product,b.line_id AS "lineId",p.line_name AS "lineName",
- b.produced_at::text AS "producedAt",
+ b.produced_at::text AS "producedAt", b.shift AS shift, b.produced_qty_kg::text AS "quantityKg",
  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.ingredient_lot_id,'ingredient',r.ingredient_name,
  'supplier',r.supplier,'receivedDate',r.received_date::text,'expiryDate',r.expiry_date::text,
  'available',r.lot_id IS NOT NULL,'warnings','[]'::jsonb) ORDER BY i.ingredient_lot_id)
