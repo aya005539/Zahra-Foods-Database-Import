@@ -107,6 +107,17 @@ function IncidentForm() {
   const [page, setPage] = useState(1);
   const [nonce, setNonce] = useState(0);
   const [target, setTarget] = useState<string | null>(null);
+  const [targetsOpen, setTargetsOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!targetsOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !pickerRef.current?.contains(event.target)) setTargetsOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside, true);
+    return () => document.removeEventListener('pointerdown', closeOutside, true);
+  }, [targetsOpen]);
   const [issue, setIssue] = useState<Issue | ''>('');
   const [action, setAction] = useState<Action | ''>('');
   const [status, setStatus] = useState<Status | ''>('');
@@ -125,8 +136,8 @@ function IncidentForm() {
   const targetsDenied = useRefreshAccessOnDenied(targetsErr, targets.kind === 'error');
   const saveDenied = useRefreshAccessOnDenied(saveErr, saveErr !== null);
 
-  const changeType = (t: TargetType | '') => { setType(t); setQuery(''); setPage(1); setTarget(null); };
-  const changeQuery = (q: string) => { setQuery(q); setPage(1); };
+  const changeType = (t: TargetType | '') => { setType(t); setQuery(''); setPage(1); setTarget(null); setTargetsOpen(!!t); };
+  const changeQuery = (q: string) => { setQuery(q); setPage(1); setTargetsOpen(true); };
 
   const missing = {
     type: !type, target: !target, issue: !issue, action: !action, status: !status,
@@ -151,6 +162,7 @@ function IncidentForm() {
       if (mounted.current) {
         setSaved(res);
         setTarget(null); setIssue(''); setAction(''); setStatus(''); setTouched(false);
+        setTargetsOpen(false);
       }
       void qc.invalidateQueries({ queryKey: getListQualityIncidentsQueryKey() });
       notifyQualityIncidentsChanged();
@@ -178,18 +190,21 @@ function IncidentForm() {
           {err('type', 'Choose a target type.')}
           {type === 'batch' ? <p className="mt-1 text-xs text-muted-foreground">Production batch IDs, not finished-lot IDs.</p> : null}
         </div>
-        <div className="min-w-0">
+        <div ref={pickerRef} className="min-w-0"
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTargetsOpen(false); }}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); searchRef.current?.focus(); setTargetsOpen(false); } }}>
           <label htmlFor={ids.q} className={labelCls}>Target ID</label>
           <div className="relative mt-1">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input id={ids.q} value={query} maxLength={200} disabled={!type || saving} autoComplete="off" spellCheck={false}
-              onChange={(e) => changeQuery(e.target.value)} aria-controls={ids.list}
+            <input ref={searchRef} id={ids.q} value={query} maxLength={200} disabled={!type || saving} autoComplete="off" spellCheck={false}
+              onFocus={() => setTargetsOpen(true)} onClick={() => setTargetsOpen(true)}
+              onChange={(e) => changeQuery(e.target.value)} aria-controls={targetsOpen ? ids.list : undefined} aria-expanded={targetsOpen}
               placeholder={type ? `Search ${TARGET_LABEL[type].toLowerCase()} IDs or names` : 'Choose a target type first'}
               className={`${fieldCls} pl-9 font-mono`} data-testid="input-incident-target-search" />
           </div>
           {target ? <p className="mt-2 text-sm" data-testid="text-incident-selected">Selected: <span className="font-mono font-semibold">{target}</span> <button type="button" disabled={saving} onClick={() => setTarget(null)} className={`ml-2 rounded-sm text-xs font-semibold text-primary underline underline-offset-4 ${focusRing}`} data-testid="button-incident-clear-target">Clear</button></p> : null}
           {err('target', 'Choose a target record from the list.')}
-          <div id={ids.list} className="mt-2" aria-live="polite" aria-busy={targets.kind === 'loading'}>
+          {targetsOpen && <div id={ids.list} className="mt-2" aria-live="polite" aria-busy={targets.kind === 'loading'}>
             {targets.kind === 'idle' ? null : targets.kind === 'error' ? (
               <ErrorPanel testId={targetsDenied ? 'status-incident-targets-forbidden' : 'status-incident-targets-error'} title={targetsDenied ? 'Access refused' : 'Could not load target records'} err={targetsDenied ? undefined : targets.err} onRetry={targetsDenied ? undefined : () => setNonce(n => n + 1)}>
                 {targetsDenied ? <p>Your permissions are being refreshed.</p> : null}
@@ -206,7 +221,7 @@ function IncidentForm() {
                     const on = target === o.id;
                     return (
                       <li key={`${o.type}:${o.id}`}>
-                        <button type="button" role="radio" aria-checked={on} disabled={saving || targets.kind !== 'done' || o.type !== type} onClick={() => setTarget(o.id)} data-testid={`option-incident-target-${o.id}`}
+                        <button type="button" role="radio" aria-checked={on} disabled={saving || targets.kind !== 'done' || o.type !== type} onClick={() => { setTarget(o.id); searchRef.current?.focus(); setTargetsOpen(false); }} data-testid={`option-incident-target-${o.id}`}
                           className={`flex w-full flex-wrap items-baseline gap-x-3 px-3 py-2 text-left text-sm transition-colors ${on ? 'bg-primary/10' : 'hover:bg-muted/60'} ${focusRing}`}>
                           <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full border-2 ${on ? 'border-primary bg-primary' : 'border-muted-foreground'}`} />
                           <span className="font-mono font-semibold">{o.id}</span>
@@ -220,7 +235,7 @@ function IncidentForm() {
                 <Pager page={shown.page} hasMore={shown.hasMore} busy={targets.kind === 'loading' || saving} onPage={setPage} testId="incident-targets" />
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
