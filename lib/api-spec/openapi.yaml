@@ -11,6 +11,40 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /batch-reservation-links:
+    get:
+      operationId: getBatchReservationLinks
+      parameters:
+        - {in: query, name: kind, required: true, schema: {type: string, enum: [batch, reservation]}}
+        - {in: query, name: id, required: true, schema: {type: string, minLength: 1, maxLength: 200}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+      responses:
+        "200":
+          description: Scoped links and paged choices; quantities include every allocation, including hidden or historical links
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BatchReservationView"}
+        "400": {description: Invalid query}
+        "401": {description: Sign in required}
+        "403": {description: Production access required}
+        "404": {description: Record not available}
+    post:
+      operationId: createBatchReservationLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/BatchReservationInput"}
+      responses:
+        "200":
+          description: Immutable recorded allocation, including identical retries after batch renames
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BatchReservationResult"}
+        "400": {description: Invalid input}
+        "401": {description: Sign in required}
+        "403": {description: Active administrator and same-origin JSON required}
+        "409": {description: "Changed, incompatible, exhausted or unverified evidence"}
   /raw-materials/materials/groups:
     $ref: './raw-materials.yaml#/paths/materialGroups'
   /raw-materials/suppliers/groups:
@@ -679,6 +713,63 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    BatchReservationInput:
+      type: object
+      additionalProperties: false
+      required: [reservationId, batchKey, quantityKg, confirmed, batchVersion, reservationVersion]
+      properties:
+        reservationId: {type: string, format: uuid}
+        batchKey: {type: string, format: uuid, description: Immutable application batch registration key; not its renameable identifier}
+        quantityKg: {type: string, pattern: '^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$', maxLength: 13}
+        confirmed: {type: boolean, enum: [true]}
+        batchVersion: {type: string, pattern: '^[0-9a-f]{32}$'}
+        reservationVersion: {type: string, pattern: '^[0-9a-f]{32}$'}
+    BatchReservationResult:
+      type: object
+      required: [reservationId, batchId, quantityKg, createdBy, createdAt, replayed]
+      properties:
+        reservationId: {type: string}
+        batchId: {type: string}
+        quantityKg: {type: string}
+        createdBy: {type: string}
+        createdAt: {type: string}
+        replayed: {type: boolean}
+    BatchReservationRecord:
+      type: object
+      required: [id, batchKey, product, lineId, date, limitKg, allocatedKg, remainingKg, reason, version]
+      properties:
+        id: {type: string}
+        batchKey: {type: [string, "null"]}
+        product: {type: [string, "null"]}
+        lineId: {type: [integer, "null"]}
+        date: {type: [string, "null"]}
+        limitKg: {type: [string, "null"]}
+        allocatedKg: {type: string}
+        remainingKg: {type: [string, "null"]}
+        reason: {type: [string, "null"]}
+        version: {type: string}
+    BatchReservationHistory:
+      type: object
+      required: [reservationId, batchId, quantityKg, createdBy, createdAt, verified]
+      properties:
+        reservationId: {type: string}
+        batchId: {type: string}
+        quantityKg: {type: string}
+        createdBy: {type: string}
+        createdAt: {type: string}
+        verified: {type: boolean}
+    BatchReservationView:
+      type: object
+      required: [record, links, choices, total, page, pageSize, canLink, hiddenLinks]
+      properties:
+        record: {$ref: "#/components/schemas/BatchReservationRecord"}
+        links: {type: array, items: {$ref: "#/components/schemas/BatchReservationHistory"}}
+        choices: {type: array, items: {$ref: "#/components/schemas/BatchReservationRecord"}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+        canLink: {type: boolean}
+        hiddenLinks: {type: boolean}
     ReservationPlanInput:
       type: object
       additionalProperties: false

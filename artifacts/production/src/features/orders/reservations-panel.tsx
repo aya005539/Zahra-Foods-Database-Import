@@ -8,6 +8,7 @@ import { Notice } from '@/shared/ui/notice';
 import { Button } from '@/components/ui/button';
 import { orderHref } from './order-shared';
 import { invalidateReservationData, isActiveAdmin } from './plan-builder';
+import { BatchAllocationPanel } from './batch-allocation-panel';
 
 const refresh = { retry: retryPolicy, refetchInterval: ACCESS_REFRESH_MS, refetchOnWindowFocus: 'always' as const, staleTime: 0 };
 
@@ -56,6 +57,7 @@ export function ReservationsPanel() {
             <p>Schedule #{r.scheduleId}{!r.scheduleAvailable ? ' / related schedule unavailable' : ''}</p>
             <p>Line {r.lineId ?? 'not recorded'} / <Value v={r.lineName} /> / <Value v={r.date} /></p>
             <p><Quantity v={r.reservedQtyKg} /> / {r.status}</p>
+            <BatchAllocationPanel kind="reservation" id={r.reservationId} />
             {admin && r.canCancel ? <CancelForm r={r} onDone={(m) => setNotice(m)} /> : null}
           </li>)}
         </ul>

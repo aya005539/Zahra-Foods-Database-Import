@@ -8,6 +8,87 @@
 import * as zod from 'zod';
 
 
+export const getBatchReservationLinksQueryIdMax = 200;
+
+export const getBatchReservationLinksQueryPageDefault = 1;
+export const getBatchReservationLinksQueryPageMax = 1000000;
+
+
+
+export const GetBatchReservationLinksQueryParams = zod.object({
+  "kind": zod.enum(['batch', 'reservation']),
+  "id": zod.coerce.string().min(1).max(getBatchReservationLinksQueryIdMax),
+  "page": zod.coerce.number().int().min(1).max(getBatchReservationLinksQueryPageMax).default(getBatchReservationLinksQueryPageDefault)
+})
+
+export const GetBatchReservationLinksResponse = zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "batchKey": zod.string().nullable(),
+  "product": zod.string().nullable(),
+  "lineId": zod.number().int().nullable(),
+  "date": zod.string().nullable(),
+  "limitKg": zod.string().nullable(),
+  "allocatedKg": zod.string(),
+  "remainingKg": zod.string().nullable(),
+  "reason": zod.string().nullable(),
+  "version": zod.string()
+}),
+  "links": zod.array(zod.object({
+  "reservationId": zod.string(),
+  "batchId": zod.string(),
+  "quantityKg": zod.string(),
+  "createdBy": zod.string(),
+  "createdAt": zod.string(),
+  "verified": zod.boolean()
+})),
+  "choices": zod.array(zod.object({
+  "id": zod.string(),
+  "batchKey": zod.string().nullable(),
+  "product": zod.string().nullable(),
+  "lineId": zod.number().int().nullable(),
+  "date": zod.string().nullable(),
+  "limitKg": zod.string().nullable(),
+  "allocatedKg": zod.string(),
+  "remainingKg": zod.string().nullable(),
+  "reason": zod.string().nullable(),
+  "version": zod.string()
+})),
+  "total": zod.number().int(),
+  "page": zod.number().int(),
+  "pageSize": zod.number().int(),
+  "canLink": zod.boolean(),
+  "hiddenLinks": zod.boolean()
+})
+
+
+export const createBatchReservationLinkBodyQuantityKgMax = 13;
+
+
+export const createBatchReservationLinkBodyQuantityKgRegExp = new RegExp('^(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$');
+export const createBatchReservationLinkBodyBatchVersionRegExp = new RegExp('^[0-9a-f]{32}$');
+export const createBatchReservationLinkBodyReservationVersionRegExp = new RegExp('^[0-9a-f]{32}$');
+
+
+export const CreateBatchReservationLinkBody = zod.object({
+  "reservationId": zod.string().uuid(),
+  "batchKey": zod.string().uuid().describe('Immutable application batch registration key; not its renameable identifier'),
+  "quantityKg": zod.string().max(createBatchReservationLinkBodyQuantityKgMax).regex(createBatchReservationLinkBodyQuantityKgRegExp),
+  "confirmed": zod.literal(true),
+  "batchVersion": zod.string().regex(createBatchReservationLinkBodyBatchVersionRegExp),
+  "reservationVersion": zod.string().regex(createBatchReservationLinkBodyReservationVersionRegExp)
+})
+
+export const CreateBatchReservationLinkResponse = zod.object({
+  "reservationId": zod.string(),
+  "batchId": zod.string(),
+  "quantityKg": zod.string(),
+  "createdBy": zod.string(),
+  "createdAt": zod.string(),
+  "replayed": zod.boolean()
+})
+
+
 export const listRawMaterialGroupsQueryQueryDefault = ``;
 export const listRawMaterialGroupsQueryQueryMax = 500;
 

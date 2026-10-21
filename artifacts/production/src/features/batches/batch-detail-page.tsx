@@ -13,6 +13,7 @@ import { AccessGate } from '@/app/access-gate';
 import { ACCESS_REFRESH_MS, errorStatus, retryPolicy } from '@/app/session';
 import { Instant, RegistrationBadge } from './registration';
 import { EntryTimingExplanation } from './entry-timing';
+import { BatchAllocationPanel } from '@/features/orders/batch-allocation-panel';
 import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from './batch-shared';
 
 const PREFIX = '/production/batches/';
@@ -142,6 +143,7 @@ function BatchDetail({ batchId, access }: { batchId: string | null; access: Acce
             <Button onClick={() => setEditing(b)} data-testid="button-edit-batch">Edit</Button>}
         </div>
         <BatchReviewControls batch={b} access={access} />
+        <BatchAllocationPanel kind="batch" id={b.batchId} />
         <dl className="divide-y divide-border">
           <Row label="Created by"><Value v={b.creatorName ?? null} /></Row>
           <Row label="Submitted at"><Instant iso={b.submittedInstant ?? null} tz={b.timezone} /></Row>

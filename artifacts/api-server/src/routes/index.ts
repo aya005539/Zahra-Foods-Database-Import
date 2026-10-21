@@ -8,6 +8,7 @@ import capacityRouter from "./capacity";
 import traceabilityRouter from "./traceability";
 import finishedLotsRouter from "./finished-lots";
 import reservationsRouter from "./reservations";
+import batchAllocationsRouter from "./batch-allocations";
 import rawMaterialsRouter from "./raw-materials";
 import qualityIncidentsRouter from "./quality-incidents";
 
@@ -20,6 +21,7 @@ router.use(batchesRouter);
 router.use(ordersRouter);
 router.use(capacityRouter);
 router.use(reservationsRouter);
+router.use(batchAllocationsRouter);
 router.use(traceabilityRouter);
 router.use(qualityIncidentsRouter);
 router.use(finishedLotsRouter);

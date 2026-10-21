@@ -3,6 +3,22 @@ name: PostgreSQL race-test isolation
 description: Non-obvious PostgreSQL constraints when testing concurrency without operational writes.
 ---
 
+## Current authorization boundary for batch-to-reservation linking
+
+Use only an already prepared, verified isolated test database with the required
+schema. Do not create or modify tables, provision or start a database instance,
+or use the application database for test writes.
+
+**Why:** The user explicitly imposed this boundary on 2026-10-21 after declining
+disposable fixture-table creation. The techniques below are not permission to
+create schemas or tables for linking verification.
+
+**How to apply:** The user subsequently authorized implementation and safe
+checks without a prepared test database. Continue code work, typecheck, build
+and connection-free tests; report database/browser verification gaps explicitly.
+Do not substitute temporary tables or isolated schemas within the application
+database, and do not treat an unavailable test target as a code-work blocker.
+
 Cross-session tests requiring real commits cannot use session-local temporary
 tables as shared fixtures. Use disposable isolated schemas with no public
 search-path fallback; check copied defaults for shared sequences and ensure

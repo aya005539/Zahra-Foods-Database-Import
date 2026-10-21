@@ -6,6 +6,7 @@ import { loadAccess } from "./production-access";
 import { readBatch } from "./batches";
 import { productionInstant, RegistrationError, SHIFTS } from "./batch-registration";
 import { submitBatch } from "./batch-review";
+import { guardLinkedCorrection } from "./batch-allocation-guards";
 
 export async function editBatch(subject: string, id: string, raw: unknown, database = pool) {
   const parsed = UpdateProductionBatchBody.strict().safeParse(raw);
@@ -13,7 +14,7 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
   const d = parsed.data;
   const db = await database.connect();
   try {
-    await db.query("BEGIN");
+    await db.query("BEGIN ISOLATION LEVEL READ COMMITTED");
     await db.query("SELECT pg_advisory_xact_lock(73160421)");
     await db.query("SELECT batch_id FROM batch_records WHERE batch_id=$1 FOR UPDATE", [id]);
     const before = await readBatch(subject, id, db);
@@ -64,6 +65,7 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
     if (["complete_unapproved","approved"].includes(state)) for (const key of missing) errors[key] = "Required for a complete record.";
     if (d.ingredientLotId !== null && !(await db.query("SELECT 1 FROM raw_ingredient_lots WHERE lot_id=$1", [d.ingredientLotId])).rowCount) errors.ingredientLotId = "Enter an existing ingredient lot ID or leave blank.";
     if (Object.keys(errors).length) throw new RegistrationError(400, errors);
+    await guardLinkedCorrection(db, id, before, d, submitting);
     if (d.batchId !== id) {
       // Copy the parent first, move every existing relationship, then remove only
       // the old parent. No traceability link or registration timestamp is lost.

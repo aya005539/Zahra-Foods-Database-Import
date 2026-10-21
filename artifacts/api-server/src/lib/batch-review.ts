@@ -4,9 +4,11 @@ import { pool } from "@workspace/db";
 import { loadAccess } from "./production-access";
 import { readBatch } from "./batches";
 import { RegistrationError } from "./batch-registration";
+import { guardLinkedReview } from "./batch-allocation-guards";
 
 /** Called only during an explicit complete submission, never an ordinary edit. */
 export async function submitBatch(db: Pick<typeof pool, "query">, id: string, actor: string, role: string | null) {
+  await guardLinkedReview(db, id);
   const metadata = (await db.query(`WITH instant AS (SELECT clock_timestamp() AS now)
     UPDATE batch_registrations SET
     state=CASE WHEN created_by=$2 AND $3='supervisor' THEN 'approved' ELSE 'complete_unapproved' END,
@@ -30,7 +32,7 @@ export async function reviewBatch(subject: string, id: string, raw: unknown, dat
   if (d.decision === "return" && !d.reason?.trim()) throw new RegistrationError(400, {reason:"Enter a correction reason."});
   const db = await database.connect();
   try {
-    await db.query("BEGIN");
+    await db.query("BEGIN ISOLATION LEVEL READ COMMITTED");
     await db.query("SELECT pg_advisory_xact_lock(73160421)");
     await db.query("SELECT batch_id FROM batch_records WHERE batch_id=$1 FOR UPDATE", [id]);
     const before = await readBatch(subject, id, db);
@@ -39,6 +41,7 @@ export async function reviewBatch(subject: string, id: string, raw: unknown, dat
     if (!access.canApprove || !access.lines.some(l => l.id === before.lineId)) throw new RegistrationError(403, {form:"Review permission required for this line."});
     if (d.decision === "approve" && access.role === "supervisor" && before.isCreator) throw new RegistrationError(403, {form:"Supervisors cannot manually approve their own batches."});
     if (before.editVersion !== d.version || before.registrationState !== "complete_unapproved") throw new RegistrationError(409, {form:"Batch changed or is not pending review. Reload before reviewing."});
+    await guardLinkedReview(db, id);
     const actor = (await db.query("SELECT user_id FROM app_users WHERE auth_subject=$1", [subject])).rows[0].user_id;
     if (d.decision === "approve") {
       await db.query(`UPDATE batch_registrations SET state='approved',approved_by=$2,

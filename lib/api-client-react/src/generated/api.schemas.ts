@@ -5,6 +5,71 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface BatchReservationInput {
+  reservationId: string;
+  /** Immutable application batch registration key; not its renameable identifier */
+  batchKey: string;
+  /**
+     * @maxLength 13
+     * @pattern ^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$
+     */
+  quantityKg: string;
+  confirmed: true;
+  /** @pattern ^[0-9a-f]{32}$ */
+  batchVersion: string;
+  /** @pattern ^[0-9a-f]{32}$ */
+  reservationVersion: string;
+}
+
+export interface BatchReservationResult {
+  reservationId: string;
+  batchId: string;
+  quantityKg: string;
+  createdBy: string;
+  createdAt: string;
+  replayed: boolean;
+}
+
+export interface BatchReservationRecord {
+  id: string;
+  /** @nullable */
+  batchKey: string | null;
+  /** @nullable */
+  product: string | null;
+  /** @nullable */
+  lineId: number | null;
+  /** @nullable */
+  date: string | null;
+  /** @nullable */
+  limitKg: string | null;
+  allocatedKg: string;
+  /** @nullable */
+  remainingKg: string | null;
+  /** @nullable */
+  reason: string | null;
+  version: string;
+}
+
+export interface BatchReservationHistory {
+  reservationId: string;
+  batchId: string;
+  quantityKg: string;
+  createdBy: string;
+  createdAt: string;
+  verified: boolean;
+}
+
+export interface BatchReservationView {
+  record: BatchReservationRecord;
+  links: BatchReservationHistory[];
+  choices: BatchReservationRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+  canLink: boolean;
+  hiddenLinks: boolean;
+}
+
 export interface ReservationAllocation {
   /**
      * @minimum -2147483648
@@ -1134,6 +1199,28 @@ export interface RawEvidence {
   batches: RawEvidenceBatchesItem[];
   finishedLots: RawEvidenceFinishedLotsItem[];
 }
+
+export type GetBatchReservationLinksParams = {
+kind: GetBatchReservationLinksKind;
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+id: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type GetBatchReservationLinksKind = typeof GetBatchReservationLinksKind[keyof typeof GetBatchReservationLinksKind];
+
+
+export const GetBatchReservationLinksKind = {
+  batch: 'batch',
+  reservation: 'reservation',
+} as const;
 
 export type ListRawMaterialGroupsParams = {
 /**
