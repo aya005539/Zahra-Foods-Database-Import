@@ -1064,6 +1064,24 @@ export interface RawCatalogPage {
   hasMore: boolean;
 }
 
+export type RawCatalogGroupEntriesItem = RawCatalogEntry & {
+  matchingReceiptCount: number;
+};
+
+export interface RawCatalogGroup {
+  key: string;
+  /** @nullable */
+  name: string | null;
+  entries: RawCatalogGroupEntriesItem[];
+}
+
+export interface RawCatalogGroupPage {
+  groups: RawCatalogGroup[];
+  page: number;
+  hasMore: boolean;
+  filtered: boolean;
+}
+
 export interface RawReceipt {
   lotId: string;
   /** @nullable */
@@ -1074,6 +1092,13 @@ export interface RawReceipt {
   receivedDate: string | null;
   /** @nullable */
   expiryDate: string | null;
+}
+
+export interface RawSupplierDetail {
+  supplier: RawCatalogEntry;
+  receipts: RawReceipt[];
+  page: number;
+  hasMore: boolean;
 }
 
 export interface RawMaterialDetail {
@@ -1109,6 +1134,74 @@ export interface RawEvidence {
   batches: RawEvidenceBatchesItem[];
   finishedLots: RawEvidenceFinishedLotsItem[];
 }
+
+export type ListRawMaterialGroupsParams = {
+/**
+ * @maxLength 500
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+/**
+ * @maxLength 500
+ */
+supplier?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+expiryFrom?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+expiryTo?: string;
+unknownExpiry?: ListRawMaterialGroupsUnknownExpiry;
+};
+
+export type ListRawMaterialGroupsUnknownExpiry = typeof ListRawMaterialGroupsUnknownExpiry[keyof typeof ListRawMaterialGroupsUnknownExpiry];
+
+
+export const ListRawMaterialGroupsUnknownExpiry = {
+  true: 'true',
+} as const;
+
+export type ListRawMaterialGroupsDefault = {
+  error: string;
+};
+
+export type ListRawSupplierGroupsParams = {
+/**
+ * @maxLength 500
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type ListRawSupplierGroupsDefault = {
+  error: string;
+};
+
+export type GetRawSupplierParams = {
+/**
+ * @minLength 1
+ */
+key: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type GetRawSupplierDefault = {
+  error: string;
+};
 
 export type PreviewRawNameImportDefault = {
   error: string;

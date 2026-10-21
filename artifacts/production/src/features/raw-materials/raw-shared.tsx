@@ -4,6 +4,9 @@ import { Link } from 'wouter';
 import { Check, ChevronLeft, ChevronRight, PackagePlus, Plus, Search, Truck } from 'lucide-react';
 import {
   getGetRawMaterialQueryKey,
+  getGetRawSupplierQueryKey,
+  getListRawMaterialGroupsQueryKey,
+  getListRawSupplierGroupsQueryKey,
   getListRawMaterialsQueryKey,
   getListRawSuppliersQueryKey,
   useCreateRawReceipt,
@@ -163,6 +166,9 @@ function useInvalidateRaw() {
       qc.invalidateQueries({ queryKey: getListRawMaterialsQueryKey() }),
       qc.invalidateQueries({ queryKey: getListRawSuppliersQueryKey() }),
       qc.invalidateQueries({ queryKey: getGetRawMaterialQueryKey() }),
+      qc.invalidateQueries({ queryKey: getListRawMaterialGroupsQueryKey() }),
+      qc.invalidateQueries({ queryKey: getListRawSupplierGroupsQueryKey() }),
+      qc.invalidateQueries({ queryKey: getGetRawSupplierQueryKey() }),
     ]);
 }
 
@@ -370,12 +376,12 @@ function Picker({ kind, value, onChange, formId }: { kind: 'material' | 'supplie
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function ReceiptForm({ initialMaterial }: { initialMaterial?: RawCatalogEntry | null }) {
+export function ReceiptForm({ initialMaterial, initialSupplier }: { initialMaterial?: RawCatalogEntry | null; initialSupplier?: RawCatalogEntry | null }) {
   const m = useCreateRawReceipt();
   const invalidate = useInvalidateRaw();
   const [lotId, setLotId] = useState('');
   const [material, setMaterial] = useState<RawCatalogEntry | null>(initialMaterial?.kind === 'registered' && initialMaterial.id ? initialMaterial : null);
-  const [supplier, setSupplier] = useState<RawCatalogEntry | null>(null);
+  const [supplier, setSupplier] = useState<RawCatalogEntry | null>(initialSupplier?.kind === 'registered' && initialSupplier.id ? initialSupplier : null);
   const [received, setReceived] = useState('');
   const [expiry, setExpiry] = useState('');
   const [err, setErr] = useState<string | null>(null);

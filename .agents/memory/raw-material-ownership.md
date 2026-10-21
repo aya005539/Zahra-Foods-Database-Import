@@ -32,6 +32,16 @@ the user explicitly wants to reuse these names without retyping them.
 into a register does not prove historical entity identity or authorize merging
 similar names. Keep explicit register selections for newly recorded receipts.
 
+Group identical catalog labels for display rather than repeating historical and
+registered cards at the top level. Retain distinct identities and receipt counts
+within each group.
+
+**Why:** The user found the repeated names confusing after importing the labels.
+Presentation grouping solves that issue without asserting historical identity.
+
+**How to apply:** Exact-name display grouping is allowed; it must not be used to
+merge register IDs, assign old receipts or deduce supplier/material associations.
+
 The user approved the exact additive register/receipt-sidecar schema and
 development-only migration on 2026-10-21. Relationships are intentionally
 application-validated, without foreign keys, to avoid enforcement triggers on

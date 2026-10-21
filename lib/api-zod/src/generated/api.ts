@@ -8,6 +8,114 @@
 import * as zod from 'zod';
 
 
+export const listRawMaterialGroupsQueryQueryDefault = ``;
+export const listRawMaterialGroupsQueryQueryMax = 500;
+
+export const listRawMaterialGroupsQueryPageDefault = 1;
+export const listRawMaterialGroupsQueryPageMax = 1000000;
+
+export const listRawMaterialGroupsQuerySupplierMax = 500;
+
+export const listRawMaterialGroupsQueryExpiryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listRawMaterialGroupsQueryExpiryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListRawMaterialGroupsQueryParams = zod.object({
+  "query": zod.coerce.string().max(listRawMaterialGroupsQueryQueryMax).default(listRawMaterialGroupsQueryQueryDefault),
+  "page": zod.coerce.number().int().min(1).max(listRawMaterialGroupsQueryPageMax).default(listRawMaterialGroupsQueryPageDefault),
+  "supplier": zod.coerce.string().max(listRawMaterialGroupsQuerySupplierMax).optional(),
+  "expiryFrom": zod.coerce.string().regex(listRawMaterialGroupsQueryExpiryFromRegExp).optional(),
+  "expiryTo": zod.coerce.string().regex(listRawMaterialGroupsQueryExpiryToRegExp).optional(),
+  "unknownExpiry": zod.enum(['true']).optional()
+})
+
+export const ListRawMaterialGroupsResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string().nullable(),
+  "entries": zod.array(zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+}).and(zod.object({
+  "matchingReceiptCount": zod.number().int()
+})))
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean(),
+  "filtered": zod.boolean()
+})
+
+
+export const listRawSupplierGroupsQueryQueryDefault = ``;
+export const listRawSupplierGroupsQueryQueryMax = 500;
+
+export const listRawSupplierGroupsQueryPageDefault = 1;
+export const listRawSupplierGroupsQueryPageMax = 1000000;
+
+
+
+export const ListRawSupplierGroupsQueryParams = zod.object({
+  "query": zod.coerce.string().max(listRawSupplierGroupsQueryQueryMax).default(listRawSupplierGroupsQueryQueryDefault),
+  "page": zod.coerce.number().int().min(1).max(listRawSupplierGroupsQueryPageMax).default(listRawSupplierGroupsQueryPageDefault)
+})
+
+export const ListRawSupplierGroupsResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string().nullable(),
+  "entries": zod.array(zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+}).and(zod.object({
+  "matchingReceiptCount": zod.number().int()
+})))
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean(),
+  "filtered": zod.boolean()
+})
+
+
+
+export const getRawSupplierQueryPageDefault = 1;
+export const getRawSupplierQueryPageMax = 1000000;
+
+
+
+export const GetRawSupplierQueryParams = zod.object({
+  "key": zod.coerce.string().min(1),
+  "page": zod.coerce.number().int().min(1).max(getRawSupplierQueryPageMax).default(getRawSupplierQueryPageDefault)
+})
+
+export const GetRawSupplierResponse = zod.object({
+  "supplier": zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+}),
+  "receipts": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
+})
+
+
 export const PreviewRawNameImportResponse = zod.object({
   "token": zod.string(),
   "created": zod.number().int(),

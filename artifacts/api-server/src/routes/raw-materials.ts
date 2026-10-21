@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { pool } from "@workspace/db";
-import { rawAccess, rawCatalog, rawDetail, rawEvidence, rawQuery, registerRaw, receiveRaw, RawMaterialError, type RawListQuery } from "../lib/raw-materials";
+import { rawAccess, rawCatalog, rawCatalogGroups, rawSupplierDetail, rawDetail, rawEvidence, rawQuery, registerRaw, receiveRaw, RawMaterialError, type RawListQuery } from "../lib/raw-materials";
 import { previewRawImport, applyRawImport } from "../lib/raw-name-import";
 
 export function createRawMaterialsRouter(database = pool): IRouter {
@@ -12,12 +12,20 @@ export function createRawMaterialsRouter(database = pool): IRouter {
     next();
   });
   for (const kind of ["materials","suppliers"] as const) {
+    router.get(`/raw-materials/${kind}/groups`,async (req,res) => {
+      const q = rawQuery(req.query,kind === "materials" ? "materialGroups" : "supplierGroups") as RawListQuery;
+      res.json(await rawCatalogGroups(req.user!.id,kind,q,database));
+    });
     router.get(`/raw-materials/${kind}`,async (req,res) => {
       const q = rawQuery(req.query,kind) as RawListQuery;
       res.json(await rawCatalog(req.user!.id,kind,q,database));
     });
     router.post(`/raw-materials/${kind}`,async (req,res) => { await mutate(req,res,kind,database); });
   }
+  router.get("/raw-materials/suppliers/detail",async (req,res) => {
+    const q = rawQuery(req.query,"supplierDetail") as {key:string;page?:number};
+    res.json(await rawSupplierDetail(req.user!.id,q.key,q.page,database));
+  });
   router.get("/raw-materials/import", async (req,res) => {
     if (Object.keys(req.query).length) throw new RawMaterialError(400,"Unexpected import query.");
     res.json(await previewRawImport(req.user!.id,database));

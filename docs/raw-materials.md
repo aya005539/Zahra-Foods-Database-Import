@@ -44,6 +44,20 @@ No production migration or deployment occurred.
 
 ### Browsing and reusing existing names
 
+Catalog pages now use read-only exact-name display groups. Historical evidence
+and every registered identity appear as separate sections inside one name card.
+Grouping happens before pagination. It does not create a link between a register
+entry and old receipts; case/spacing variants and null/blank names remain distinct.
+Existing pickers and suggestions retain their ungrouped APIs.
+
+With receipt filters active, only identities with matching receipts appear.
+Each row reports matching receipt count separately from that identity's total.
+Material detail links still use the original exact key. Supplier detail dialogs
+show only receipts belonging to the selected key, with independent pagination.
+An administrator may start a new receipt from a registered supplier, but must
+select a material explicitly. No combined historical/registered receipt count
+is used to imply an unrecorded relationship.
+
 Receipt pickers use `registeredOnly=true`, applied before server pagination.
 Search suggestions on the main catalogs also browse historical recorded names
 without converting them into receipt identities. New material/supplier dialogs

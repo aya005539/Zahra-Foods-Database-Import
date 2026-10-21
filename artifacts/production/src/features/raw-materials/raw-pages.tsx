@@ -5,15 +5,14 @@ import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
 import {
   getGetRawMaterialQueryKey,
   getGetRawReceiptEvidenceQueryKey,
-  getListRawMaterialsQueryKey,
-  getListRawSuppliersQueryKey,
+  getListRawMaterialGroupsQueryKey,
+  getListRawSupplierGroupsQueryKey,
   useGetRawMaterial,
   useGetRawReceiptEvidence,
-  useListRawMaterials,
-  useListRawSuppliers,
+  useListRawMaterialGroups,
+  useListRawSupplierGroups,
   type AccessContext,
-  type ListRawMaterialsParams,
-  type RawCatalogEntry,
+  type ListRawMaterialGroupsParams,
   type RawReceipt,
 } from '@workspace/api-client-react';
 import { AccessGate } from '@/app/access-gate';
@@ -32,6 +31,7 @@ import {
   accessKey, canManageRaw, canReadRaw, detailHref, useDebounced,
 } from './raw-shared';
 import { ImportNamesPanel } from './raw-import';
+import { GroupList } from './raw-groups';
 
 const EYEBROW = 'Zahra Foods / Raw materials';
 
@@ -55,39 +55,9 @@ function Gate({ title, children }: { title: string; children: (a: AccessContext)
   );
 }
 
-function CatalogRow({ e, link }: { e: RawCatalogEntry; link: boolean }) {
-  const body = (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <EntryName e={e} />
-          <KindBadge kind={e.kind} />
-        </div>
-        {e.notes !== null ? <p className="text-sm text-muted-foreground"><Val v={e.notes} /></p> : null}
-      </div>
-      <span className="shrink-0 font-mono text-sm text-muted-foreground" data-testid={`text-receipts-${e.key}`}>
-        {e.receiptCount} {e.receiptCount === 1 ? 'receipt' : 'receipts'}
-      </span>
-    </div>
-  );
-  const cls = cn(
-    'block rounded-md border bg-card px-4 py-3',
-    e.kind === 'registered' ? 'border-card-border border-l-4 border-l-primary' : 'border-dashed border-foreground/30 border-l-4 border-l-sidebar-primary',
-  );
-  return (
-    <li data-testid={`row-raw-${e.key}`}>
-      {link ? (
-        <Link href={detailHref(e.key)} className={cn(cls, 'hover:bg-muted', focusRing)} data-testid={`link-raw-${e.key}`}>{body}</Link>
-      ) : (
-        <div className={cls}>{body}</div>
-      )}
-    </li>
-  );
-}
-
 const Legend = () => (
   <p className="text-sm text-muted-foreground">
-    <strong className="text-foreground">Registered</strong> entries are catalog records. <strong className="text-foreground">Recorded names</strong> are exact strings found on receipts. Identical names are not assumed to be the same thing.
+    <strong className="text-foreground">Registered</strong> entries are catalog records. <strong className="text-foreground">Recorded names</strong> are exact strings found on receipts. Entries with the exact same name share one card, but identical names are not assumed to be the same thing: each identity keeps its own receipts.
   </p>
 );
 
@@ -105,13 +75,13 @@ function Materials({ admin }: { admin: boolean }) {
   const dq = useDebounced(q);
   const ds = useDebounced(supplier);
   useEffect(() => setPage(1), [dq, ds, from, to, unknown]);
-  const params: ListRawMaterialsParams = {
+  const params: ListRawMaterialGroupsParams = {
     page,
     query: dq || undefined,
     supplier: ds || undefined,
     ...(unknown ? { unknownExpiry: 'true' as const } : { expiryFrom: from || undefined, expiryTo: to || undefined }),
   };
-  const r = useListRawMaterials(params, { query: { queryKey: getListRawMaterialsQueryKey(params), retry: retryPolicy } });
+  const r = useListRawMaterialGroups(params, { query: { queryKey: getListRawMaterialGroupsQueryKey(params), retry: retryPolicy } });
   const denied = useRefreshAccessOnDenied(r.error, r.isError);
   const lotFilters = !!(ds || unknown || from || to);
 
@@ -142,13 +112,13 @@ function Materials({ admin }: { admin: boolean }) {
             <ListSkeleton />
           ) : r.isError ? (
             <ErrorPanel title={denied ? 'Access changed' : 'Could not load materials'} err={r.error} onRetry={() => void r.refetch()} testId="error-materials" />
-          ) : r.data && r.data.items.length === 0 ? (
+          ) : r.data && r.data.groups.length === 0 ? (
             <EmptyState title="No materials match" testId="empty-materials">
               {lotFilters ? 'Lot filters only show materials with matching receipts. Clear them to see materials without lots.' : admin ? 'Register the first material using the form.' : 'Nothing has been registered or recorded yet.'}
             </EmptyState>
           ) : r.data ? (
             <>
-              <ul className="space-y-2">{r.data.items.map((e) => <CatalogRow key={e.key} e={e} link />)}</ul>
+              <GroupList kind="material" page={r.data} admin={admin} />
               <Pager page={r.data.page} hasMore={r.data.hasMore} onPage={setPage} testId="pager-materials" />
             </>
           ) : null}
@@ -175,7 +145,7 @@ function Suppliers({ admin }: { admin: boolean }) {
   const dq = useDebounced(q);
   useEffect(() => setPage(1), [dq]);
   const params = { page, query: dq || undefined };
-  const r = useListRawSuppliers(params, { query: { queryKey: getListRawSuppliersQueryKey(params), retry: retryPolicy } });
+  const r = useListRawSupplierGroups(params, { query: { queryKey: getListRawSupplierGroupsQueryKey(params), retry: retryPolicy } });
   const denied = useRefreshAccessOnDenied(r.error, r.isError);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8">
@@ -189,11 +159,11 @@ function Suppliers({ admin }: { admin: boolean }) {
             <ListSkeleton />
           ) : r.isError ? (
             <ErrorPanel title={denied ? 'Access changed' : 'Could not load suppliers'} err={r.error} onRetry={() => void r.refetch()} testId="error-suppliers" />
-          ) : r.data && r.data.items.length === 0 ? (
+          ) : r.data && r.data.groups.length === 0 ? (
             <EmptyState title="No suppliers match" testId="empty-suppliers">{dq ? 'Try a shorter search.' : 'No suppliers registered or recorded yet.'}</EmptyState>
           ) : r.data ? (
             <>
-              <ul className="space-y-2">{r.data.items.map((e) => <CatalogRow key={e.key} e={e} link={false} />)}</ul>
+              <GroupList kind="supplier" page={r.data} admin={admin} />
               <Pager page={r.data.page} hasMore={r.data.hasMore} onPage={setPage} testId="pager-suppliers" />
             </>
           ) : null}

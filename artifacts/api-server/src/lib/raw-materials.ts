@@ -6,6 +6,8 @@ import {
   ListRawSuppliersQueryParams, GetRawMaterialQueryParams, GetRawReceiptEvidenceQueryParams,
   ListRawMaterialsResponse, GetRawMaterialResponse, GetRawReceiptEvidenceResponse,
   RegisterRawMaterialResponse, CreateRawReceiptResponse,
+  ListRawMaterialGroupsQueryParams, ListRawSupplierGroupsQueryParams,
+  GetRawSupplierQueryParams, ListRawMaterialGroupsResponse, GetRawSupplierResponse,
 } from "@workspace/api-zod";
 import { loadAccess } from "./production-access";
 
@@ -21,15 +23,17 @@ function date(value: string | null | undefined) {
     if (value < "0001-01-01" || Temporal.PlainDate.from(value, { overflow: "reject" }).toString() !== value) throw Error();
   } catch { throw new RawMaterialError(400, "Use a valid calendar date in YYYY-MM-DD format."); }
 }
-export function rawQuery(raw: Record<string, unknown>, kind: "materials" | "suppliers" | "detail" | "evidence") {
+export function rawQuery(raw: Record<string, unknown>, kind: "materials" | "suppliers" | "detail" | "evidence" | "materialGroups" | "supplierGroups" | "supplierDetail") {
   if (Object.values(raw).some(v => typeof v !== "string") ||
     (raw.page !== undefined && !/^[1-9]\d*$/.test(String(raw.page))))
     throw new RawMaterialError(400, "Use scalar search fields and a positive page number.");
   const schemas = { materials: ListRawMaterialsQueryParams, suppliers: ListRawSuppliersQueryParams,
-    detail: GetRawMaterialQueryParams, evidence: GetRawReceiptEvidenceQueryParams };
+    detail: GetRawMaterialQueryParams, evidence: GetRawReceiptEvidenceQueryParams,
+    materialGroups: ListRawMaterialGroupsQueryParams, supplierGroups: ListRawSupplierGroupsQueryParams,
+    supplierDetail: GetRawSupplierQueryParams };
   const parsed = schemas[kind].strict().safeParse(raw);
   if (!parsed.success) throw new RawMaterialError(400, "Invalid search fields.");
-  if (kind === "materials") {
+  if (kind === "materials" || kind === "materialGroups") {
     const q = parsed.data as { expiryFrom?: string; expiryTo?: string; unknownExpiry?: string };
     date(q.expiryFrom); date(q.expiryTo);
     if ((q.expiryFrom && q.expiryTo && q.expiryFrom > q.expiryTo) ||
@@ -96,6 +100,46 @@ export async function rawCatalog(subject: string, kind: "materials" | "suppliers
   [subject,q.query ?? "",Boolean(q.supplier || q.expiryFrom || q.expiryTo || q.unknownExpiry),
     q.supplier || null,q.expiryFrom ?? null,q.expiryTo ?? null,Boolean(q.unknownExpiry),(page-1)*20,q.registeredOnly === "true"]);
   return ListRawMaterialsResponse.parse({items:rows.slice(0,20),page,hasMore:rows.length>20});
+}
+
+/** A read-only presentation grouping. Member identities and original receipt counts remain separate. */
+export async function rawCatalogGroups(subject: string, kind: "materials" | "suppliers", q: RawListQuery, db: RawDB = pool) {
+  await rawAccess(subject, db);
+  const page = q.page ?? 1;
+  const filtered = Boolean(q.supplier || q.expiryFrom || q.expiryTo || q.unknownExpiry);
+  const {rows} = await db.query(`WITH ${catalog(kind)}, matched AS (
+    SELECT e.*, (SELECT count(*)::int FROM lots l WHERE l.key=e.key
+      AND ($3::text IS NULL OR strpos(lower(l.supplier),lower($3))>0)
+      AND ($4::date IS NULL OR l.expiry_date >= $4::date)
+      AND ($5::date IS NULL OR l.expiry_date <= $5::date)
+      AND (NOT $6::boolean OR l.expiry_date IS NULL)) AS "matchingReceiptCount"
+    FROM entries e WHERE ($2='' OR strpos(lower(e.name),lower($2))>0)
+  ), grouped AS (
+    SELECT name COLLATE "C" AS name,
+      CASE WHEN (name COLLATE "C") IS NULL THEN 'u:' ELSE 'n:' || encode(convert_to(name COLLATE "C",'UTF8'),'hex') END AS key,
+      jsonb_agg(to_jsonb(m) ORDER BY kind COLLATE "C", m.key COLLATE "C") AS entries
+    FROM matched m WHERE (NOT $7::boolean OR "matchingReceiptCount">0)
+    GROUP BY name COLLATE "C"
+  ) SELECT * FROM grouped ORDER BY name COLLATE "C" NULLS LAST,key COLLATE "C"
+    LIMIT 21 OFFSET $8`,
+    [subject,q.query ?? "",q.supplier || null,q.expiryFrom ?? null,q.expiryTo ?? null,
+      Boolean(q.unknownExpiry),filtered,(page-1)*20]);
+  return ListRawMaterialGroupsResponse.parse({groups:rows.slice(0,20),page,hasMore:rows.length>20,filtered});
+}
+
+export async function rawSupplierDetail(subject: string, key: string, page = 1, db: RawDB = pool) {
+  await rawAccess(subject, db);
+  const {rows} = await db.query(`WITH ${catalog("suppliers")}
+    SELECT e.*, COALESCE((SELECT jsonb_agg(to_jsonb(x) ORDER BY x."lotId" COLLATE "C") FROM (
+      SELECT lot_id AS "lotId",ingredient_name AS "ingredientName",supplier,
+        received_date::text AS "receivedDate",expiry_date::text AS "expiryDate"
+      FROM lots WHERE key=e.key ORDER BY lot_id COLLATE "C" LIMIT 21 OFFSET $3
+    ) x),'[]'::jsonb) AS receipts FROM entries e WHERE e.key=$2`,
+    [subject,key,(page-1)*20]);
+  const row = rows[0];
+  if (!row) throw new RawMaterialError(404,"Supplier not found.");
+  const {receipts,...supplier} = row;
+  return GetRawSupplierResponse.parse({supplier,receipts:receipts.slice(0,20),page,hasMore:receipts.length>20});
 }
 export async function rawDetail(subject: string, key: string, page = 1, db: RawDB = pool) {
   await rawAccess(subject, db);

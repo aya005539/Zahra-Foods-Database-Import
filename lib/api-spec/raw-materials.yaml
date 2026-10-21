@@ -58,6 +58,37 @@ components:
         items: {type: array, items: {$ref: '#/components/schemas/RawCatalogEntry'}}
         page: {type: integer}
         hasMore: {type: boolean}
+    RawCatalogGroup:
+      type: object
+      required: [key, name, entries]
+      properties:
+        key: {type: string}
+        name: {type: [string, "null"]}
+        entries:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/RawCatalogEntry'}
+              - type: object
+                required: [matchingReceiptCount]
+                properties:
+                  matchingReceiptCount: {type: integer}
+    RawCatalogGroupPage:
+      type: object
+      required: [groups, page, hasMore, filtered]
+      properties:
+        groups: {type: array, items: {$ref: '#/components/schemas/RawCatalogGroup'}}
+        page: {type: integer}
+        hasMore: {type: boolean}
+        filtered: {type: boolean}
+    RawSupplierDetail:
+      type: object
+      required: [supplier, receipts, page, hasMore]
+      properties:
+        supplier: {$ref: '#/components/schemas/RawCatalogEntry'}
+        receipts: {type: array, items: {$ref: '#/components/schemas/RawReceipt'}}
+        page: {type: integer}
+        hasMore: {type: boolean}
     RawReceipt:
       type: object
       required: [lotId, ingredientName, supplier, receivedDate, expiryDate]
@@ -131,6 +162,57 @@ components:
             properties:
               error: {type: string}
 paths:
+  materialGroups:
+    get:
+      operationId: listRawMaterialGroups
+      parameters:
+        - {$ref: '#/components/parameters/Query'}
+        - {$ref: '#/components/parameters/Page'}
+        - in: query
+          name: supplier
+          schema: {type: string, maxLength: 500}
+        - in: query
+          name: expiryFrom
+          schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        - in: query
+          name: expiryTo
+          schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        - in: query
+          name: unknownExpiry
+          schema: {type: string, enum: ["true"]}
+      responses:
+        "200":
+          description: Exact-name display groups, paginated after grouping; no identity merging
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawCatalogGroupPage'}
+        default: {$ref: '#/components/responses/Error'}
+  supplierGroups:
+    get:
+      operationId: listRawSupplierGroups
+      parameters:
+        - {$ref: '#/components/parameters/Query'}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        "200":
+          description: Exact-name supplier display groups
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawCatalogGroupPage'}
+        default: {$ref: '#/components/responses/Error'}
+  supplierDetail:
+    get:
+      operationId: getRawSupplier
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        "200":
+          description: Exact supplier identity and its receipts, without name-based association
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawSupplierDetail'}
+        default: {$ref: '#/components/responses/Error'}
   import:
     get:
       operationId: previewRawNameImport

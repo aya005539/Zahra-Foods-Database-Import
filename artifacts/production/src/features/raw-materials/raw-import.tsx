@@ -3,6 +3,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DatabaseZap } from 'lucide-react';
 import {
   getGetRawMaterialQueryKey,
+  getGetRawSupplierQueryKey,
+  getListRawMaterialGroupsQueryKey,
+  getListRawSupplierGroupsQueryKey,
   getListRawMaterialsQueryKey,
   getListRawSuppliersQueryKey,
   getPreviewRawNameImportQueryKey,
@@ -72,6 +75,9 @@ function Body() {
             qc.invalidateQueries({ queryKey: getListRawMaterialsQueryKey() }),
             qc.invalidateQueries({ queryKey: getListRawSuppliersQueryKey() }),
             qc.invalidateQueries({ queryKey: getGetRawMaterialQueryKey() }),
+            qc.invalidateQueries({ queryKey: getListRawMaterialGroupsQueryKey() }),
+            qc.invalidateQueries({ queryKey: getListRawSupplierGroupsQueryKey() }),
+            qc.invalidateQueries({ queryKey: getGetRawSupplierQueryKey() }),
           ]);
         },
         onError: (e) => setErr(errorStatus(e) === 409 ? `The data changed since this preview (${errorMessage(e)}). Close and reopen to review again.` : unavailable(e)),

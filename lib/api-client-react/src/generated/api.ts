@@ -42,6 +42,8 @@ import type {
   GetRawMaterialParams,
   GetRawReceiptEvidenceDefault,
   GetRawReceiptEvidenceParams,
+  GetRawSupplierDefault,
+  GetRawSupplierParams,
   GetTraceRootParams,
   HealthStatus,
   ListCapacitySchedulesParams,
@@ -52,8 +54,12 @@ import type {
   ListProductionBatchesParams,
   ListQualityIncidentTargetsParams,
   ListQualityIncidentsParams,
+  ListRawMaterialGroupsDefault,
+  ListRawMaterialGroupsParams,
   ListRawMaterialsDefault,
   ListRawMaterialsParams,
+  ListRawSupplierGroupsDefault,
+  ListRawSupplierGroupsParams,
   ListRawSuppliersDefault,
   ListRawSuppliersParams,
   ListReservationsParams,
@@ -70,6 +76,7 @@ import type {
   QualityIncidentInput,
   QualityIncidentPage,
   RawCatalogEntry,
+  RawCatalogGroupPage,
   RawCatalogPage,
   RawEvidence,
   RawImportInput,
@@ -78,6 +85,7 @@ import type {
   RawReceipt,
   RawReceiptInput,
   RawRegisterInput,
+  RawSupplierDetail,
   RegisterRawMaterialDefault,
   RegisterRawSupplierDefault,
   RegistrationLots,
@@ -120,6 +128,240 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListRawMaterialGroupsUrl = (params?: ListRawMaterialGroupsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/raw-materials/materials/groups?${stringifiedParams}` : `/api/raw-materials/materials/groups`
+}
+
+export const listRawMaterialGroups = async (params?: ListRawMaterialGroupsParams, options?: Parameters<typeof customFetch>[1]): Promise<RawCatalogGroupPage> => {
+
+  return customFetch<RawCatalogGroupPage>(getListRawMaterialGroupsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRawMaterialGroupsQueryKey = (params?: ListRawMaterialGroupsParams,) => {
+    return [
+    `/api/raw-materials/materials/groups`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRawMaterialGroupsQueryOptions = <TData = Awaited<ReturnType<typeof listRawMaterialGroups>>, TError = ErrorType<ListRawMaterialGroupsDefault>>(params?: ListRawMaterialGroupsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRawMaterialGroups>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRawMaterialGroupsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRawMaterialGroups>>> = ({ signal }) => listRawMaterialGroups(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRawMaterialGroups>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRawMaterialGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof listRawMaterialGroups>>>
+export type ListRawMaterialGroupsQueryError = ErrorType<ListRawMaterialGroupsDefault>
+
+
+
+export function useListRawMaterialGroups<TData = Awaited<ReturnType<typeof listRawMaterialGroups>>, TError = ErrorType<ListRawMaterialGroupsDefault>>(
+ params?: ListRawMaterialGroupsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRawMaterialGroups>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRawMaterialGroupsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRawSupplierGroupsUrl = (params?: ListRawSupplierGroupsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/raw-materials/suppliers/groups?${stringifiedParams}` : `/api/raw-materials/suppliers/groups`
+}
+
+export const listRawSupplierGroups = async (params?: ListRawSupplierGroupsParams, options?: Parameters<typeof customFetch>[1]): Promise<RawCatalogGroupPage> => {
+
+  return customFetch<RawCatalogGroupPage>(getListRawSupplierGroupsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRawSupplierGroupsQueryKey = (params?: ListRawSupplierGroupsParams,) => {
+    return [
+    `/api/raw-materials/suppliers/groups`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRawSupplierGroupsQueryOptions = <TData = Awaited<ReturnType<typeof listRawSupplierGroups>>, TError = ErrorType<ListRawSupplierGroupsDefault>>(params?: ListRawSupplierGroupsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRawSupplierGroups>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRawSupplierGroupsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRawSupplierGroups>>> = ({ signal }) => listRawSupplierGroups(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRawSupplierGroups>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRawSupplierGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof listRawSupplierGroups>>>
+export type ListRawSupplierGroupsQueryError = ErrorType<ListRawSupplierGroupsDefault>
+
+
+
+export function useListRawSupplierGroups<TData = Awaited<ReturnType<typeof listRawSupplierGroups>>, TError = ErrorType<ListRawSupplierGroupsDefault>>(
+ params?: ListRawSupplierGroupsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRawSupplierGroups>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRawSupplierGroupsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetRawSupplierUrl = (params: GetRawSupplierParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/raw-materials/suppliers/detail?${stringifiedParams}` : `/api/raw-materials/suppliers/detail`
+}
+
+export const getRawSupplier = async (params: GetRawSupplierParams, options?: Parameters<typeof customFetch>[1]): Promise<RawSupplierDetail> => {
+
+  return customFetch<RawSupplierDetail>(getGetRawSupplierUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRawSupplierQueryKey = (params?: GetRawSupplierParams,) => {
+    return [
+    `/api/raw-materials/suppliers/detail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetRawSupplierQueryOptions = <TData = Awaited<ReturnType<typeof getRawSupplier>>, TError = ErrorType<GetRawSupplierDefault>>(params: GetRawSupplierParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRawSupplier>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRawSupplierQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRawSupplier>>> = ({ signal }) => getRawSupplier(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRawSupplier>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetRawSupplierQueryResult = NonNullable<Awaited<ReturnType<typeof getRawSupplier>>>
+export type GetRawSupplierQueryError = ErrorType<GetRawSupplierDefault>
+
+
+
+export function useGetRawSupplier<TData = Awaited<ReturnType<typeof getRawSupplier>>, TError = ErrorType<GetRawSupplierDefault>>(
+ params: GetRawSupplierParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRawSupplier>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetRawSupplierQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getPreviewRawNameImportUrl = () => {
 
