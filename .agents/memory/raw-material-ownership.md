@@ -19,6 +19,19 @@ non-disposable migration. Never migrate production or deploy under this scope.
 Initial creation permission is active administrators only; catalog reads use
 active Production access and downstream evidence enforces current line scope.
 
+## Existing names in the registers
+
+The user requests making old material and supplier names from raw_ingredient_lots
+available as registered choices for new receipts, alongside new registrations.
+This permits planning additive catalog population, not historical receipt backfill.
+
+**Why:** Existing recorded-name groups cannot be selected in the receipt form;
+the user explicitly wants to reuse these names without retyping them.
+
+**How to apply:** Preserve historical strings, nulls and links. Copying a name
+into a register does not prove historical entity identity or authorize merging
+similar names. Keep explicit register selections for newly recorded receipts.
+
 The user approved the exact additive register/receipt-sidecar schema and
 development-only migration on 2026-10-21. Relationships are intentionally
 application-validated, without foreign keys, to avoid enforcement triggers on
