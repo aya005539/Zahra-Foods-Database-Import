@@ -8,6 +8,40 @@
 import * as zod from 'zod';
 
 
+export const PreviewRawNameImportResponse = zod.object({
+  "token": zod.string(),
+  "created": zod.number().int(),
+  "skipped": zod.number().int(),
+  "review": zod.number().int(),
+  "items": zod.array(zod.object({
+  "kind": zod.enum(['materials', 'suppliers']),
+  "name": zod.string().nullable(),
+  "status": zod.enum(['create', 'existing', 'review'])
+}))
+})
+
+
+export const applyRawNameImportBodyTokenRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ApplyRawNameImportBody = zod.object({
+  "token": zod.string().regex(applyRawNameImportBodyTokenRegExp),
+  "confirm": zod.literal(true)
+})
+
+export const ApplyRawNameImportResponse = zod.object({
+  "token": zod.string(),
+  "created": zod.number().int(),
+  "skipped": zod.number().int(),
+  "review": zod.number().int(),
+  "items": zod.array(zod.object({
+  "kind": zod.enum(['materials', 'suppliers']),
+  "name": zod.string().nullable(),
+  "status": zod.enum(['create', 'existing', 'review'])
+}))
+})
+
+
 export const listRawMaterialsQueryQueryDefault = ``;
 export const listRawMaterialsQueryQueryMax = 500;
 
@@ -21,6 +55,7 @@ export const listRawMaterialsQueryExpiryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\
 
 
 export const ListRawMaterialsQueryParams = zod.object({
+  "registeredOnly": zod.enum(['true']).optional(),
   "query": zod.coerce.string().max(listRawMaterialsQueryQueryMax).default(listRawMaterialsQueryQueryDefault),
   "page": zod.coerce.number().int().min(1).max(listRawMaterialsQueryPageMax).default(listRawMaterialsQueryPageDefault),
   "supplier": zod.coerce.string().max(listRawMaterialsQuerySupplierMax).optional(),
@@ -73,6 +108,7 @@ export const listRawSuppliersQueryPageMax = 1000000;
 
 
 export const ListRawSuppliersQueryParams = zod.object({
+  "registeredOnly": zod.enum(['true']).optional(),
   "query": zod.coerce.string().max(listRawSuppliersQueryQueryMax).default(listRawSuppliersQueryQueryDefault),
   "page": zod.coerce.number().int().min(1).max(listRawSuppliersQueryPageMax).default(listRawSuppliersQueryPageDefault)
 })

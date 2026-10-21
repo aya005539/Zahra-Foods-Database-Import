@@ -23,6 +23,7 @@ import type {
   AccessContext,
   AccessDirectory,
   AccessGrantInput,
+  ApplyRawNameImportDefault,
   AuthUserEnvelope,
   BatchEditInput,
   BatchRegistrationError,
@@ -62,6 +63,7 @@ import type {
   Order,
   OrderInput,
   OrderUpdate,
+  PreviewRawNameImportDefault,
   ProductionBatch,
   ProductionContext,
   QualityIncident,
@@ -70,6 +72,8 @@ import type {
   RawCatalogEntry,
   RawCatalogPage,
   RawEvidence,
+  RawImportInput,
+  RawImportReview,
   RawMaterialDetail,
   RawReceipt,
   RawReceiptInput,
@@ -116,6 +120,159 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPreviewRawNameImportUrl = () => {
+
+
+
+
+  return `/api/raw-materials/import`
+}
+
+export const previewRawNameImport = async ( options?: Parameters<typeof customFetch>[1]): Promise<RawImportReview> => {
+
+  return customFetch<RawImportReview>(getPreviewRawNameImportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewRawNameImportQueryKey = () => {
+    return [
+    `/api/raw-materials/import`
+    ] as const;
+    }
+
+
+export const getPreviewRawNameImportQueryOptions = <TData = Awaited<ReturnType<typeof previewRawNameImport>>, TError = ErrorType<PreviewRawNameImportDefault>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewRawNameImport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewRawNameImportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewRawNameImport>>> = ({ signal }) => previewRawNameImport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewRawNameImport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type PreviewRawNameImportQueryResult = NonNullable<Awaited<ReturnType<typeof previewRawNameImport>>>
+export type PreviewRawNameImportQueryError = ErrorType<PreviewRawNameImportDefault>
+
+
+
+export function usePreviewRawNameImport<TData = Awaited<ReturnType<typeof previewRawNameImport>>, TError = ErrorType<PreviewRawNameImportDefault>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewRawNameImport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getPreviewRawNameImportQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApplyRawNameImportUrl = () => {
+
+
+
+
+  return `/api/raw-materials/import`
+}
+
+export const applyRawNameImport = async (rawImportInput: RawImportInput, options?: Parameters<typeof customFetch>[1]): Promise<RawImportReview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RawImportReview>(getApplyRawNameImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rawImportInput)
+  }
+);}
+
+
+
+
+
+export const getApplyRawNameImportMutationKey = () => ['applyRawNameImport'] as const;
+
+export const getApplyRawNameImportMutationOptions = <TError = ErrorType<ApplyRawNameImportDefault>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyRawNameImport>>, TError,ApplyRawNameImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof applyRawNameImport>>, TError,ApplyRawNameImportMutationVariables, TContext> => {
+
+const mutationKey = getApplyRawNameImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof applyRawNameImport>>, ApplyRawNameImportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  applyRawNameImport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApplyRawNameImportMutationResult = NonNullable<Awaited<ReturnType<typeof applyRawNameImport>>>
+    export type ApplyRawNameImportMutationBody = BodyType<RawImportInput>
+    export type ApplyRawNameImportMutationError = ErrorType<ApplyRawNameImportDefault>
+    export type ApplyRawNameImportMutationVariables = {data: BodyType<RawImportInput>}
+
+    export const useApplyRawNameImport = <TError = ErrorType<ApplyRawNameImportDefault>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applyRawNameImport>>, TError,ApplyRawNameImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof applyRawNameImport>>,
+        TError,
+        ApplyRawNameImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApplyRawNameImportMutationOptions(options));
+    }
 
 export const getListRawMaterialsUrl = (params?: ListRawMaterialsParams,) => {
   const normalizedParams = new URLSearchParams();

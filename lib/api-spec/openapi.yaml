@@ -11,6 +11,8 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /raw-materials/import:
+    $ref: './raw-materials.yaml#/paths/import'
   /raw-materials/materials:
     $ref: './raw-materials.yaml#/paths/materials'
   /raw-materials/suppliers:

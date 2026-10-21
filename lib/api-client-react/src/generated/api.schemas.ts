@@ -967,6 +967,44 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface RawImportInput {
+  /** @pattern ^[a-f0-9]{64}$ */
+  token: string;
+  confirm: true;
+}
+
+export type RawImportReviewItemsItemKind = typeof RawImportReviewItemsItemKind[keyof typeof RawImportReviewItemsItemKind];
+
+
+export const RawImportReviewItemsItemKind = {
+  materials: 'materials',
+  suppliers: 'suppliers',
+} as const;
+
+export type RawImportReviewItemsItemStatus = typeof RawImportReviewItemsItemStatus[keyof typeof RawImportReviewItemsItemStatus];
+
+
+export const RawImportReviewItemsItemStatus = {
+  create: 'create',
+  existing: 'existing',
+  review: 'review',
+} as const;
+
+export type RawImportReviewItemsItem = {
+  kind: RawImportReviewItemsItemKind;
+  /** @nullable */
+  name: string | null;
+  status: RawImportReviewItemsItemStatus;
+};
+
+export interface RawImportReview {
+  token: string;
+  created: number;
+  skipped: number;
+  review: number;
+  items: RawImportReviewItemsItem[];
+}
+
 export interface RawRegisterInput {
   /**
      * @minLength 1
@@ -1072,7 +1110,16 @@ export interface RawEvidence {
   finishedLots: RawEvidenceFinishedLotsItem[];
 }
 
+export type PreviewRawNameImportDefault = {
+  error: string;
+};
+
+export type ApplyRawNameImportDefault = {
+  error: string;
+};
+
 export type ListRawMaterialsParams = {
+registeredOnly?: ListRawMaterialsRegisteredOnly;
 /**
  * @maxLength 500
  */
@@ -1097,6 +1144,13 @@ expiryTo?: string;
 unknownExpiry?: ListRawMaterialsUnknownExpiry;
 };
 
+export type ListRawMaterialsRegisteredOnly = typeof ListRawMaterialsRegisteredOnly[keyof typeof ListRawMaterialsRegisteredOnly];
+
+
+export const ListRawMaterialsRegisteredOnly = {
+  true: 'true',
+} as const;
+
 export type ListRawMaterialsUnknownExpiry = typeof ListRawMaterialsUnknownExpiry[keyof typeof ListRawMaterialsUnknownExpiry];
 
 
@@ -1113,6 +1167,7 @@ export type RegisterRawMaterialDefault = {
 };
 
 export type ListRawSuppliersParams = {
+registeredOnly?: ListRawSuppliersRegisteredOnly;
 /**
  * @maxLength 500
  */
@@ -1123,6 +1178,13 @@ query?: string;
  */
 page?: number;
 };
+
+export type ListRawSuppliersRegisteredOnly = typeof ListRawSuppliersRegisteredOnly[keyof typeof ListRawSuppliersRegisteredOnly];
+
+
+export const ListRawSuppliersRegisteredOnly = {
+  true: 'true',
+} as const;
 
 export type ListRawSuppliersDefault = {
   error: string;

@@ -42,6 +42,24 @@ partial ORM push.
 
 No production migration or deployment occurred.
 
+### Browsing and reusing existing names
+
+Receipt pickers use `registeredOnly=true`, applied before server pagination.
+Search suggestions on the main catalogs also browse historical recorded names
+without converting them into receipt identities. New material/supplier dialogs
+within a receipt select the created ID and preserve the unsaved receipt fields.
+Exact-name registration duplicates return a conflict directing the user to choose
+an existing entry; existing ambiguous duplicates are not merged.
+
+Admins in development can open **Import existing names → Review names**, review
+the exact historical labels, tick confirmation and apply. This appends register
+entries only, never updates old lots or creates historical sidecars. Blank/invalid
+names and ambiguous existing matches are reported for review. The operation is
+audited, serialized with normal registrations, and safe to repeat.
+It is deliberately not enabled on a deployment. No automatic import runs at
+startup or during setup. See `testing/raw-material-name-import.md` for verification
+and the distinction between disposable tests and real data population.
+
 - Registers begin empty; registering creates no raw lot.
 - Each successful receipt transaction appends exactly one row to
   `raw_ingredient_lots` using the original five columns and types, plus one

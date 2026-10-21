@@ -1,5 +1,29 @@
 components:
   schemas:
+    RawImportInput:
+      type: object
+      additionalProperties: false
+      required: [token, confirm]
+      properties:
+        token: {type: string, pattern: '^[a-f0-9]{64}$'}
+        confirm: {type: boolean, enum: [true]}
+    RawImportReview:
+      type: object
+      required: [token, items, created, skipped, review]
+      properties:
+        token: {type: string}
+        created: {type: integer}
+        skipped: {type: integer}
+        review: {type: integer}
+        items:
+          type: array
+          items:
+            type: object
+            required: [kind, name, status]
+            properties:
+              kind: {type: string, enum: [materials, suppliers]}
+              name: {type: [string, "null"]}
+              status: {type: string, enum: [create, existing, review]}
     RawRegisterInput:
       type: object
       additionalProperties: false
@@ -79,6 +103,10 @@ components:
               shipDate: {type: [string, "null"]}
               batchIds: {type: array, items: {type: string}}
   parameters:
+    RegisteredOnly:
+      in: query
+      name: registeredOnly
+      schema: {type: string, enum: ["true"]}
     Query:
       in: query
       name: query
@@ -103,10 +131,35 @@ components:
             properties:
               error: {type: string}
 paths:
+  import:
+    get:
+      operationId: previewRawNameImport
+      responses:
+        "200":
+          description: Admin-only development review; no writes
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawImportReview'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: applyRawNameImport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RawImportInput'}
+      responses:
+        "201":
+          description: Catalog-only import results; historical lots unchanged
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawImportReview'}
+        default: {$ref: '#/components/responses/Error'}
   materials:
     get:
       operationId: listRawMaterials
       parameters:
+        - {$ref: '#/components/parameters/RegisteredOnly'}
         - {$ref: '#/components/parameters/Query'}
         - {$ref: '#/components/parameters/Page'}
         - in: query
@@ -146,6 +199,7 @@ paths:
     get:
       operationId: listRawSuppliers
       parameters:
+        - {$ref: '#/components/parameters/RegisteredOnly'}
         - {$ref: '#/components/parameters/Query'}
         - {$ref: '#/components/parameters/Page'}
       responses:

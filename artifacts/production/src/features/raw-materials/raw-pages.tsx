@@ -28,9 +28,10 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import {
-  EmptyState, EntryName, KindBadge, ListSkeleton, Pager, ReceiptForm, RegisterForm, SearchBox, SectionNav, Unknown, Val,
+  EmptyState, EntryName, KindBadge, ListSkeleton, Pager, ReceiptForm, RegisterForm, SectionNav, SuggestBox, Unknown, Val,
   accessKey, canManageRaw, canReadRaw, detailHref, useDebounced,
 } from './raw-shared';
+import { ImportNamesPanel } from './raw-import';
 
 const EYEBROW = 'Zahra Foods / Raw materials';
 
@@ -121,8 +122,8 @@ function Materials({ admin }: { admin: boolean }) {
       <div className={cn('grid gap-8', admin && 'lg:grid-cols-[minmax(0,1fr)_22rem]')}>
         <section className="min-w-0 space-y-4" aria-label="Materials">
           <div className="grid gap-3 rounded-md border border-border bg-muted/40 p-4 sm:grid-cols-2">
-            <SearchBox value={q} onChange={setQ} label="Material name" testId="input-material-search" />
-            <SearchBox value={supplier} onChange={setSupplier} label="Recorded supplier contains" testId="input-material-supplier" />
+            <SuggestBox kind="material" value={q} onChange={setQ} label="Material name contains" testId="input-material-search" />
+            <SuggestBox kind="supplier" value={supplier} onChange={setSupplier} label="Recorded supplier contains" testId="input-material-supplier" />
             <div className="space-y-1.5">
               <Label htmlFor="input-expiry-from">Expiry from (inclusive)</Label>
               <Input id="input-expiry-from" type="date" value={from} disabled={unknown} onChange={(e) => setFrom(e.target.value)} className="min-h-11" data-testid="input-expiry-from" />
@@ -156,6 +157,7 @@ function Materials({ admin }: { admin: boolean }) {
           <aside className="min-w-0 space-y-6">
             <RegisterForm kind="material" />
             <ReceiptForm />
+            <ImportNamesPanel />
           </aside>
         ) : null}
       </div>
@@ -181,7 +183,7 @@ function Suppliers({ admin }: { admin: boolean }) {
       <SectionNav current="suppliers" />
       <div className={cn('grid gap-8', admin && 'lg:grid-cols-[minmax(0,1fr)_22rem]')}>
         <section className="min-w-0 space-y-4" aria-label="Suppliers">
-          <SearchBox value={q} onChange={setQ} label="Supplier name" testId="input-supplier-search" />
+          <SuggestBox kind="supplier" value={q} onChange={setQ} label="Supplier name contains" testId="input-supplier-search" />
           <Legend />
           {r.isLoading ? (
             <ListSkeleton />
@@ -199,6 +201,7 @@ function Suppliers({ admin }: { admin: boolean }) {
         {admin ? (
           <aside className="space-y-6">
             <RegisterForm kind="supplier" />
+            <ImportNamesPanel />
           </aside>
         ) : null}
       </div>

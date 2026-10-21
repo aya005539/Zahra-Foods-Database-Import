@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { pool } from "@workspace/db";
 import { rawAccess, rawCatalog, rawDetail, rawEvidence, rawQuery, registerRaw, receiveRaw, RawMaterialError, type RawListQuery } from "../lib/raw-materials";
+import { previewRawImport, applyRawImport } from "../lib/raw-name-import";
 
 export function createRawMaterialsRouter(database = pool): IRouter {
   const router = Router();
@@ -17,6 +18,11 @@ export function createRawMaterialsRouter(database = pool): IRouter {
     });
     router.post(`/raw-materials/${kind}`,async (req,res) => { await mutate(req,res,kind,database); });
   }
+  router.get("/raw-materials/import", async (req,res) => {
+    if (Object.keys(req.query).length) throw new RawMaterialError(400,"Unexpected import query.");
+    res.json(await previewRawImport(req.user!.id,database));
+  });
+  router.post("/raw-materials/import", async (req,res) => { await mutate(req,res,"import",database); });
   router.get("/raw-materials/detail",async (req,res) => {
     const q = rawQuery(req.query,"detail") as {key:string;page?:number};
     res.json(await rawDetail(req.user!.id,q.key,q.page,database));
@@ -32,13 +38,14 @@ export function createRawMaterialsRouter(database = pool): IRouter {
   });
   return router;
 }
-async function mutate(req: Request, res: Response, kind: "materials" | "suppliers" | "receipt", database: typeof pool) {
+async function mutate(req: Request, res: Response, kind: "materials" | "suppliers" | "receipt" | "import", database: typeof pool) {
   if (req.get("origin") !== `https://${req.get("host")}` || !req.is("application/json"))
     throw new RawMaterialError(403,"Same-origin JSON request required.");
   const db = await database.connect();
   try {
     await db.query("BEGIN");
-    const result = kind === "receipt" ? await receiveRaw(db,req.user!.id,req.body) : await registerRaw(db,req.user!.id,kind,req.body);
+    const result = kind === "import" ? await applyRawImport(db,req.user!.id,req.body) :
+      kind === "receipt" ? await receiveRaw(db,req.user!.id,req.body) : await registerRaw(db,req.user!.id,kind,req.body);
     await db.query("COMMIT");
     res.status(201).json(result);
   } catch (e) { await db.query("ROLLBACK"); throw e; }

@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListRawMaterialsRegisteredOnly } from './listRawMaterialsRegisteredOnly';
 import type { ListRawMaterialsUnknownExpiry } from './listRawMaterialsUnknownExpiry';
 
 export type ListRawMaterialsParams = {
+registeredOnly?: ListRawMaterialsRegisteredOnly;
 /**
  * @maxLength 500
  */

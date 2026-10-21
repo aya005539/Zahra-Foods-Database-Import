@@ -80,12 +80,13 @@ function catalog(kind: "materials" | "suppliers") {
     WHERE l.key NOT LIKE 'r:%' GROUP BY l.key,l.${name}
   )`;
 }
-export type RawListQuery = {query?: string; page?: number; supplier?: string; expiryFrom?: string; expiryTo?: string; unknownExpiry?: string};
+export type RawListQuery = {query?: string; page?: number; supplier?: string; expiryFrom?: string; expiryTo?: string; unknownExpiry?: string; registeredOnly?: string};
 export async function rawCatalog(subject: string, kind: "materials" | "suppliers", q: RawListQuery, db: RawDB = pool) {
   await rawAccess(subject, db);
   const page = q.page ?? 1;
   const { rows } = await db.query(`WITH ${catalog(kind)}
     SELECT * FROM entries e WHERE ($2='' OR strpos(lower(e.name),lower($2))>0)
+    AND (NOT $9::boolean OR e.kind='registered')
     AND (NOT $3::boolean OR EXISTS (SELECT 1 FROM lots l WHERE l.key=e.key
       AND ($4::text IS NULL OR strpos(lower(l.supplier),lower($4))>0)
       AND ($5::date IS NULL OR l.expiry_date >= $5::date)
@@ -93,7 +94,7 @@ export async function rawCatalog(subject: string, kind: "materials" | "suppliers
       AND (NOT $7::boolean OR l.expiry_date IS NULL)))
     ORDER BY e.name COLLATE "C" NULLS LAST,e.key COLLATE "C" LIMIT 21 OFFSET $8`,
   [subject,q.query ?? "",Boolean(q.supplier || q.expiryFrom || q.expiryTo || q.unknownExpiry),
-    q.supplier || null,q.expiryFrom ?? null,q.expiryTo ?? null,Boolean(q.unknownExpiry),(page-1)*20]);
+    q.supplier || null,q.expiryFrom ?? null,q.expiryTo ?? null,Boolean(q.unknownExpiry),(page-1)*20,q.registeredOnly === "true"]);
   return ListRawMaterialsResponse.parse({items:rows.slice(0,20),page,hasMore:rows.length>20});
 }
 export async function rawDetail(subject: string, key: string, page = 1, db: RawDB = pool) {
@@ -139,7 +140,7 @@ export async function rawEvidence(subject: string, lotId: string, db: RawDB = po
   if (!rows[0]) throw new RawMaterialError(404, "Receipt not found or no longer available.");
   return GetRawReceiptEvidenceResponse.parse({lotId,notice:rawNotice,...rows[0]});
 }
-async function actor(db: RawDB, subject: string) {
+export async function rawActor(db: RawDB, subject: string) {
   // Same lock used by existing access management: revocation cannot race creation.
   await db.query("SELECT pg_advisory_xact_lock(73160421)");
   await rawAccess(subject, db, true);
@@ -152,9 +153,11 @@ async function audit(db: RawDB, actorId: string, entity: string, key: object, af
 /** Caller owns BEGIN/COMMIT/ROLLBACK. */
 export async function registerRaw(db: RawDB, subject: string, kind: "materials" | "suppliers", raw: unknown) {
   const input = rawRegisterInput(raw);
-  const actorId = await actor(db, subject);
+  const actorId = await rawActor(db, subject);
   const table = kind === "materials" ? "material_register" : "supplier_register";
   const id = kind === "materials" ? "material_id" : "supplier_id";
+  const existing = await db.query(`SELECT 1 FROM ${table} WHERE name=$1 LIMIT 1`, [input.name]);
+  if (existing.rows.length) throw new RawMaterialError(409, "This exact name is already registered. Select an existing entry; duplicate entries require review.");
   const row = (await db.query(`INSERT INTO ${table}(name,notes,created_by) VALUES($1,$2,$3) RETURNING ${id}::text AS id,name,notes`,
     [input.name,input.notes,actorId])).rows[0];
   await audit(db,actorId,table,{id:row.id},row);
@@ -163,7 +166,7 @@ export async function registerRaw(db: RawDB, subject: string, kind: "materials" 
 /** No historical UPDATE/DELETE or upsert. Sidecars exist only for newly inserted receipts. */
 export async function receiveRaw(db: RawDB, subject: string, raw: unknown) {
   const input = rawReceiptInput(raw);
-  const actorId = await actor(db,subject);
+  const actorId = await rawActor(db,subject);
   const material = (await db.query("SELECT name FROM material_register WHERE material_id=$1 FOR SHARE",[input.materialId])).rows[0];
   const supplier = (await db.query("SELECT name FROM supplier_register WHERE supplier_id=$1 FOR SHARE",[input.supplierId])).rows[0];
   if (!material || !supplier) throw new RawMaterialError(400,"Select an existing registered material and supplier.");

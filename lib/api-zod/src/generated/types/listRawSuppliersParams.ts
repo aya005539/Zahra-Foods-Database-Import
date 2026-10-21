@@ -5,8 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListRawSuppliersRegisteredOnly } from './listRawSuppliersRegisteredOnly';
 
 export type ListRawSuppliersParams = {
+registeredOnly?: ListRawSuppliersRegisteredOnly;
 /**
  * @maxLength 500
  */
