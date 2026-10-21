@@ -8,6 +8,7 @@ import capacityRouter from "./capacity";
 import traceabilityRouter from "./traceability";
 import finishedLotsRouter from "./finished-lots";
 import reservationsRouter from "./reservations";
+import rawMaterialsRouter from "./raw-materials";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(capacityRouter);
 router.use(reservationsRouter);
 router.use(traceabilityRouter);
 router.use(finishedLotsRouter);
+router.use(rawMaterialsRouter);
 
 export default router;

@@ -20,3 +20,12 @@ The client already targets same-origin `/api/...` through the shared proxy.
 This is the API artifact's path, not a route under the frontend's base path.
 Do not configure a localhost URL, a Vite proxy, or a frontend base-path prefix
 for these calls. Keep frontend navigation relative to the Wouter base instead.
+
+## Member 3 Raw Materials & Suppliers
+
+The separate `/raw-materials/*` UI uses generated `*RawMaterial*`,
+`*RawSupplier*`, and `*RawReceipt*` bindings for `/api/raw-materials/*`.
+Contracts are added through `lib/api-spec/raw-materials.yaml`; existing
+Traceability operations and feature implementations are not reused or changed.
+Receipt selections carry register UUIDs, never names as identity. See
+`docs/raw-materials.md` for permissions, migration gates and verification.

@@ -8,6 +8,198 @@
 import * as zod from 'zod';
 
 
+export const listRawMaterialsQueryQueryDefault = ``;
+export const listRawMaterialsQueryQueryMax = 500;
+
+export const listRawMaterialsQueryPageDefault = 1;
+export const listRawMaterialsQueryPageMax = 1000000;
+
+export const listRawMaterialsQuerySupplierMax = 500;
+
+export const listRawMaterialsQueryExpiryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listRawMaterialsQueryExpiryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListRawMaterialsQueryParams = zod.object({
+  "query": zod.coerce.string().max(listRawMaterialsQueryQueryMax).default(listRawMaterialsQueryQueryDefault),
+  "page": zod.coerce.number().int().min(1).max(listRawMaterialsQueryPageMax).default(listRawMaterialsQueryPageDefault),
+  "supplier": zod.coerce.string().max(listRawMaterialsQuerySupplierMax).optional(),
+  "expiryFrom": zod.coerce.string().regex(listRawMaterialsQueryExpiryFromRegExp).optional(),
+  "expiryTo": zod.coerce.string().regex(listRawMaterialsQueryExpiryToRegExp).optional(),
+  "unknownExpiry": zod.enum(['true']).optional()
+})
+
+export const ListRawMaterialsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
+})
+
+
+export const registerRawMaterialBodyNameMax = 500;
+
+export const registerRawMaterialBodyNotesMax = 4000;
+
+
+
+export const RegisterRawMaterialBody = zod.object({
+  "name": zod.string().min(1).max(registerRawMaterialBodyNameMax),
+  "notes": zod.string().max(registerRawMaterialBodyNotesMax).nullable()
+})
+
+export const RegisterRawMaterialResponse = zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+})
+
+
+export const listRawSuppliersQueryQueryDefault = ``;
+export const listRawSuppliersQueryQueryMax = 500;
+
+export const listRawSuppliersQueryPageDefault = 1;
+export const listRawSuppliersQueryPageMax = 1000000;
+
+
+
+export const ListRawSuppliersQueryParams = zod.object({
+  "query": zod.coerce.string().max(listRawSuppliersQueryQueryMax).default(listRawSuppliersQueryQueryDefault),
+  "page": zod.coerce.number().int().min(1).max(listRawSuppliersQueryPageMax).default(listRawSuppliersQueryPageDefault)
+})
+
+export const ListRawSuppliersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
+})
+
+
+export const registerRawSupplierBodyNameMax = 500;
+
+export const registerRawSupplierBodyNotesMax = 4000;
+
+
+
+export const RegisterRawSupplierBody = zod.object({
+  "name": zod.string().min(1).max(registerRawSupplierBodyNameMax),
+  "notes": zod.string().max(registerRawSupplierBodyNotesMax).nullable()
+})
+
+export const RegisterRawSupplierResponse = zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+})
+
+
+
+export const getRawMaterialQueryPageDefault = 1;
+export const getRawMaterialQueryPageMax = 1000000;
+
+
+
+export const GetRawMaterialQueryParams = zod.object({
+  "key": zod.coerce.string().min(1),
+  "page": zod.coerce.number().int().min(1).max(getRawMaterialQueryPageMax).default(getRawMaterialQueryPageDefault)
+})
+
+export const GetRawMaterialResponse = zod.object({
+  "material": zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+}),
+  "suppliers": zod.array(zod.object({
+  "key": zod.string(),
+  "id": zod.string().nullable(),
+  "kind": zod.enum(['registered', 'recorded_name']),
+  "name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "receiptCount": zod.number().int()
+})),
+  "receipts": zod.array(zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
+})
+
+
+export const createRawReceiptBodyLotIdMax = 200;
+
+export const createRawReceiptBodyReceivedDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createRawReceiptBodyExpiryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateRawReceiptBody = zod.object({
+  "lotId": zod.string().min(1).max(createRawReceiptBodyLotIdMax),
+  "materialId": zod.string().uuid(),
+  "supplierId": zod.string().uuid(),
+  "receivedDate": zod.string().regex(createRawReceiptBodyReceivedDateRegExp).nullable(),
+  "expiryDate": zod.string().regex(createRawReceiptBodyExpiryDateRegExp).nullable()
+})
+
+export const CreateRawReceiptResponse = zod.object({
+  "lotId": zod.string(),
+  "ingredientName": zod.string().nullable(),
+  "supplier": zod.string().nullable(),
+  "receivedDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable()
+})
+
+
+
+
+
+export const GetRawReceiptEvidenceQueryParams = zod.object({
+  "lotId": zod.coerce.string().min(1)
+})
+
+export const GetRawReceiptEvidenceResponse = zod.object({
+  "lotId": zod.string(),
+  "notice": zod.string(),
+  "batches": zod.array(zod.object({
+  "batchId": zod.string(),
+  "lineId": zod.number().int().nullable(),
+  "product": zod.string().nullable()
+})),
+  "finishedLots": zod.array(zod.object({
+  "lotId": zod.string(),
+  "product": zod.string().nullable(),
+  "customer": zod.string().nullable(),
+  "shipDate": zod.string().nullable(),
+  "batchIds": zod.array(zod.string())
+}))
+})
+
+
 export const listReservationsQueryPageDefault = 1;
 export const listReservationsQueryPageMax = 1000000;
 

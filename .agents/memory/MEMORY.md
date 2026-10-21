@@ -3,3 +3,4 @@
 - [Recall evidence boundaries](recall-evidence-policy.md) — summaries are authorized recorded evidence, not verified shipments or exhaustive recall coverage.
 - [PostgreSQL race-test isolation](postgres-race-tests.md) — shared disposable fixtures and fresh activity snapshots are needed for real cross-session race verification.
 - [Timestamp evidence precision](timestamp-precision.md) — known Date precision loss is not a conflict; full original instants still govern shift boundaries.
+- [Raw-material ownership boundary](raw-material-ownership.md) — separate Member 3 section; preserve historical lots and Member 1 Traceability; schema approval required.

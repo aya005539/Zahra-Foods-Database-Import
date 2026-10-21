@@ -848,6 +848,206 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface RawRegisterInput {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  name: string;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  notes: string | null;
+}
+
+export interface RawReceiptInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  lotId: string;
+  materialId: string;
+  supplierId: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  receivedDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  expiryDate: string | null;
+}
+
+export type RawCatalogEntryKind = typeof RawCatalogEntryKind[keyof typeof RawCatalogEntryKind];
+
+
+export const RawCatalogEntryKind = {
+  registered: 'registered',
+  recorded_name: 'recorded_name',
+} as const;
+
+export interface RawCatalogEntry {
+  key: string;
+  /** @nullable */
+  id: string | null;
+  kind: RawCatalogEntryKind;
+  /** @nullable */
+  name: string | null;
+  /** @nullable */
+  notes: string | null;
+  receiptCount: number;
+}
+
+export interface RawCatalogPage {
+  items: RawCatalogEntry[];
+  page: number;
+  hasMore: boolean;
+}
+
+export interface RawReceipt {
+  lotId: string;
+  /** @nullable */
+  ingredientName: string | null;
+  /** @nullable */
+  supplier: string | null;
+  /** @nullable */
+  receivedDate: string | null;
+  /** @nullable */
+  expiryDate: string | null;
+}
+
+export interface RawMaterialDetail {
+  material: RawCatalogEntry;
+  suppliers: RawCatalogEntry[];
+  receipts: RawReceipt[];
+  page: number;
+  hasMore: boolean;
+}
+
+export type RawEvidenceBatchesItem = {
+  batchId: string;
+  /** @nullable */
+  lineId: number | null;
+  /** @nullable */
+  product: string | null;
+};
+
+export type RawEvidenceFinishedLotsItem = {
+  lotId: string;
+  /** @nullable */
+  product: string | null;
+  /** @nullable */
+  customer: string | null;
+  /** @nullable */
+  shipDate: string | null;
+  batchIds: string[];
+};
+
+export interface RawEvidence {
+  lotId: string;
+  notice: string;
+  batches: RawEvidenceBatchesItem[];
+  finishedLots: RawEvidenceFinishedLotsItem[];
+}
+
+export type ListRawMaterialsParams = {
+/**
+ * @maxLength 500
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+/**
+ * @maxLength 500
+ */
+supplier?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+expiryFrom?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+expiryTo?: string;
+unknownExpiry?: ListRawMaterialsUnknownExpiry;
+};
+
+export type ListRawMaterialsUnknownExpiry = typeof ListRawMaterialsUnknownExpiry[keyof typeof ListRawMaterialsUnknownExpiry];
+
+
+export const ListRawMaterialsUnknownExpiry = {
+  true: 'true',
+} as const;
+
+export type ListRawMaterialsDefault = {
+  error: string;
+};
+
+export type RegisterRawMaterialDefault = {
+  error: string;
+};
+
+export type ListRawSuppliersParams = {
+/**
+ * @maxLength 500
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type ListRawSuppliersDefault = {
+  error: string;
+};
+
+export type RegisterRawSupplierDefault = {
+  error: string;
+};
+
+export type GetRawMaterialParams = {
+/**
+ * @minLength 1
+ */
+key: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type GetRawMaterialDefault = {
+  error: string;
+};
+
+export type CreateRawReceipt409 = {
+  error: string;
+};
+
+export type CreateRawReceiptDefault = {
+  error: string;
+};
+
+export type GetRawReceiptEvidenceParams = {
+/**
+ * @minLength 1
+ */
+lotId: string;
+};
+
+export type GetRawReceiptEvidenceDefault = {
+  error: string;
+};
+
 export type ListReservationsParams = {
 /**
  * @minimum 1

@@ -9,6 +9,7 @@ const NAV_ITEMS: { href: string; label: string; ar?: string; testId: string; isA
   { href: '/orders', label: 'Orders', testId: 'link-nav-orders', isActive: (l: string) => l === '/orders' || l.startsWith('/orders/') },
   { href: '/finished-lots', label: 'Finished Lots', testId: 'link-nav-finished-lots', isActive: (l: string) => l === '/finished-lots' || l.startsWith('/finished-lots/') },
   { href: '/traceability', label: 'Traceability', testId: 'link-nav-traceability', isActive: (l: string) => l === '/traceability' || l.startsWith('/traceability/') },
+  { href: '/raw-materials', label: 'Raw Materials', testId: 'link-nav-raw-materials', isActive: (l: string) => l === '/raw-materials' || l.startsWith('/raw-materials/') },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

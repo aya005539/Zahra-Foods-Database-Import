@@ -1,0 +1,215 @@
+components:
+  schemas:
+    RawRegisterInput:
+      type: object
+      additionalProperties: false
+      required: [name, notes]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 500}
+        notes: {type: [string, "null"], maxLength: 4000}
+    RawReceiptInput:
+      type: object
+      additionalProperties: false
+      required: [lotId, materialId, supplierId, receivedDate, expiryDate]
+      properties:
+        lotId: {type: string, minLength: 1, maxLength: 200}
+        materialId: {type: string, format: uuid}
+        supplierId: {type: string, format: uuid}
+        receivedDate: {type: [string, "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+        expiryDate: {type: [string, "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+    RawCatalogEntry:
+      type: object
+      required: [key, id, kind, name, notes, receiptCount]
+      properties:
+        key: {type: string}
+        id: {type: [string, "null"]}
+        kind: {type: string, enum: [registered, recorded_name]}
+        name: {type: [string, "null"]}
+        notes: {type: [string, "null"]}
+        receiptCount: {type: integer}
+    RawCatalogPage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/RawCatalogEntry'}}
+        page: {type: integer}
+        hasMore: {type: boolean}
+    RawReceipt:
+      type: object
+      required: [lotId, ingredientName, supplier, receivedDate, expiryDate]
+      properties:
+        lotId: {type: string}
+        ingredientName: {type: [string, "null"]}
+        supplier: {type: [string, "null"]}
+        receivedDate: {type: [string, "null"]}
+        expiryDate: {type: [string, "null"]}
+    RawMaterialDetail:
+      type: object
+      required: [material, suppliers, receipts, page, hasMore]
+      properties:
+        material: {$ref: '#/components/schemas/RawCatalogEntry'}
+        suppliers: {type: array, items: {$ref: '#/components/schemas/RawCatalogEntry'}}
+        receipts: {type: array, items: {$ref: '#/components/schemas/RawReceipt'}}
+        page: {type: integer}
+        hasMore: {type: boolean}
+    RawEvidence:
+      type: object
+      required: [lotId, notice, batches, finishedLots]
+      properties:
+        lotId: {type: string}
+        notice: {type: string}
+        batches:
+          type: array
+          items:
+            type: object
+            required: [batchId, lineId, product]
+            properties:
+              batchId: {type: string}
+              lineId: {type: [integer, "null"]}
+              product: {type: [string, "null"]}
+        finishedLots:
+          type: array
+          items:
+            type: object
+            required: [lotId, product, customer, shipDate, batchIds]
+            properties:
+              lotId: {type: string}
+              product: {type: [string, "null"]}
+              customer: {type: [string, "null"]}
+              shipDate: {type: [string, "null"]}
+              batchIds: {type: array, items: {type: string}}
+  parameters:
+    Query:
+      in: query
+      name: query
+      schema: {type: string, maxLength: 500, default: ""}
+    Page:
+      in: query
+      name: page
+      schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+    Key:
+      in: query
+      name: key
+      required: true
+      schema: {type: string, minLength: 1}
+  responses:
+    Error:
+      description: Invalid input, unavailable record, insufficient access, or duplicate receipt ID
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+paths:
+  materials:
+    get:
+      operationId: listRawMaterials
+      parameters:
+        - {$ref: '#/components/parameters/Query'}
+        - {$ref: '#/components/parameters/Page'}
+        - in: query
+          name: supplier
+          schema: {type: string, maxLength: 500}
+        - in: query
+          name: expiryFrom
+          schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        - in: query
+          name: expiryTo
+          schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        - in: query
+          name: unknownExpiry
+          schema: {type: string, enum: ["true"]}
+      responses:
+        "200":
+          description: Registered materials and separate unassociated recorded-name groups
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawCatalogPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: registerRawMaterial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RawRegisterInput'}
+      responses:
+        "201":
+          description: Independently registered material
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawCatalogEntry'}
+        default: {$ref: '#/components/responses/Error'}
+  suppliers:
+    get:
+      operationId: listRawSuppliers
+      parameters:
+        - {$ref: '#/components/parameters/Query'}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        "200":
+          description: Supplier directory, including separate recorded-name groups
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawCatalogPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: registerRawSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RawRegisterInput'}
+      responses:
+        "201":
+          description: Independently registered supplier
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawCatalogEntry'}
+        default: {$ref: '#/components/responses/Error'}
+  detail:
+    get:
+      operationId: getRawMaterial
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+        - {$ref: '#/components/parameters/Page'}
+      responses:
+        "200":
+          description: Exact material identity, explicitly associated suppliers and paginated receipts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawMaterialDetail'}
+        default: {$ref: '#/components/responses/Error'}
+  receipts:
+    post:
+      operationId: createRawReceipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RawReceiptInput'}
+      responses:
+        "201":
+          description: Exactly one new receipt with explicit register selections
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawReceipt'}
+        "409": {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  evidence:
+    get:
+      operationId: getRawReceiptEvidence
+      parameters:
+        - in: query
+          name: lotId
+          required: true
+          schema: {type: string, minLength: 1}
+      responses:
+        "200":
+          description: Deduplicated downstream evidence restricted to currently visible lines
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawEvidence'}
+        default: {$ref: '#/components/responses/Error'}

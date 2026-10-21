@@ -10,6 +10,7 @@ import { TraceabilityPage } from '@/features/traceability/traceability-page';
 import { OrderDetailPage, OrderEditPage, OrderNewPage } from '@/features/orders/order-pages';
 import { AccessPage } from '@/features/access/access-page';
 import { FinishedLotsPage } from '@/features/finished-lots/finished-lots-page';
+import { RawMaterialsPage, RawSuppliersPage, RawMaterialDetailPage } from '@/features/raw-materials/raw-pages';
 import { NotFoundPage } from './not-found-page';
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
@@ -33,6 +34,9 @@ export function AppRoutes() {
         <Route path="/orders/new" component={OrderNewPage} />
         <Route path="/orders/:orderId/edit" component={OrderEditPage} />
         <Route path="/orders/:orderId" component={OrderDetailPage} />
+        <Route path="/raw-materials" component={RawMaterialsPage} />
+        <Route path="/raw-materials/suppliers" component={RawSuppliersPage} />
+        <Route path="/raw-materials/detail" component={RawMaterialDetailPage} />
         <Route path="/access" component={AccessPage} />
         <Route component={NotFoundPage} />
       </Switch>

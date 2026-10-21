@@ -11,6 +11,16 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /raw-materials/materials:
+    $ref: './raw-materials.yaml#/paths/materials'
+  /raw-materials/suppliers:
+    $ref: './raw-materials.yaml#/paths/suppliers'
+  /raw-materials/detail:
+    $ref: './raw-materials.yaml#/paths/detail'
+  /raw-materials/receipts:
+    $ref: './raw-materials.yaml#/paths/receipts'
+  /raw-materials/evidence:
+    $ref: './raw-materials.yaml#/paths/evidence'
   /reservations:
     get:
       operationId: listReservations

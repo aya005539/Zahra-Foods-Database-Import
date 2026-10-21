@@ -16,3 +16,12 @@ advance public sequences or mutate operational records.
 use independent sessions for actual mutation race tests. Within a transaction,
 PostgreSQL can cache activity snapshots: refresh the statistics snapshot when
 observing newly connected participants or the lock barrier may falsely time out.
+
+When using an actual disposable database, change the database path in the
+connection URL and assert `current_database()` before any schema writes.
+Passing a separate `database` option alongside `connectionString` is not enough:
+node-postgres lets the URL override that option.
+
+**Why:** A disposable-database test initially connected to the original database
+despite an explicit database option; its first CREATE failed without modifying
+existing tables. The connection assertion prevents a dangerous silent fallback.
