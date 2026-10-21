@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import './raw-materials.css';
 
 export const canReadRaw = (a: AccessContext) => a.active && (a.role === 'admin' || a.lines.length > 0);
 export const canManageRaw = (a: AccessContext) => a.active && a.canManageAccess;
@@ -64,7 +65,7 @@ export function KindBadge({ kind }: { kind: RawCatalogEntry['kind'] }) {
 }
 
 export function EntryName({ e }: { e: RawCatalogEntry }) {
-  return e.name === null ? <Unknown label="Name not recorded" /> : <span className="whitespace-pre-wrap break-words font-semibold">{e.name === '' ? '(empty recorded name)' : e.name.trim() === '' ? `(whitespace-only recorded name: ${JSON.stringify(e.name)})` : e.name}</span>;
+  return e.name === null ? <Unknown label="Name not recorded" /> : <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] font-semibold">{e.name === '' ? '(empty recorded name)' : e.name.trim() === '' ? `(whitespace-only recorded name: ${JSON.stringify(e.name)})` : e.name}</span>;
 }
 
 export function SectionNav({ current }: { current: 'materials' | 'suppliers' }) {
@@ -240,11 +241,11 @@ function Picker({ kind, value, onChange }: { kind: 'material' | 'supplier'; valu
   const tid = `picker-${kind}`;
 
   return (
-    <fieldset className="space-y-2 rounded-md border border-border p-3" data-testid={tid}>
+    <fieldset className="min-w-0 space-y-2 rounded-md border border-border p-3" data-testid={tid}>
       <legend className="px-1 text-sm font-semibold capitalize">{kind}</legend>
       {value ? (
-        <div className="flex items-center justify-between gap-2 rounded-md bg-primary/10 px-3 py-2">
-          <span data-testid={`text-${tid}-selected`}><EntryName e={value} /> <span className="font-mono text-xs text-muted-foreground">{value.id}</span></span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-primary/10 px-3 py-2">
+          <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]" data-testid={`text-${tid}-selected`}><EntryName e={value} /> <span className="font-mono text-xs text-muted-foreground">{value.id}</span></span>
           <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)} data-testid={`button-${tid}-clear`}>Change</Button>
         </div>
       ) : (
@@ -312,18 +313,18 @@ export function ReceiptForm({ initialMaterial }: { initialMaterial?: RawCatalogE
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-md border border-card-border border-t-4 border-t-sidebar-primary bg-card p-5" aria-labelledby="receipt-title" data-testid="form-receipt">
+    <form onSubmit={submit} className="raw-receipt-form min-w-0 space-y-4 rounded-md border border-card-border border-t-4 border-t-sidebar-primary bg-card p-5" aria-labelledby="receipt-title" data-testid="form-receipt">
       <h2 id="receipt-title" className="text-lg font-semibold">Record receipt</h2>
       <p className="text-sm text-muted-foreground">Only registered materials and suppliers can be used. Leave a date empty if it was not recorded.</p>
       <div className="space-y-1.5">
         <Label htmlFor="input-receipt-lot">Lot ID</Label>
         <Input id="input-receipt-lot" value={lotId} maxLength={200} onChange={(e) => setLotId(e.target.value)} className="min-h-11 font-mono" data-testid="input-receipt-lot" />
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="raw-receipt-columns">
         <Picker kind="material" value={material} onChange={setMaterial} />
         <Picker kind="supplier" value={supplier} onChange={setSupplier} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="raw-receipt-columns">
         <div className="space-y-1.5">
           <Label htmlFor="input-receipt-received">Received date</Label>
           <Input id="input-receipt-received" type="date" value={received} onChange={(e) => setReceived(e.target.value)} className="min-h-11" data-testid="input-receipt-received" />

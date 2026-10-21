@@ -1,4 +1,5 @@
--- Approved additive development migration. Never run automatically or in production.
+-- Approved additive development migration. Guarded development post-merge only;
+-- never run during application startup or in production.
 BEGIN;
 CREATE TABLE public.material_register (
   material_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

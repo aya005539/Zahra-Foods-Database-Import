@@ -27,10 +27,18 @@ new operations are added from `lib/api-spec/raw-materials.yaml`.
 The user approved `docs/raw-materials-schema-approval.md` on 2026-10-21.
 The exact three-table migration in `lib/db/raw-material-registers.sql` was tested
 in a disposable PostgreSQL database, then applied to development only.
+**This is not evidence that every development environment has the tables.**
+Code merges do not transfer database state. The user has now approved guarded
+development-only application through this project's post-merge setup. Partial
+Drizzle push remains unsafe for the existing factory schema.
+See `testing/raw-materials-integration-repair.md` for the exact
+development database repaired and live-versus-mocked verification evidence.
 Do not run it again on the same database: it intentionally fails if its tables
-already exist. It is not wired into imports, application startup, or post-merge
-setup. On another development database, obtain/confirm the applicable approval
-and apply the reviewed SQL separately after tests. Never run partial ORM push.
+already exist. Use `node lib/db/setup-raw-materials.mjs` in confirmed development:
+it verifies compatible existing tables rather than reapplying the raw SQL, and
+stops on partial/incompatible schema. It is wired only into development
+post-merge setup, not imports, application startup, or deployment. Never run
+partial ORM push.
 
 No production migration or deployment occurred.
 

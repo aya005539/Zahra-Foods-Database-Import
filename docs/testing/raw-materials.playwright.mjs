@@ -2,6 +2,7 @@
 // Run: BASE_URL=https://<production-preview-host> node docs/testing/raw-materials.playwright.mjs
 import assert from 'node:assert/strict';
 import { chromium, request } from 'playwright';
+import { checkReceiptLayouts } from './raw-materials-layout.mjs';
 
 const baseURL = process.env.BASE_URL;
 assert.ok(baseURL, 'Set BASE_URL to the Production preview URL.');
@@ -15,7 +16,7 @@ const registeredSup = entry('sup-north', '44444444-4444-4444-8444-444444444444',
 const suppliers = [registeredSup, entry('sup-recorded', null, 'recorded_name', 'North Mill', 1), entry('sup-null', null, 'recorded_name', null, 1), entry('sup-empty', null, 'recorded_name', '')];
 const receipts = [{ lotId: 'LOT-EXP', materialId: registeredMat.id, supplier: 'North Mill', ingredientName: 'Cumin', receivedDate: '2025-01-02', expiryDate: '2027-02-03' },
   { lotId: 'LOT-UNKNOWN', materialId: registeredMat.id, supplier: 'North Mill', ingredientName: 'Cumin', receivedDate: null, expiryDate: null }];
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
 const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } });
 const page = await context.newPage();
 let role = 'admin';
@@ -219,7 +220,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   const widths = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   assert.ok(widths.document <= widths.viewport && widths.body <= widths.viewport, `phone overflow: ${JSON.stringify(widths)}`);
-  console.log('Raw materials and suppliers fixture checks passed; unauthenticated real API returned 401.');
+  await checkReceiptLayouts(context, page);
+  console.log('Raw materials and suppliers fixture checks passed; unauthenticated real API returned 401. Layout states use mocked APIs, not live integration.');
 } finally {
   await context.close();
   await browser.close();

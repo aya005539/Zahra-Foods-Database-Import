@@ -1,5 +1,10 @@
 # Raw Materials & Suppliers browser check
 
+> Historical initial feature report below. Its mocked pass did not establish
+> live authenticated integration or desktop sidebar containment. The repair
+> results and exact database target are in
+> [raw-materials-integration-repair.md](raw-materials-integration-repair.md).
+
 ## Run command and harness setup
 
 The scripts import `playwright` and expect a compatible Chromium installation. Those are **not** project dependencies, so the documented plain `node` invocation needs the host test harness provisioned first.

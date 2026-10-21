@@ -118,8 +118,8 @@ function Materials({ admin }: { admin: boolean }) {
     <div className="mx-auto w-full max-w-5xl space-y-8">
       <PageHeader eyebrow={EYEBROW} title="Raw materials" description="Registered materials and ingredient names recorded on received lots." />
       <SectionNav current="materials" />
-      <div className={cn('grid gap-8', admin && 'lg:grid-cols-[1fr_22rem]')}>
-        <section className="space-y-4" aria-label="Materials">
+      <div className={cn('grid gap-8', admin && 'lg:grid-cols-[minmax(0,1fr)_22rem]')}>
+        <section className="min-w-0 space-y-4" aria-label="Materials">
           <div className="grid gap-3 rounded-md border border-border bg-muted/40 p-4 sm:grid-cols-2">
             <SearchBox value={q} onChange={setQ} label="Material name" testId="input-material-search" />
             <SearchBox value={supplier} onChange={setSupplier} label="Recorded supplier contains" testId="input-material-supplier" />
@@ -153,7 +153,7 @@ function Materials({ admin }: { admin: boolean }) {
           ) : null}
         </section>
         {admin ? (
-          <aside className="space-y-6">
+          <aside className="min-w-0 space-y-6">
             <RegisterForm kind="material" />
             <ReceiptForm />
           </aside>
@@ -179,8 +179,8 @@ function Suppliers({ admin }: { admin: boolean }) {
     <div className="mx-auto w-full max-w-5xl space-y-8">
       <PageHeader eyebrow={EYEBROW} title="Suppliers" description="Registered suppliers and supplier names recorded on received lots." />
       <SectionNav current="suppliers" />
-      <div className={cn('grid gap-8', admin && 'lg:grid-cols-[1fr_22rem]')}>
-        <section className="space-y-4" aria-label="Suppliers">
+      <div className={cn('grid gap-8', admin && 'lg:grid-cols-[minmax(0,1fr)_22rem]')}>
+        <section className="min-w-0 space-y-4" aria-label="Suppliers">
           <SearchBox value={q} onChange={setQ} label="Supplier name" testId="input-supplier-search" />
           <Legend />
           {r.isLoading ? (

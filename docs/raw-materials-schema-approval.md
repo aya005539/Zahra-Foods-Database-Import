@@ -1,14 +1,20 @@
 # Raw Materials & Suppliers — schema approval gate
 
-Status: approved by the user on 2026-10-21; applied to development only after
-successful disposable-database verification. This is Member 3's
+Status: approved by the user on 2026-10-21. Application is environment-specific:
+the original development application did not establish availability in another
+workspace database. See `testing/raw-materials-integration-repair.md` for the
+identified repair target and actual verification. This is Member 3's
 separate section in the existing Production application, not an account role.
 
 ## Final proposed additive SQL
 
 The separately applied migration will contain exactly these three new tables.
 It will fail rather than silently accept a pre-existing table with a different
-shape. No existing import or setup script will automatically apply it.
+shape. The user subsequently approved a guarded **development-only post-merge**
+step on 2026-10-21. It applies this exact SQL only when all expected relations
+are absent, verifies a complete existing schema, and refuses partial/incompatible
+states. This supersedes the earlier exclusion of automatic setup migrations,
+but does not authorize production or application-startup migrations.
 
 ```sql
 BEGIN;
