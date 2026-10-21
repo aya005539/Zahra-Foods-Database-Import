@@ -447,7 +447,124 @@ export interface TraceWarning {
   message: string;
 }
 
+export type TraceSafetyStatus = typeof TraceSafetyStatus[keyof typeof TraceSafetyStatus];
+
+
+export const TraceSafetyStatus = {
+  unknown: 'unknown',
+  impacted: 'impacted',
+  compromised: 'compromised',
+} as const;
+
+export interface TraceSafety {
+  status: TraceSafetyStatus;
+  direct: boolean;
+  downstream: boolean;
+}
+
+export type QualityIncidentInputTargetType = typeof QualityIncidentInputTargetType[keyof typeof QualityIncidentInputTargetType];
+
+
+export const QualityIncidentInputTargetType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+} as const;
+
+export type QualityIncidentInputIssue = typeof QualityIncidentInputIssue[keyof typeof QualityIncidentInputIssue];
+
+
+export const QualityIncidentInputIssue = {
+  pest: 'pest',
+  expired: 'expired',
+  packaging: 'packaging',
+  sensory: 'sensory',
+  contamination: 'contamination',
+} as const;
+
+export type QualityIncidentInputAction = typeof QualityIncidentInputAction[keyof typeof QualityIncidentInputAction];
+
+
+export const QualityIncidentInputAction = {
+  scrap: 'scrap',
+  rework: 'rework',
+  recall: 'recall',
+} as const;
+
+export type QualityIncidentInputStatus = typeof QualityIncidentInputStatus[keyof typeof QualityIncidentInputStatus];
+
+
+export const QualityIncidentInputStatus = {
+  compromised: 'compromised',
+  impacted: 'impacted',
+} as const;
+
+export interface QualityIncidentInput {
+  requestId: string;
+  targetType: QualityIncidentInputTargetType;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  targetId: string;
+  issue: QualityIncidentInputIssue;
+  action: QualityIncidentInputAction;
+  status: QualityIncidentInputStatus;
+}
+
+export type QualityIncidentTargetType = typeof QualityIncidentTargetType[keyof typeof QualityIncidentTargetType];
+
+
+export const QualityIncidentTargetType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+} as const;
+
+export type QualityIncidentIssue = typeof QualityIncidentIssue[keyof typeof QualityIncidentIssue];
+
+
+export const QualityIncidentIssue = {
+  pest: 'pest',
+  expired: 'expired',
+  packaging: 'packaging',
+  sensory: 'sensory',
+  contamination: 'contamination',
+} as const;
+
+export type QualityIncidentAction = typeof QualityIncidentAction[keyof typeof QualityIncidentAction];
+
+
+export const QualityIncidentAction = {
+  scrap: 'scrap',
+  rework: 'rework',
+  recall: 'recall',
+} as const;
+
+export type QualityIncidentStatus = typeof QualityIncidentStatus[keyof typeof QualityIncidentStatus];
+
+
+export const QualityIncidentStatus = {
+  compromised: 'compromised',
+  impacted: 'impacted',
+} as const;
+
+export interface QualityIncident {
+  id: string;
+  targetType: QualityIncidentTargetType;
+  targetId: string;
+  issue: QualityIncidentIssue;
+  action: QualityIncidentAction;
+  status: QualityIncidentStatus;
+  recordedAt: string;
+}
+
+export interface QualityIncidentPage {
+  items: QualityIncident[];
+  page: number;
+  hasMore: boolean;
+}
+
 export interface TraceRawLot {
+  safety?: TraceSafety;
   id: string;
   /** @nullable */
   ingredient: string | null;
@@ -462,6 +579,7 @@ export interface TraceRawLot {
 }
 
 export interface TraceFinishedLot {
+  safety?: TraceSafety;
   id: string;
   /** @nullable */
   product: string | null;
@@ -479,6 +597,7 @@ export interface TraceFinishedLot {
 }
 
 export interface TraceBatch {
+  safety?: TraceSafety;
   id: string;
   /** @nullable */
   product: string | null;
@@ -1047,6 +1166,35 @@ lotId: string;
 export type GetRawReceiptEvidenceDefault = {
   error: string;
 };
+
+export type ListQualityIncidentsParams = {
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type ListQualityIncidentTargetsParams = {
+type: ListQualityIncidentTargetsType;
+/**
+ * @maxLength 200
+ */
+query?: string;
+/**
+ * @minimum 1
+ * @maximum 1000000
+ */
+page?: number;
+};
+
+export type ListQualityIncidentTargetsType = typeof ListQualityIncidentTargetsType[keyof typeof ListQualityIncidentTargetsType];
+
+
+export const ListQualityIncidentTargetsType = {
+  raw_lot: 'raw_lot',
+  batch: 'batch',
+} as const;
 
 export type ListReservationsParams = {
 /**

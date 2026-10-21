@@ -1,3 +1,12 @@
+# Persistent quality incidents
+
+Traceability includes administrator-only incident recording and authorized
+paginated history independent of the current search. Server-calculated safety
+follows recorded directed consumption/output links only. Red overrides yellow;
+unaffected records remain Unknown. Safety never confirms shipment, market
+withdrawal or exhaustive recall coverage. See `quality-incidents-migration.md`
+for migration approval, precise propagation rules and verification.
+
 # Traceability
 
 Open **Traceability** in the existing Production header (`/traceability`).

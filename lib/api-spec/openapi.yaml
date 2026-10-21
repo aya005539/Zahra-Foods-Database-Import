@@ -21,6 +21,52 @@ paths:
     $ref: './raw-materials.yaml#/paths/receipts'
   /raw-materials/evidence:
     $ref: './raw-materials.yaml#/paths/evidence'
+  /quality-incidents:
+    get:
+      operationId: listQualityIncidents
+      parameters:
+        - in: query
+          name: page
+          schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+      responses:
+        "200":
+          description: Authorized incident history, newest first
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/QualityIncidentPage"}
+    post:
+      operationId: createQualityIncident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/QualityIncidentInput"}
+      responses:
+        "201":
+          description: Recorded incident, including idempotent retries
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/QualityIncident"}
+  /quality-incident-targets:
+    get:
+      operationId: listQualityIncidentTargets
+      parameters:
+        - in: query
+          name: type
+          required: true
+          schema: {type: string, enum: [raw_lot, batch]}
+        - in: query
+          name: query
+          schema: {type: string, maxLength: 200, default: ""}
+        - in: query
+          name: page
+          schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+      responses:
+        "200":
+          description: Accessible real targets, including empty-query browsing
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TraceRoots"}
   /reservations:
     get:
       operationId: listReservations
@@ -911,10 +957,47 @@ components:
       properties:
         code: {type: string}
         message: {type: string}
+    TraceSafety:
+      type: object
+      required: [status, direct, downstream]
+      properties:
+        status: {type: string, enum: [unknown, impacted, compromised]}
+        direct: {type: boolean}
+        downstream: {type: boolean}
+    QualityIncidentInput:
+      type: object
+      additionalProperties: false
+      required: [requestId, targetType, targetId, issue, action, status]
+      properties:
+        requestId: {type: string, format: uuid}
+        targetType: {type: string, enum: [raw_lot, batch]}
+        targetId: {type: string, minLength: 1, maxLength: 200}
+        issue: {type: string, enum: [pest, expired, packaging, sensory, contamination]}
+        action: {type: string, enum: [scrap, rework, recall]}
+        status: {type: string, enum: [compromised, impacted]}
+    QualityIncident:
+      type: object
+      required: [id, targetType, targetId, issue, action, status, recordedAt]
+      properties:
+        id: {type: string}
+        targetType: {type: string, enum: [raw_lot, batch]}
+        targetId: {type: string}
+        issue: {type: string, enum: [pest, expired, packaging, sensory, contamination]}
+        action: {type: string, enum: [scrap, rework, recall]}
+        status: {type: string, enum: [compromised, impacted]}
+        recordedAt: {type: string}
+    QualityIncidentPage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/QualityIncident"}}
+        page: {type: integer}
+        hasMore: {type: boolean}
     TraceRawLot:
       type: object
       required: [id, ingredient, supplier, receivedDate, expiryDate, available, warnings]
       properties:
+        safety: {$ref: "#/components/schemas/TraceSafety"}
         id: {type: string}
         ingredient: {type: [string, "null"]}
         supplier: {type: [string, "null"]}
@@ -926,6 +1009,7 @@ components:
       type: object
       required: [id, product, customer, shipDate, quantity, available, warnings]
       properties:
+        safety: {$ref: "#/components/schemas/TraceSafety"}
         id: {type: string}
         product: {type: [string, "null"]}
         customer: {type: [string, "null"]}
@@ -937,6 +1021,7 @@ components:
       type: object
       required: [id, product, lineId, lineName, producedAt, ingredients, finishedLots, warnings]
       properties:
+        safety: {$ref: "#/components/schemas/TraceSafety"}
         id: {type: string}
         product: {type: [string, "null"]}
         lineId: {type: [integer, "null"]}

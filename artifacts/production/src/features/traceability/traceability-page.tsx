@@ -14,8 +14,11 @@ import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
 import { subscribeFinishedLotsChanged } from '@/features/finished-lots/changes';
 import { TraceSummaryList } from './trace-summary';
+import { IncidentLogger } from './incident-logger';
+import { subscribeQualityIncidentsChanged } from './incident-changes';
 import { DATE_RANGE_LABEL, TRACE_TZ, rankMatches, type DateRange } from './search-model';
 import { ErrorPanel, focusRing, useRefreshAccessOnDenied } from '@/features/batches/batch-shared';
+import { isAuthFailure } from '@/app/session';
 
 export const TRACE_ID_MAX = 200;
 
@@ -27,7 +30,7 @@ export function TraceabilityPage() {
 type State =
   | { kind: 'initial' }
   | { kind: 'loading'; id: string }
-  | { kind: 'done'; id: string; data: TraceSearch }
+  | { kind: 'done'; id: string; data: TraceSearch; refreshing?: boolean; refreshErr?: unknown }
   | { kind: 'error'; id: string; err: unknown };
 
 function Traceability({ access }: { access: AccessContext }) {
@@ -41,26 +44,33 @@ function Traceability({ access }: { access: AccessContext }) {
 
   useEffect(() => () => ctrl.current?.abort(), []);
 
-  const run = useCallback((id: string) => {
+  const run = useCallback((id: string, background = false) => {
     ctrl.current?.abort();
     const c = new AbortController();
     ctrl.current = c;
     const mine = ++seq.current;
-    setState({ kind: 'loading', id });
+    // Background refresh keeps the current results mounted so open trees and selections survive.
+    setState((s) => background && s.kind === 'done' && s.id === id ? { ...s, refreshing: true, refreshErr: undefined } : { kind: 'loading', id });
     searchTraceability({ id, mode: 'direct' }, { signal: c.signal }).then(
       (data) => {
         if (mine === seq.current && !c.signal.aborted) setState({ kind: 'done', id, data });
       },
       (err) => {
-        if (mine === seq.current && !c.signal.aborted) setState({ kind: 'error', id, err });
+        if (mine !== seq.current || c.signal.aborted) return;
+        setState((s) => background && !isAuthFailure(err) && s.kind === 'done' && s.id === id ? { ...s, refreshing: false, refreshErr: err } : { kind: 'error', id, err });
       },
     );
   }, []);
 
   const trimmed = draft.trim();
-  useEffect(() => subscribeFinishedLotsChanged(() => {
-    if (state.kind !== 'initial') run(state.id);
-  }), [state, run]);
+  const activeId = state.kind === 'initial' ? null : state.id;
+  useEffect(() => {
+    if (activeId === null) return;
+    const refresh = () => run(activeId, state.kind === 'done');
+    const a = subscribeFinishedLotsChanged(refresh);
+    const b = subscribeQualityIncidentsChanged(refresh);
+    return () => { a(); b(); };
+  }, [state.kind, activeId, run]);
   const inputError = touched && trimmed === '' ? 'Enter an ID or name.' : null;
 
   const submit = (e: FormEvent) => {
@@ -70,7 +80,8 @@ function Traceability({ access }: { access: AccessContext }) {
     run(trimmed);
   };
 
-  const denied = useRefreshAccessOnDenied(state.kind === 'error' ? state.err : null, state.kind === 'error');
+  const bgErr = state.kind === 'done' ? state.refreshErr : undefined;
+  const denied = useRefreshAccessOnDenied(state.kind === 'error' ? state.err : bgErr ?? null, state.kind === 'error' || bgErr !== undefined);
   const noLines = access.role !== 'admin' && access.lines.length === 0;
 
   return (
@@ -128,7 +139,9 @@ function Traceability({ access }: { access: AccessContext }) {
             </div>
           </form>
 
-          <div aria-live="polite" aria-busy={state.kind === 'loading'}>
+          <IncidentLogger access={access} />
+
+          <div aria-live="polite" aria-busy={state.kind === 'loading' || (state.kind === 'done' && !!state.refreshing)}>
             {state.kind === 'initial' ? null : state.kind === 'loading' ? (
               <div className="space-y-3" data-testid="status-trace-loading">
                 <p className="sr-only">Searching for {state.id}</p>
@@ -150,7 +163,16 @@ function Traceability({ access }: { access: AccessContext }) {
                 )}
               </ErrorPanel>
             ) : (
-              <Results data={state.data} range={range} />
+              <>
+                {state.refreshing ? <p className="mb-3 text-sm text-muted-foreground" role="status" data-testid="status-trace-refreshing">Refreshing safety statuses...</p> : null}
+                {state.refreshErr !== undefined ? (
+                  <p role="alert" className="mb-3 text-sm font-semibold text-destructive" data-testid="status-trace-refresh-error">
+                    {denied ? 'Access was refused while refreshing. Permissions are being refreshed; results below may be out of date.' : 'Could not refresh these results; statuses below may be out of date.'}{' '}
+                    {denied ? null : <button type="button" onClick={() => run(state.id, true)} className={`rounded-sm underline underline-offset-4 ${focusRing}`} data-testid="button-trace-refresh-retry">Retry</button>}
+                  </p>
+                ) : null}
+                <Results data={state.data} range={range} />
+              </>
             )}
           </div>
         </div>

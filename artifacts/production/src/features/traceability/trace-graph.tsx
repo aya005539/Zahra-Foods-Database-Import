@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Skeleton } from '@/components/ui/skeleton';
 import { AUX_LABEL, STAGE_LABEL, buildAuxiliary, buildTraceGraph, orphanWarnings, type AuxEdge, type AuxNode, type AuxStage, type GraphNode, type Stage } from './graph-model';
 import { RecallReportAction } from './recall-report';
+import { SafetyBadge, safetyCardTint } from './safety-ui';
 
 const ACCENT: Record<Stage, string> = { raw: 'border-t-chart-2', batch: 'border-t-primary', fin: 'border-t-chart-3' };
 const EMPTY: Record<Stage | AuxStage, string> = {
@@ -213,9 +214,8 @@ export function TraceGraphView({ data, testPrefix }: { data: TraceSearch; testPr
 }
 
 const LEGEND = [
-  { cls: 'bg-destructive', label: 'Confirmed compromised' },
-  { cls: 'bg-amber-500', label: 'Linked impact' },
-  { cls: 'bg-emerald-600', label: 'Confirmed clear' },
+  { cls: 'bg-destructive', label: 'Compromised (red source)' },
+  { cls: 'bg-amber-400', label: 'Impacted / Suspicious (yellow)' },
   { cls: 'border border-muted-foreground bg-muted', label: 'Unknown' },
 ];
 
@@ -225,13 +225,9 @@ function StatusLegend() {
       <ul aria-label="Safety status legend" className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
         {LEGEND.map(l => <li key={l.label} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${l.cls}`} />{l.label}</li>)}
       </ul>
-      <p className="text-xs text-muted-foreground">No safety status is recorded in the system, so every record shows Unknown. Expiry dates and search matches are not safety evidence.</p>
+      <p className="text-xs text-muted-foreground">Status comes from logged quality incidents and recorded batch links only. Unknown is not certified safe. Impacted does not confirm a recall decision or market withdrawal. Suppliers and lines are never classified.</p>
     </div>
   );
-}
-
-function StatusUnknown() {
-  return <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" title="Safety status not recorded"><span aria-hidden="true" className="h-2 w-2 rounded-full border border-muted-foreground" />Unknown</span>;
 }
 
 function AuxCard({ n, active, dim, testPrefix, onOpen }: { n: AuxNode; active: boolean; dim: boolean; testPrefix: string; onOpen: () => void }) {
@@ -239,13 +235,14 @@ function AuxCard({ n, active, dim, testPrefix, onOpen }: { n: AuxNode; active: b
     <button
       type="button"
       aria-haspopup="dialog"
-      aria-label={`${COL_LABEL[n.stage]}: ${n.label}, recorded on ${n.sources.length} ${n.sources.length === 1 ? 'record' : 'records'}. Open details`}
+      aria-label={`${COL_LABEL[n.stage]}: ${n.label}${n.via ? ` via lot ${n.via}` : ''}${n.safety ? `, ${n.safety.status}` : ''}, recorded on ${n.sources.length} ${n.sources.length === 1 ? 'record' : 'records'}. Open details`}
       onClick={onOpen}
       data-testid={`${testPrefix}-node-${n.stage}-${n.key.split(':').slice(1).join(':')}`}
-      className={`block w-full rounded-md border border-dashed border-card-border bg-card/80 px-3 py-2 text-left transition-colors hover:bg-muted/60 ${active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''} ${focusRing}`}
+      className={`block w-full rounded-md border border-dashed border-card-border bg-card/80 ${safetyCardTint(n.safety)} px-3 py-2 text-left transition-colors hover:bg-muted/60 ${active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''} ${focusRing}`}
     >
       <span className={`block text-sm font-semibold transition-opacity ${dim ? 'opacity-45' : ''}`}>{n.label}</span>
-      <span className={`mt-0.5 block text-xs text-muted-foreground transition-opacity ${dim ? 'opacity-45' : ''}`}>{n.sources.length} linked {n.sources.length === 1 ? 'record' : 'records'}</span>
+      <span className={`mt-0.5 block text-xs text-muted-foreground transition-opacity ${dim ? 'opacity-45' : ''}`}>{n.via ? <>Via lot <span className="font-mono">{n.via}</span></> : <>{n.sources.length} linked {n.sources.length === 1 ? 'record' : 'records'}</>}</span>
+      {n.stage === 'customer' ? <span className={`mt-1.5 block transition-opacity ${dim ? 'opacity-45' : ''}`}><SafetyBadge safety={n.safety} /></span> : null}
     </button>
   );
 }
@@ -257,11 +254,13 @@ function AuxDetails({ n, edges, testPrefix }: { n: AuxNode; edges: AuxEdge[]; te
       <SheetHeader className="space-y-2 pr-8 text-left">
         <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{COL_LABEL[n.stage]}</span>
         <SheetTitle className="text-xl">{n.label}</SheetTitle>
-        <SheetDescription className="whitespace-normal">Derived from the field recorded on the linked records below. Not a separate master record.</SheetDescription>
+        <SheetDescription className="whitespace-normal">{n.via ? `Customer recorded on finished lot ${n.via}. ` : ''}Derived from the field recorded on the linked records below. Not a separate master record.</SheetDescription>
       </SheetHeader>
       <dl className="grid gap-3">
         <F label="Recorded on"><span className="font-mono">{linked.join(', ')}</span></F>
-        <F label="Safety status"><StatusUnknown /></F>
+        <F label="Safety status">{n.stage === 'customer'
+          ? <><SafetyBadge safety={n.safety} detail testId={`${testPrefix}-aux-safety`} /><span className="mt-1 block text-xs text-muted-foreground">Status of finished lot {n.via} recorded for this customer. Not a shipment or delivery confirmation.</span></>
+          : <><SafetyBadge /><span className="mt-1 block text-xs text-muted-foreground">Suppliers and lines are not propagation links and stay Unknown.</span></>}</F>
       </dl>
     </div>
   );
@@ -300,10 +299,10 @@ function NodeCard({ n, active, dim, missing, testPrefix, onOpen }: {
     <button
       type="button"
       aria-haspopup="dialog"
-      aria-label={`${n.matched ? 'Match. ' : ''}${STAGE_LABEL[n.stage]}: ${n.id}${name ? `, ${name}` : ''}${meta ? `, ${meta}` : ''}${n.warnings.length ? `, ${n.warnings.length} warnings` : ''}${missing ? ', no finished goods recorded' : ''}. Open full record`}
+      aria-label={`${n.matched ? 'Match. ' : ''}${STAGE_LABEL[n.stage]}: ${n.id}, safety ${n.safety.status}${name ? `, ${name}` : ''}${meta ? `, ${meta}` : ''}${n.warnings.length ? `, ${n.warnings.length} warnings` : ''}${missing ? ', no finished goods recorded' : ''}. Open full record`}
       onClick={onOpen}
       data-testid={`${testPrefix}-node-${n.stage}-${n.id}`}
-      className={`relative block w-full rounded-md border border-t-4 ${ACCENT[n.stage]} bg-card px-3 py-2.5 text-left shadow-sm transition-colors hover:bg-muted/60 ${n.matched ? 'border-primary border-x-2 border-b-2' : 'border-card-border'} ${active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''} ${focusRing}`}
+      className={`relative block w-full rounded-md border border-t-4 ${ACCENT[n.stage]} bg-card ${safetyCardTint(n.safety)} px-3 py-2.5 text-left shadow-sm transition-colors hover:bg-muted/60 ${n.matched ? 'border-primary border-x-2 border-b-2' : 'border-card-border'} ${active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''} ${focusRing}`}
     >
       {n.matched ? (
         <span className="absolute -top-3 right-2 inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground shadow" data-testid={`${testPrefix}-match-${n.stage}-${n.id}`}>
@@ -315,7 +314,7 @@ function NodeCard({ n, active, dim, missing, testPrefix, onOpen }: {
       {meta ? <span ref={metaRef} className={`mt-0.5 block truncate text-xs text-muted-foreground transition-opacity ${fade}`}>{meta}</span> : null}
       {(
         <span className={`mt-2 flex flex-wrap gap-1 transition-opacity ${fade}`}>
-          <StatusUnknown />
+          <SafetyBadge safety={n.safety} testId={`${testPrefix}-safety-${n.stage}-${n.id}`} />
           {unavailable ? <Badge>Unavailable</Badge> : null}
           {n.warnings.length ? (
             <Badge tone="warn"><AlertTriangle aria-hidden="true" className="h-3 w-3" />{n.warnings.length} {n.warnings.length === 1 ? 'warning' : 'warnings'}</Badge>
@@ -408,7 +407,7 @@ function Details({ n, missing, g, testPrefix }: {
         </dl>
       )}
       <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-        <F label="Safety status"><StatusUnknown /></F>
+        <F label="Safety status"><SafetyBadge safety={n.safety} detail testId={`${testPrefix}-details-safety`} /></F>
         {n.stage !== 'raw' ? <F label="Recorded inputs">{ins.length ? <span className="font-mono">{ins.join(', ')}</span> : <span className="italic text-muted-foreground">No recorded links</span>}</F> : null}
         {n.stage !== 'fin' ? <F label="Recorded outputs">{outs.length ? <span className="font-mono">{outs.join(', ')}</span> : <span className="italic text-muted-foreground">No recorded links</span>}</F> : null}
       </dl>

@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { AlertTriangle, GitBranch, Printer } from 'lucide-react';
-import type { TraceMatch, TraceSearch } from '@/lib/api';
+import type { TraceMatch, TraceSafety, TraceSearch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/features/batches/batch-shared';
 import { buildRecallReport } from './recall-model';
 import { RecallReportDialog } from './recall-report';
 import { FullTreeDialog } from './full-tree';
+import { SafetyBadge } from './safety-ui';
+import { mergeSafety, safetyOf } from './safety-model';
 import { batchQuantityKg, batchShift, productionDay, type RankedMatch } from './search-model';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -15,7 +17,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 export const matchTypeLabel = (t: string) => TYPE_LABEL[t] ?? t.replaceAll('_', ' ');
 
-export interface SummaryLot { id: string; customer: string | null; product: string | null; shipDate: string | null; available: boolean }
+export interface SummaryLot { id: string; customer: string | null; product: string | null; shipDate: string | null; available: boolean; safety: TraceSafety }
 export interface SummaryLine { batchId: string; line: string | null; product: string | null }
 
 /** Direct associations only: each finished lot keeps its own recorded customer; each batch keeps its own line. */
@@ -23,7 +25,9 @@ export function buildMatchSummary(data: TraceSearch, index: number) {
   const match: TraceMatch = data.matches[index];
   const lots = new Map<string, SummaryLot>();
   const addLot = (l: TraceMatch['batches'][number]['finishedLots'][number]) => {
-    if (!lots.has(l.id)) lots.set(l.id, { id: l.id, customer: l.customer, product: l.product, shipDate: l.shipDate, available: l.available });
+    const prev = lots.get(l.id);
+    if (!prev) lots.set(l.id, { id: l.id, customer: l.customer, product: l.product, shipDate: l.shipDate, available: l.available, safety: safetyOf(l) });
+    else prev.safety = mergeSafety(prev.safety, safetyOf(l));
   };
   if (match.finishedLot) addLot(match.finishedLot);
   const lines = new Map<string, SummaryLine>();
@@ -60,6 +64,7 @@ function SummaryCard({ data, index, day }: { data: TraceSearch; index: number; d
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Match · {matchTypeLabel(s.match.type)}</p>
           <h3 className="mt-1 font-mono text-lg font-semibold" data-testid={`text-match-id-${key}`}>{s.match.id}</h3>
+          <p className="mt-1"><SafetyBadge safety={safetyOf(s.match.type === 'raw_lot' ? s.match.rawLot : s.match.type === 'finished_lot' ? s.match.finishedLot : s.match.batches.find(b => b.id === s.match.id))} testId={`safety-match-${key}`} /></p>
           <p className="mt-1 text-xs text-muted-foreground" data-testid={`text-match-date-${key}`}>
             Production date{multi ? ' (latest linked batch)' : ''}: {day ? <time dateTime={day} className="font-mono font-semibold text-foreground">{day}</time> : <Missing>Unknown</Missing>}
           </p>
@@ -102,14 +107,14 @@ function LotFields({ s, testKey }: { s: Summary; testKey: string }) {
       <div className="min-w-0"><DT>Lot ID</DT>
         <dd className="mt-1 space-y-1" data-testid={`text-summary-lots-${testKey}`}>
           {s.lots.length === 0 ? <Missing>No finished lot recorded</Missing> : s.lots.map(l => (
-            <p key={l.id}><span className="font-mono font-semibold">{l.id}</span>{!l.available ? <span className="text-sm text-muted-foreground"> (record unavailable)</span> : null}</p>
+            <p key={l.id}><span className="font-mono font-semibold">{l.id}</span> <SafetyBadge safety={l.safety} testId={`safety-summary-lot-${testKey}-${slug(l.id)}`} />{!l.available ? <span className="text-sm text-muted-foreground"> (record unavailable)</span> : null}</p>
           ))}
         </dd>
       </div>
       <div className="min-w-0"><DT>Customer</DT>
         <dd className="mt-1 space-y-1" data-testid={`text-summary-customers-${testKey}`}>
           {s.lots.length === 0 ? <Missing>No customer recorded</Missing> : s.lots.map(l => (
-            <p key={l.id}>{l.customer?.trim() ? <span className="font-semibold">{l.customer}</span> : <Missing />}{many ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null}</p>
+            <p key={l.id}>{l.customer?.trim() ? <span className="font-semibold">{l.customer}</span> : <Missing />}{many ? <span className="font-mono text-xs text-muted-foreground"> — lot {l.id}</span> : null} <SafetyBadge safety={l.safety} testId={`safety-summary-customer-${testKey}-${slug(l.id)}`} /></p>
           ))}
         </dd>
       </div>
@@ -133,7 +138,7 @@ function BatchFields({ s, testKey }: { s: Summary; testKey: string }) {
     <div className="overflow-x-auto rounded-md border border-card-border" data-testid={`text-summary-lines-${testKey}`}>
       <table className="w-full min-w-[36rem] text-left text-sm">
         <thead className="bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
-          <tr>{['Batch', 'Product', 'Line ID', 'Shift', 'Batch output (kg)', 'Production Date'].map(h => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+          <tr>{['Batch', 'Status', 'Product', 'Line ID', 'Shift', 'Batch output (kg)', 'Production Date'].map(h => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-card-border">
           {batches.map(b => {
@@ -142,6 +147,7 @@ function BatchFields({ s, testKey }: { s: Summary; testKey: string }) {
             return (
               <tr key={b.id} data-testid={`row-summary-batch-${testKey}-${slug(b.id)}`}>
                 <th scope="row" className="px-3 py-2 font-mono font-semibold">{b.id}</th>
+                <td className="px-3 py-2"><SafetyBadge safety={safetyOf(b)} testId={`safety-summary-batch-${testKey}-${slug(b.id)}`} /></td>
                 <td className="px-3 py-2">{b.product?.trim() ? b.product : <Missing />}</td>
                 <td className="px-3 py-2 font-mono">{b.lineId != null ? b.lineId : <Missing />}{b.lineName?.trim() ? <span className="ml-1 font-sans text-xs text-muted-foreground">{b.lineName}</span> : null}</td>
                 <td className="px-3 py-2">{batchShift(b)?.trim() ? batchShift(b) : <Missing />}</td>

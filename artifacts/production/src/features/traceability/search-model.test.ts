@@ -49,6 +49,6 @@ test('auxiliary nodes come only from recorded fields', () => {
   const fin2 = { ...fin, id: 'F2', customer: '  ' };
   const data = { query: 'q', scopeNotice: null, matches: [m('B1', [batch('B1', null, { ingredients: [raw, raw2], finishedLots: [fin, fin2] }), batch('B2', null, { lineId: null, lineName: null })])] } as TraceSearch;
   const aux = buildAuxiliary(buildTraceGraph(data));
-  assert.deepEqual(aux.edges.map(e => e.key), ['supplier:nablus dairy->raw:R1', 'line:id-2->batch:B1', 'fin:F1->customer:bravo market']);
+  assert.deepEqual(aux.edges.map(e => e.key), ['supplier:nablus dairy->raw:R1', 'line:id-2->batch:B1', 'fin:F1->customer:lot-F1']);
   assert.equal(aux.nodes.line[0].label, 'Dairy (ID 2)');
 });

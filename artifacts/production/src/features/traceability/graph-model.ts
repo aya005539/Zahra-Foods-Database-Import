@@ -1,4 +1,5 @@
-import type { TraceBatch, TraceFinishedLot, TraceRawLot, TraceSearch, TraceWarning } from '@/lib/api';
+import type { TraceBatch, TraceFinishedLot, TraceRawLot, TraceSafety, TraceSearch, TraceWarning } from '@/lib/api';
+import { mergeSafety, safetyOf } from './safety-model';
 
 export type Stage = 'raw' | 'batch' | 'fin';
 export const STAGES: Stage[] = ['raw', 'batch', 'fin'];
@@ -9,9 +10,9 @@ export const STAGE_LABEL: Record<Stage, string> = {
 };
 
 export type GraphNode =
-  | { key: string; stage: 'raw'; id: string; data: TraceRawLot; warnings: TraceWarning[]; matched: boolean }
-  | { key: string; stage: 'batch'; id: string; data: TraceBatch; warnings: TraceWarning[]; matched: boolean }
-  | { key: string; stage: 'fin'; id: string; data: TraceFinishedLot; warnings: TraceWarning[]; matched: boolean };
+  | { key: string; stage: 'raw'; id: string; data: TraceRawLot; warnings: TraceWarning[]; matched: boolean; safety: TraceSafety }
+  | { key: string; stage: 'batch'; id: string; data: TraceBatch; warnings: TraceWarning[]; matched: boolean; safety: TraceSafety }
+  | { key: string; stage: 'fin'; id: string; data: TraceFinishedLot; warnings: TraceWarning[]; matched: boolean; safety: TraceSafety };
 
 export type GraphEdge = { key: string; from: string; to: string };
 
@@ -38,9 +39,12 @@ export function buildTraceGraph(data: TraceSearch): TraceGraph {
     const key = nodeKey(stage, id);
     let n = byKey.get(key);
     if (!n) {
-      n = { key, stage, id, data: d, warnings: [], matched } as GraphNode;
+      n = { key, stage, id, data: d, warnings: [], matched, safety: safetyOf(d) } as GraphNode;
       byKey.set(key, n);
-    } else if (matched) n.matched = true;
+    } else {
+      if (matched) n.matched = true;
+      n.safety = mergeSafety(n.safety, safetyOf(d));
+    }
     mergeWarnings(n.warnings, d.warnings);
     return n;
   };
@@ -82,7 +86,8 @@ export function orphanWarnings(data: TraceSearch, g: TraceGraph): { id: string; 
 
 /** Auxiliary stages derived from fields recorded on real nodes. No entity or link is invented. */
 export type AuxStage = 'supplier' | 'line' | 'customer';
-export type AuxNode = { key: string; stage: AuxStage; label: string; sources: string[] };
+/** Customer nodes are one per finished lot (never merged by name), carrying that lot's safety. Suppliers and lines have no safety. */
+export type AuxNode = { key: string; stage: AuxStage; label: string; sources: string[]; safety?: TraceSafety; via?: string };
 export type AuxEdge = { key: string; from: string; to: string };
 export const AUX_LABEL: Record<AuxStage, string> = { supplier: 'Suppliers', line: 'Production lines', customer: 'Customers' };
 
@@ -113,7 +118,12 @@ export function buildAuxiliary(g: TraceGraph) {
   for (const n of g.nodes.fin) {
     if (n.stage !== 'fin') continue;
     const c = n.data.customer?.trim();
-    if (c) link(n.key, add('customer', c.toLowerCase(), c, n.key));
+    if (!c) continue;
+    const ck = add('customer', `lot-${n.id}`, c, n.key);
+    const cn = nodes.get(ck)!;
+    cn.via = n.id;
+    cn.safety = n.safety;
+    link(n.key, ck);
   }
   const by: Record<AuxStage, AuxNode[]> = { supplier: [], line: [], customer: [] };
   for (const n of nodes.values()) by[n.stage].push(n);

@@ -109,6 +109,7 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     await fixture.query(`ALTER TABLE app_users ADD can_correct_approved boolean DEFAULT false, ADD access_version int DEFAULT 1`);
     await fixture.query(await readFile(new URL("../../../../lib/db/batch-registration.sql", import.meta.url), "utf8"));
     await fixture.query(await readFile(new URL("../../../../lib/db/finished-lots.sql", import.meta.url), "utf8"));
+    await fixture.query(await readFile(new URL("../../../../lib/db/quality-incidents.sql", import.meta.url), "utf8"));
     await fixture.query(`INSERT INTO production_lines VALUES(1,'Test Line',NULL),(2,'Other Line',NULL);
       INSERT INTO app_users(auth_subject,display_name,role) VALUES('worker','Fixture','production'),('admin','Fixture','admin'),('viewer','Fixture','quality'),('empty','Fixture','production');
       INSERT INTO user_line_assignments SELECT user_id,1 FROM app_users WHERE auth_subject IN ('worker','viewer');

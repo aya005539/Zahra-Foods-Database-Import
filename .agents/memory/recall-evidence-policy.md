@@ -42,5 +42,28 @@ not permission boundaries or the prohibition on inventing historical links.
 
 **How to apply:** Treat each tree action as an exact typed selection. Never infer
 compromised/safe status from expiry, a search match, or absence of warnings.
-Until an authoritative safety-status source is agreed, show Unknown rather than
-false red/green classifications.
+The user has now authorized recorded quality incidents as the safety-status
+source: the selected target is red for Compromised or yellow for Impacted /
+Suspicious; recorded downstream items are yellow. Red takes precedence over
+yellow. Unaffected items remain Unknown, never certified safe.
+
+**Why:** The user explicitly confirmed selected-status colors and directed
+downstream propagation. A batch incident must not implicate upstream ingredients
+or other batches sharing them. A yellow representation does not prove a recall
+decision, shipment, or completed market withdrawal.
+
+**How to apply:** Preserve these distinctions in future safety, recall and
+incident-resolution work. The initial write policy is active administrators only;
+existing authorized readers keep their traceability scope. Do not infer quality
+role mutation permission or add release-to-safe behavior without approval.
+
+Incident retry identity must survive later batch-ID corrections.
+
+**Why:** A successful incident response can be lost before a batch is renamed.
+Comparing that retry to the current display ID incorrectly rejects the original
+submission, while dropping the incident link would lose safety evidence.
+
+**How to apply:** Keep original submission evidence immutable for retry
+comparison, retain the incident identity, and move its current target association
+atomically with authorized batch corrections. Never rewrite the original audit
+to match the latest display ID.

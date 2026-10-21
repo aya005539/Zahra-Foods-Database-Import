@@ -74,7 +74,7 @@ function ReportBody({ report, generated }: { report: RecallReport; generated: st
   return <div className="space-y-4 [overflow-wrap:anywhere]">
     <p><strong>Report date:</strong> {generated} ({TRACE_TZ})<br /><strong>Selected ID:</strong> {report.id}<br /><strong>Selected type:</strong> {report.type.replaceAll('_', ' ')}<br /><strong>Resolved search:</strong> {report.query}</p>
     <p className="text-sm"><strong>Recorded customers ({customers.length}):</strong> {customers.length ? customers.join(', ') : 'None recorded'}</p>
-    <section aria-label="Report scope"><h3 className="font-semibold">Scope</h3>{report.scope.map(s => <p key={s} className="text-sm">{s}</p>)}<p className="text-sm">This report is not a certification of safety or contamination status. No safety classification is recorded for these lots.</p></section>
+    <section aria-label="Report scope"><h3 className="font-semibold">Scope</h3>{report.scope.map(s => <p key={s} className="text-sm">{s}</p>)}<p className="text-sm">This report is not a certification of safety or contamination status. Incident-based safety statuses shown on screen are not part of this report and do not confirm a recall decision or market withdrawal.</p></section>
     {report.warnings.length > 0 && <section aria-label="Report warnings"><h3 className="font-semibold">Warnings and missing records</h3><ul className="list-disc space-y-1 pl-5 text-sm">{report.warnings.map(w => <li key={w}>{w}</li>)}</ul></section>}
     <table className="w-full table-fixed border-collapse text-left text-sm">
       <caption className="mb-2 text-left font-semibold">Recorded affected finished lots ({report.lots.length})</caption>

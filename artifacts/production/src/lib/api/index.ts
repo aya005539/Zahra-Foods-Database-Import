@@ -16,6 +16,9 @@ export type {
   TraceRawLot,
   TraceFinishedLot,
   TraceWarning,
+  TraceSafety,
 } from "@workspace/api-client-react";
 export { lookupTraceRoots, getTraceRoot } from "@workspace/api-client-react";
 export type { TraceRoots, TraceRootOption, LookupTraceRootsParams, GetTraceRootParams } from "@workspace/api-client-react";
+export { listQualityIncidents, listQualityIncidentTargets, createQualityIncident, getListQualityIncidentsQueryKey } from "@workspace/api-client-react";
+export type { QualityIncident, QualityIncidentInput, QualityIncidentPage } from "@workspace/api-client-react";

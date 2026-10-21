@@ -1,3 +1,11 @@
+# Quality incident access
+
+Quality incident creation is restricted to active administrators, checked fresh
+inside the transaction under the existing access-mutation lock. Quality,
+production, supervisor, sales and manager roles gain no new write capability.
+Incident history and target lookup follow the existing traceability line scope.
+See `quality-incidents-migration.md` for approval and evidence boundaries.
+
 # Production identity and line scope
 
 Task instruction: Implement only this task. Test the changes, report what was

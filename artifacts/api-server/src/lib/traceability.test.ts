@@ -37,6 +37,8 @@ test("isolated PostgreSQL fixtures: all roots, legacy/new/dedup links, missing d
       CREATE TEMP TABLE batch_ingredient_lots(batch_id text, ingredient_lot_id text) ON COMMIT DROP;
       CREATE TEMP TABLE finished_lots(finished_lot_id text, product_name text, customer_name text, ship_date date, quantity text) ON COMMIT DROP;
       CREATE TEMP TABLE finished_lot_batches(finished_lot_id text, batch_id text) ON COMMIT DROP;
+      CREATE TEMP TABLE quality_incidents(target_type text,raw_lot_id text,batch_id text,status text) ON COMMIT DROP;
+      CREATE TEMP TABLE batch_registrations(batch_id text,state text,return_reason text) ON COMMIT DROP;
       INSERT INTO app_users VALUES ('a','admin','admin',true),('s','staff','quality',true),('d','disabled','admin',false);
       INSERT INTO user_line_assignments VALUES ('s',1);
       INSERT INTO production_lines VALUES (1,'Line one'),(2,'Line two');

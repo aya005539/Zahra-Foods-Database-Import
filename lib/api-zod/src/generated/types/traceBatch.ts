@@ -7,9 +7,11 @@
  */
 import type { TraceFinishedLot } from './traceFinishedLot';
 import type { TraceRawLot } from './traceRawLot';
+import type { TraceSafety } from './traceSafety';
 import type { TraceWarning } from './traceWarning';
 
 export interface TraceBatch {
+  safety?: TraceSafety;
   id: string;
   /** @nullable */
   product: string | null;

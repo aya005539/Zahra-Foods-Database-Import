@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { TraceSafety } from './traceSafety';
 import type { TraceWarning } from './traceWarning';
 
 export interface TraceRawLot {
+  safety?: TraceSafety;
   id: string;
   /** @nullable */
   ingredient: string | null;

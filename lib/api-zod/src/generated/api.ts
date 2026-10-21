@@ -200,6 +200,81 @@ export const GetRawReceiptEvidenceResponse = zod.object({
 })
 
 
+export const listQualityIncidentsQueryPageDefault = 1;
+export const listQualityIncidentsQueryPageMax = 1000000;
+
+
+
+export const ListQualityIncidentsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(listQualityIncidentsQueryPageMax).default(listQualityIncidentsQueryPageDefault)
+})
+
+export const ListQualityIncidentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "targetType": zod.enum(['raw_lot', 'batch']),
+  "targetId": zod.string(),
+  "issue": zod.enum(['pest', 'expired', 'packaging', 'sensory', 'contamination']),
+  "action": zod.enum(['scrap', 'rework', 'recall']),
+  "status": zod.enum(['compromised', 'impacted']),
+  "recordedAt": zod.string()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
+})
+
+
+export const createQualityIncidentBodyTargetIdMax = 200;
+
+
+
+export const CreateQualityIncidentBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "targetType": zod.enum(['raw_lot', 'batch']),
+  "targetId": zod.string().min(1).max(createQualityIncidentBodyTargetIdMax),
+  "issue": zod.enum(['pest', 'expired', 'packaging', 'sensory', 'contamination']),
+  "action": zod.enum(['scrap', 'rework', 'recall']),
+  "status": zod.enum(['compromised', 'impacted'])
+})
+
+export const CreateQualityIncidentResponse = zod.object({
+  "id": zod.string(),
+  "targetType": zod.enum(['raw_lot', 'batch']),
+  "targetId": zod.string(),
+  "issue": zod.enum(['pest', 'expired', 'packaging', 'sensory', 'contamination']),
+  "action": zod.enum(['scrap', 'rework', 'recall']),
+  "status": zod.enum(['compromised', 'impacted']),
+  "recordedAt": zod.string()
+})
+
+
+export const listQualityIncidentTargetsQueryQueryDefault = ``;
+export const listQualityIncidentTargetsQueryQueryMax = 200;
+
+export const listQualityIncidentTargetsQueryPageDefault = 1;
+export const listQualityIncidentTargetsQueryPageMax = 1000000;
+
+
+
+export const ListQualityIncidentTargetsQueryParams = zod.object({
+  "type": zod.enum(['raw_lot', 'batch']),
+  "query": zod.coerce.string().max(listQualityIncidentTargetsQueryQueryMax).default(listQualityIncidentTargetsQueryQueryDefault),
+  "page": zod.coerce.number().int().min(1).max(listQualityIncidentTargetsQueryPageMax).default(listQualityIncidentTargetsQueryPageDefault)
+})
+
+export const ListQualityIncidentTargetsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
+  "id": zod.string(),
+  "name": zod.string().nullable(),
+  "detail": zod.string().nullable()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean(),
+  "scopeNotice": zod.string().nullable()
+})
+
+
 export const listReservationsQueryPageDefault = 1;
 export const listReservationsQueryPageMax = 1000000;
 
@@ -588,6 +663,11 @@ export const GetTraceRootResponse = zod.object({
   "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
   "id": zod.string(),
   "rawLot": zod.union([zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "ingredient": zod.string().nullable(),
   "supplier": zod.string().nullable(),
@@ -600,6 +680,11 @@ export const GetTraceRootResponse = zod.object({
 }))
 }),zod.null()]),
   "finishedLot": zod.union([zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
@@ -612,6 +697,11 @@ export const GetTraceRootResponse = zod.object({
 }))
 }),zod.null()]),
   "batches": zod.array(zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "product": zod.string().nullable(),
   "lineId": zod.number().int().nullable(),
@@ -620,6 +710,11 @@ export const GetTraceRootResponse = zod.object({
   "shift": zod.string().nullish(),
   "quantityKg": zod.string().nullish().describe('Recorded production output in kilograms; not an allocation to finished lots.'),
   "ingredients": zod.array(zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "ingredient": zod.string().nullable(),
   "supplier": zod.string().nullable(),
@@ -632,6 +727,11 @@ export const GetTraceRootResponse = zod.object({
 }))
 })),
   "finishedLots": zod.array(zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
@@ -675,6 +775,11 @@ export const SearchTraceabilityResponse = zod.object({
   "type": zod.enum(['raw_lot', 'batch', 'finished_lot']),
   "id": zod.string(),
   "rawLot": zod.union([zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "ingredient": zod.string().nullable(),
   "supplier": zod.string().nullable(),
@@ -687,6 +792,11 @@ export const SearchTraceabilityResponse = zod.object({
 }))
 }),zod.null()]),
   "finishedLot": zod.union([zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),
@@ -699,6 +809,11 @@ export const SearchTraceabilityResponse = zod.object({
 }))
 }),zod.null()]),
   "batches": zod.array(zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "product": zod.string().nullable(),
   "lineId": zod.number().int().nullable(),
@@ -707,6 +822,11 @@ export const SearchTraceabilityResponse = zod.object({
   "shift": zod.string().nullish(),
   "quantityKg": zod.string().nullish().describe('Recorded production output in kilograms; not an allocation to finished lots.'),
   "ingredients": zod.array(zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "ingredient": zod.string().nullable(),
   "supplier": zod.string().nullable(),
@@ -719,6 +839,11 @@ export const SearchTraceabilityResponse = zod.object({
 }))
 })),
   "finishedLots": zod.array(zod.object({
+  "safety": zod.object({
+  "status": zod.enum(['unknown', 'impacted', 'compromised']),
+  "direct": zod.boolean(),
+  "downstream": zod.boolean()
+}).optional(),
   "id": zod.string(),
   "product": zod.string().nullable(),
   "customer": zod.string().nullable(),

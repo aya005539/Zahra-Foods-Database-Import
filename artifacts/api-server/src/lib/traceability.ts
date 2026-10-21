@@ -1,4 +1,5 @@
 import { pool } from "@workspace/db";
+import { safetyCtes, rawSafetySql, batchSafetySql, finishedSafetySql } from "./trace-safety";
 import { SearchTraceabilityQueryParams, SearchTraceabilityResponse, LookupTraceRootsQueryParams, LookupTraceRootsResponse, GetTraceRootQueryParams } from "@workspace/api-zod";
 
 // Reject arrays/objects before the generated coercing validator sees them.
@@ -22,7 +23,7 @@ WITH viewer AS (
  SELECT batch_id, ingredient_lot_id FROM batch_records WHERE ingredient_lot_id IS NOT NULL
   UNION SELECT batch_id, ingredient_lot_id FROM batch_ingredient_lots
  )`;
-export const traceSql = `${traceScopeSql}, candidates AS (
+export const traceSql = `${traceScopeSql}${safetyCtes}, candidates AS (
  SELECT 'raw_lot' AS type, r.lot_id AS id FROM raw_ingredient_lots r
  WHERE (lower(r.lot_id)=lower($2) OR strpos(lower(r.ingredient_name),lower($2)) > 0)
  AND (EXISTS (SELECT 1 FROM viewer WHERE role='admin') OR EXISTS (
@@ -56,15 +57,17 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  JOIN scoped b USING(batch_id) WHERE $5::boolean
 ), selected_batches AS (
  SELECT b.batch_id AS id,b.product_name AS product,b.line_id AS "lineId",p.line_name AS "lineName",
+ ${batchSafetySql("b.batch_id")} AS safety,
  b.produced_at::text AS "producedAt", b.shift AS shift, b.produced_qty_kg::text AS "quantityKg",
  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.ingredient_lot_id,'ingredient',r.ingredient_name,
  'supplier',r.supplier,'receivedDate',r.received_date::text,'expiryDate',r.expiry_date::text,
- 'available',r.lot_id IS NOT NULL,'warnings','[]'::jsonb) ORDER BY i.ingredient_lot_id)
+  'safety',${rawSafetySql("i.ingredient_lot_id")},
+  'available',r.lot_id IS NOT NULL,'warnings','[]'::jsonb) ORDER BY i.ingredient_lot_id)
  FROM ingredient_links i LEFT JOIN raw_ingredient_lots r ON r.lot_id=i.ingredient_lot_id
  WHERE i.batch_id=b.batch_id),'[]'::jsonb) AS ingredients,
  COALESCE((SELECT jsonb_agg(jsonb_build_object('id',l.finished_lot_id,'product',f.product_name,
   'customer',f.customer_name,'shipDate',f.ship_date::text,'quantity',f.quantity,'available',f.finished_lot_id IS NOT NULL,
- 'warnings','[]'::jsonb) ORDER BY l.finished_lot_id)
+  'safety',${finishedSafetySql("l.finished_lot_id")},'warnings','[]'::jsonb) ORDER BY l.finished_lot_id)
  FROM finished_lot_batches l LEFT JOIN finished_lots f USING(finished_lot_id)
  WHERE l.batch_id=b.batch_id),'[]'::jsonb) AS "finishedLots",
  COALESCE((SELECT jsonb_build_array(jsonb_build_object('code',r.state,'message',
@@ -77,9 +80,9 @@ export const traceSql = `${traceScopeSql}, candidates AS (
  , matches AS (SELECT r.type,r.id,
  CASE WHEN r.type='raw_lot' THEN jsonb_build_object('id',raw.lot_id,'ingredient',raw.ingredient_name,
  'supplier',raw.supplier,'receivedDate',raw.received_date::text,'expiryDate',raw.expiry_date::text,
- 'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "rawLot",
+  'safety',${rawSafetySql("raw.lot_id")},'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "rawLot",
  CASE WHEN r.type='finished_lot' THEN jsonb_build_object('id',f.finished_lot_id,'product',f.product_name,
-  'customer',f.customer_name,'shipDate',f.ship_date::text,'quantity',f.quantity,'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "finishedLot",
+   'customer',f.customer_name,'shipDate',f.ship_date::text,'quantity',f.quantity,'safety',${finishedSafetySql("f.finished_lot_id")},'available',true,'warnings','[]'::jsonb) ELSE NULL END AS "finishedLot",
  COALESCE((SELECT jsonb_agg(to_jsonb(b) ORDER BY b.id) FROM selected_batches b
  JOIN root_batches rb ON rb.batch_id=b.id WHERE rb.type=r.type AND rb.id=r.id),'[]'::jsonb) AS batches,
   CASE WHEN EXISTS (SELECT 1 FROM viewer WHERE role='admin')
@@ -167,12 +170,12 @@ export async function getTraceRoot(subject: string, type: string, id: string, qu
 export const lookupRootsSql = `${traceScopeSql}, candidates AS (
  SELECT 'raw_lot' AS type,r.lot_id AS id,r.ingredient_name AS name,r.supplier AS detail
  FROM raw_ingredient_lots r WHERE $3='raw_lot'
- AND (lower(r.lot_id)=lower($2) OR strpos(lower(r.ingredient_name),lower($2))>0)
+  AND ($2='' OR strpos(lower(r.lot_id),lower($2))>0 OR strpos(lower(r.ingredient_name),lower($2))>0)
  AND (EXISTS (SELECT 1 FROM viewer WHERE role='admin') OR EXISTS (
  SELECT 1 FROM ingredient_links i JOIN scoped b USING(batch_id) WHERE i.ingredient_lot_id=r.lot_id))
  UNION ALL
  SELECT 'batch',b.batch_id,b.product_name,p.line_name FROM scoped b LEFT JOIN production_lines p USING(line_id)
- WHERE $3='batch' AND (lower(b.batch_id)=lower($2) OR strpos(lower(b.product_name),lower($2))>0)
+  WHERE $3='batch' AND ($2='' OR strpos(lower(b.batch_id),lower($2))>0 OR strpos(lower(b.product_name),lower($2))>0)
  UNION ALL
  SELECT 'finished_lot',f.finished_lot_id,f.product_name,f.customer_name FROM finished_lots f
  WHERE $3='finished_lot' AND (lower(f.finished_lot_id)=lower($2) OR strpos(lower(f.product_name),lower($2))>0)

@@ -49,6 +49,8 @@ import type {
   ListOrdersParams,
   ListProductionBatches200,
   ListProductionBatchesParams,
+  ListQualityIncidentTargetsParams,
+  ListQualityIncidentsParams,
   ListRawMaterialsDefault,
   ListRawMaterialsParams,
   ListRawSuppliersDefault,
@@ -62,6 +64,9 @@ import type {
   OrderUpdate,
   ProductionBatch,
   ProductionContext,
+  QualityIncident,
+  QualityIncidentInput,
+  QualityIncidentPage,
   RawCatalogEntry,
   RawCatalogPage,
   RawEvidence,
@@ -658,6 +663,244 @@ export function useGetRawReceiptEvidence<TData = Awaited<ReturnType<typeof getRa
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetRawReceiptEvidenceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListQualityIncidentsUrl = (params?: ListQualityIncidentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/quality-incidents?${stringifiedParams}` : `/api/quality-incidents`
+}
+
+export const listQualityIncidents = async (params?: ListQualityIncidentsParams, options?: Parameters<typeof customFetch>[1]): Promise<QualityIncidentPage> => {
+
+  return customFetch<QualityIncidentPage>(getListQualityIncidentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListQualityIncidentsQueryKey = (params?: ListQualityIncidentsParams,) => {
+    return [
+    `/api/quality-incidents`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListQualityIncidentsQueryOptions = <TData = Awaited<ReturnType<typeof listQualityIncidents>>, TError = ErrorType<unknown>>(params?: ListQualityIncidentsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQualityIncidents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQualityIncidentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listQualityIncidents>>> = ({ signal }) => listQualityIncidents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listQualityIncidents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListQualityIncidentsQueryResult = NonNullable<Awaited<ReturnType<typeof listQualityIncidents>>>
+export type ListQualityIncidentsQueryError = ErrorType<unknown>
+
+
+
+export function useListQualityIncidents<TData = Awaited<ReturnType<typeof listQualityIncidents>>, TError = ErrorType<unknown>>(
+ params?: ListQualityIncidentsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQualityIncidents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListQualityIncidentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateQualityIncidentUrl = () => {
+
+
+
+
+  return `/api/quality-incidents`
+}
+
+export const createQualityIncident = async (qualityIncidentInput: QualityIncidentInput, options?: Parameters<typeof customFetch>[1]): Promise<QualityIncident> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QualityIncident>(getCreateQualityIncidentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(qualityIncidentInput)
+  }
+);}
+
+
+
+
+
+export const getCreateQualityIncidentMutationKey = () => ['createQualityIncident'] as const;
+
+export const getCreateQualityIncidentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQualityIncident>>, TError,CreateQualityIncidentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createQualityIncident>>, TError,CreateQualityIncidentMutationVariables, TContext> => {
+
+const mutationKey = getCreateQualityIncidentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createQualityIncident>>, CreateQualityIncidentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createQualityIncident(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateQualityIncidentMutationResult = NonNullable<Awaited<ReturnType<typeof createQualityIncident>>>
+    export type CreateQualityIncidentMutationBody = BodyType<QualityIncidentInput>
+    export type CreateQualityIncidentMutationError = ErrorType<unknown>
+    export type CreateQualityIncidentMutationVariables = {data: BodyType<QualityIncidentInput>}
+
+    export const useCreateQualityIncident = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQualityIncident>>, TError,CreateQualityIncidentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createQualityIncident>>,
+        TError,
+        CreateQualityIncidentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateQualityIncidentMutationOptions(options));
+    }
+
+export const getListQualityIncidentTargetsUrl = (params: ListQualityIncidentTargetsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/quality-incident-targets?${stringifiedParams}` : `/api/quality-incident-targets`
+}
+
+export const listQualityIncidentTargets = async (params: ListQualityIncidentTargetsParams, options?: Parameters<typeof customFetch>[1]): Promise<TraceRoots> => {
+
+  return customFetch<TraceRoots>(getListQualityIncidentTargetsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListQualityIncidentTargetsQueryKey = (params?: ListQualityIncidentTargetsParams,) => {
+    return [
+    `/api/quality-incident-targets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListQualityIncidentTargetsQueryOptions = <TData = Awaited<ReturnType<typeof listQualityIncidentTargets>>, TError = ErrorType<unknown>>(params: ListQualityIncidentTargetsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQualityIncidentTargets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQualityIncidentTargetsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listQualityIncidentTargets>>> = ({ signal }) => listQualityIncidentTargets(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listQualityIncidentTargets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListQualityIncidentTargetsQueryResult = NonNullable<Awaited<ReturnType<typeof listQualityIncidentTargets>>>
+export type ListQualityIncidentTargetsQueryError = ErrorType<unknown>
+
+
+
+export function useListQualityIncidentTargets<TData = Awaited<ReturnType<typeof listQualityIncidentTargets>>, TError = ErrorType<unknown>>(
+ params: ListQualityIncidentTargetsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQualityIncidentTargets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListQualityIncidentTargetsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

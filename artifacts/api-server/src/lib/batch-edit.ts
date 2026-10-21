@@ -72,9 +72,11 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
         produced_qty_kg,produced_at,entered_at,expiry_date,notes FROM batch_records WHERE batch_id=$1
         ON CONFLICT(batch_id) DO NOTHING RETURNING batch_id`, [id, d.batchId]);
       if (!copied.rowCount) throw new RegistrationError(409, { batchId: "This batch identifier already exists." });
-      for (const table of ["batch_registrations", "batch_ingredient_lots", "finished_lot_batches", "reservation_batches"]) {
+      for (const table of ["batch_registrations", "batch_ingredient_lots", "finished_lot_batches", "reservation_batches", "quality_incidents"]) {
         await db.query(`UPDATE ${table} SET batch_id=$2 WHERE batch_id=$1`, [id, d.batchId]);
       }
+      // Incident identity follows the corrected batch; immutable incident audit
+      // evidence still records the original submitted ID for evidence/retries.
       await db.query("DELETE FROM batch_records WHERE batch_id=$1", [id]);
     }
     await db.query(`UPDATE batch_records SET line_id=$2,product_name=$3,shift=$4,produced_qty_kg=$5::numeric,
