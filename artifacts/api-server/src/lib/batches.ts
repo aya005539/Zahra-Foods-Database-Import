@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { pool } from "@workspace/db";
+import { assessEntryTiming } from "./entry-timing";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const parsed = new Date(`${value}T00:00:00Z`);
@@ -71,12 +72,12 @@ export async function readBatches(subject: string, filters: BatchFilters) {
   ) SELECT (SELECT count(*)::integer FROM scoped) AS total,
     COALESCE((SELECT json_agg(selected ORDER BY "producedAt" DESC NULLS LAST, "batchId") FROM selected),'[]'::json) AS items`,
     [...where.values, (page - 1) * PAGE_SIZE]);
-  return { ...result.rows[0], page, pageSize: PAGE_SIZE };
+  return { ...result.rows[0], items: result.rows[0].items.map((b: Parameters<typeof assessEntryTiming>[0]) => ({ ...b, entryTiming: assessEntryTiming(b) })), page, pageSize: PAGE_SIZE };
 }
 
 export async function readBatch(subject: string, batchId: string, db: Pick<typeof pool, "query"> = pool) {
   const where = batchWhere(subject, {}, batchId);
-  return (await db.query(`SELECT ${fields},
+  const batch = (await db.query(`SELECT ${fields},
     COALESCE((SELECT jsonb_agg(jsonb_build_object('lotId',u.lot_id,
       'ingredientName',l.ingredient_name,'consumedKg',u.quantity) ORDER BY u.lot_id)
       FROM (
@@ -88,4 +89,5 @@ export async function readBatch(subject: string, batchId: string, db: Pick<typeo
           AND j.ingredient_lot_id=b.ingredient_lot_id)
       ) u LEFT JOIN raw_ingredient_lots l ON l.lot_id=u.lot_id),'[]'::jsonb) AS "rawMaterialUsage"
     ${from} WHERE ${where.text}`, where.values)).rows[0];
+  return batch ? { ...batch, entryTiming: assessEntryTiming(batch) } : undefined;
 }

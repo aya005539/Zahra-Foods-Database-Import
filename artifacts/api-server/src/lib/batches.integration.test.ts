@@ -27,6 +27,7 @@ test("read-only database checks: counts, pagination, five filters and timestamps
   assert.equal(detail.producedAt,raw.produced);
   assert.equal(detail.enteredAt,raw.entered);
   assert.equal(detail.quantityKg,raw.quantity);
+  assert.deepEqual(found.items.find((b:{batchId:string}) => b.batchId === raw.batch_id).entryTiming,detail.entryTiming);
   assert.equal((await readBatches(admin.auth_subject,{batchNumber:"__not_a_real_batch__"})).total,0);
   assert.equal((await readBatches(admin.auth_subject,{page:1000000})).items.length,0);
   assert.equal(await readBatch(admin.auth_subject,"__not_a_real_batch__"),undefined);

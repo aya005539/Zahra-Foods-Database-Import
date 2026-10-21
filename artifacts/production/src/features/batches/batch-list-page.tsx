@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { AccessGate } from '@/app/access-gate';
 import { ACCESS_REFRESH_MS, retryPolicy } from '@/app/session';
 import { Instant, RegistrationBadge } from './registration';
+import { EntryTimingBadge } from './entry-timing';
 import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from './batch-shared';
 
 export function BatchListPage() {
@@ -240,6 +241,7 @@ function BatchList({ access }: { access: AccessContext }) {
                 <tr>
                   <th scope="col" className="px-4 py-3">Batch</th>
                   <th scope="col" className="px-4 py-3">State</th>
+                  <th scope="col" className="px-4 py-3">Entry timing</th>
                   <th scope="col" className="px-4 py-3">Product</th>
                   <th scope="col" className="px-4 py-3">Line</th>
                   <th scope="col" className="px-4 py-3">Shift</th>
@@ -257,6 +259,7 @@ function BatchList({ access }: { access: AccessContext }) {
                       </Link>
                     </th>
                     <td className="px-4 py-3"><RegistrationBadge state={b.registrationState} />{b.missingFields.length ? <p className="mt-1 text-xs text-muted-foreground">Missing: {b.missingFields.join(', ')}</p> : null}</td>
+                    <td className="px-4 py-3"><EntryTimingBadge timing={b.entryTiming} /></td>
                     <td className="px-4 py-3"><Value v={b.product} /></td>
                     <td className="px-4 py-3">{lineLabel(b.lineName, b.lineId) ?? <Missing />}</td>
                     <td className="px-4 py-3"><Value v={b.shift} /></td>
@@ -279,6 +282,7 @@ function BatchList({ access }: { access: AccessContext }) {
                     <Quantity v={b.quantityKg} />
                   </div>
                   <div className="mt-2"><RegistrationBadge state={b.registrationState} /></div>
+                  <div className="mt-2"><span className="sr-only">Entry timing: </span><EntryTimingBadge timing={b.entryTiming} /></div>
                   {b.missingFields.length ? <p className="mt-1 text-xs text-muted-foreground">Missing: {b.missingFields.join(', ')}</p> : null}
                   <p className="mt-1 font-semibold"><Value v={b.product} /></p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">

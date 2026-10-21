@@ -660,6 +660,24 @@ export interface BatchReviewInput {
   reason?: string;
 }
 
+export type EntryTimingStatus = typeof EntryTimingStatus[keyof typeof EntryTimingStatus];
+
+
+export const EntryTimingStatus = {
+  'Same-shift_entry': 'Same-shift entry',
+  Delayed_entry: 'Delayed entry',
+  Timing_unknown: 'Timing unknown',
+} as const;
+
+export interface EntryTiming {
+  status: EntryTimingStatus;
+  reason: string;
+  /** @nullable */
+  window: string | null;
+  schedule: string;
+  semantics: string;
+}
+
 export type ProductionBatchRegistrationState = typeof ProductionBatchRegistrationState[keyof typeof ProductionBatchRegistrationState];
 
 
@@ -683,6 +701,7 @@ export const ProductionBatchApprovalMethod = {
 } as const;
 
 export interface ProductionBatch {
+  entryTiming: EntryTiming;
   editVersion?: string;
   registrationState: ProductionBatchRegistrationState;
   /** @nullable */

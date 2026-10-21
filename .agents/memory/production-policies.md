@@ -30,6 +30,28 @@ See `docs/production-data-policy-plan.md` for remaining decisions and proposals.
 
 ## New registration policies
 
+On 2026-10-21 the user confirmed legacy wall-clock production and entry timestamps
+are Asia/Gaza, Entered at is original entry, and Morning/Evening use provisional
+06:00–14:00 / 14:00–22:00 hours for informational assessment.
+
+**Why:** The user explicitly authorized classifying legacy records after being
+told their stored timezone and original-save provenance were absent.
+
+**How to apply:** Interpret only on read, disclose this confirmed basis, retain
+raw historical values, and reject ambiguous DST times and conflicting evidence.
+This supersedes the earlier blanket rule against interpreting legacy times only
+for this informational assessment; it is not a timestamp backfill.
+
+For informational entry timing only, the user authorized provisional Asia/Gaza
+Morning 06:00–14:00 and Evening 14:00–22:00 assumptions pending confirmation.
+Exact endpoint inclusion remains unconfirmed and must not be guessed.
+
+**Why:** This explicit assessment scope supersedes the previously undefined hours,
+but does not authorize deadlines, validation changes or authoritative shift history.
+
+**How to apply:** Keep registration rules separate and retain unknown results where
+evidence or boundary assignment is unreliable.
+
 Manual unique identifiers; positive decimal kilograms without a three-decimal
 restriction; existing accessible product choices only. Morning Shift and Evening
 Shift are labels, not hour ranges. Anyone with recording permission may save a

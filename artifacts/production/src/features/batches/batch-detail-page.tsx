@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AccessGate } from '@/app/access-gate';
 import { ACCESS_REFRESH_MS, errorStatus, retryPolicy } from '@/app/session';
 import { Instant, RegistrationBadge } from './registration';
+import { EntryTimingExplanation } from './entry-timing';
 import { ErrorPanel, Missing, Quantity, Recorded, Value, focusRing, lineLabel, useRefreshAccessOnDenied } from './batch-shared';
 
 const PREFIX = '/production/batches/';
@@ -174,6 +175,7 @@ function BatchDetail({ batchId, access }: { batchId: string | null; access: Acce
               <Row label="Entered at" hint="Recorded automatically by the server when saved."><Instant iso={b.enteredInstant} tz={b.timezone} /></Row>
             </>
           )}
+          <Row label="Entry timing (informational)"><EntryTimingExplanation timing={b.entryTiming} /></Row>
           <Row label="Expiry date" hint="As recorded."><Recorded v={b.expiryDate} /></Row>
           <Row label="Raw material lots used" hint="Historical usage may be incomplete or unknown. Lots not listed are not recorded as zero use. Usage records do not confirm inventory levels or availability.">
             <UsageTable usage={b.rawMaterialUsage} />

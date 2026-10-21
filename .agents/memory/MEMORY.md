@@ -2,3 +2,4 @@
 - [API contract composition](api-contract-toolchain.md) — strict request objects and YAML composition need runtime validation with the installed generator.
 - [Recall evidence boundaries](recall-evidence-policy.md) — summaries are authorized recorded evidence, not verified shipments or exhaustive recall coverage.
 - [PostgreSQL race-test isolation](postgres-race-tests.md) — shared disposable fixtures and fresh activity snapshots are needed for real cross-session race verification.
+- [Timestamp evidence precision](timestamp-precision.md) — known Date precision loss is not a conflict; full original instants still govern shift boundaries.

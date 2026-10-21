@@ -1028,10 +1028,20 @@ components:
         version: {type: string, minLength: 1}
         decision: {type: string, enum: [approve, return]}
         reason: {type: string, maxLength: 1000}
+    EntryTiming:
+      type: object
+      required: [status, reason, window, schedule, semantics]
+      properties:
+        status: {type: string, enum: ["Same-shift entry", "Delayed entry", "Timing unknown"]}
+        reason: {type: string}
+        window: {type: [string, "null"]}
+        schedule: {type: string}
+        semantics: {type: string}
     ProductionBatch:
       type: object
-      required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes, registrationState, missingFields, producedInstant, enteredInstant, timezone]
+      required: [batchId, lineId, lineName, product, shift, quantityKg, producedAt, enteredAt, expiryDate, ingredientLotId, notes, registrationState, missingFields, producedInstant, enteredInstant, timezone, entryTiming]
       properties:
+        entryTiming: {$ref: "#/components/schemas/EntryTiming"}
         editVersion: {type: string}
         registrationState: {type: string, enum: [legacy_unknown, draft, complete_unapproved, approved, returned]}
         creatorName: {type: [string, "null"]}

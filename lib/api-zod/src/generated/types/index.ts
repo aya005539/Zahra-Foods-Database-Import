@@ -27,6 +27,8 @@ export * from './batchReviewInputDecision';
 export * from './capacityLine';
 export * from './capacitySchedule';
 export * from './capacitySchedules';
+export * from './entryTiming';
+export * from './entryTimingStatus';
 export * from './finishedLotBatchChoices';
 export * from './finishedLotBatchChoicesItemsItem';
 export * from './finishedLotInput';

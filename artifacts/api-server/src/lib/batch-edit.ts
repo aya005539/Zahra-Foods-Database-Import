@@ -85,9 +85,12 @@ export async function editBatch(subject: string, id: string, raw: unknown, datab
     const actor = (await db.query("SELECT user_id FROM app_users WHERE auth_subject=$1", [subject])).rows[0].user_id;
     if (submitting) await submitBatch(db,d.batchId,actor,access.role);
     const after = await readBatch(subject, d.batchId, db);
+    // Read-time informational assessments are not recorded evidence.
+    const { entryTiming: _beforeTiming, ...beforeEvidence } = before;
+    const { entryTiming: _afterTiming, ...afterEvidence } = after;
     await db.query(`INSERT INTO audit_logs(actor_id,actor_kind,entity_type,entity_key,action,before_values,after_values,reason,request_id)
       VALUES($1,'user','batch',$2,'correct',$3,$4,$5,$6)`,
-    [actor,JSON.stringify({ batchId:d.batchId, previousBatchId:id }),JSON.stringify(before),JSON.stringify(after),d.reason.trim(),randomUUID()]);
+    [actor,JSON.stringify({ batchId:d.batchId, previousBatchId:id }),JSON.stringify(beforeEvidence),JSON.stringify(afterEvidence),d.reason.trim(),randomUUID()]);
     await db.query("COMMIT");
     return after;
   } catch (e) { await db.query("ROLLBACK"); throw e; }

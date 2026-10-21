@@ -5,11 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { EntryTiming } from './entryTiming';
 import type { ProductionBatchApprovalMethod } from './productionBatchApprovalMethod';
 import type { ProductionBatchRegistrationState } from './productionBatchRegistrationState';
 import type { RawMaterialUsage } from './rawMaterialUsage';
 
 export interface ProductionBatch {
+  entryTiming: EntryTiming;
   editVersion?: string;
   registrationState: ProductionBatchRegistrationState;
   /** @nullable */

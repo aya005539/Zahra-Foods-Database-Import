@@ -48,9 +48,12 @@ export async function reviewBatch(subject: string, id: string, raw: unknown, dat
         returned_instant=clock_timestamp(),return_reason=$3 WHERE batch_id=$1`, [id,actor,d.reason!.trim()]);
     }
     const after = await readBatch(subject,id,db);
+    // Keep provisional read-time assessments out of recorded review evidence.
+    const { entryTiming: _beforeTiming, ...beforeEvidence } = before;
+    const { entryTiming: _afterTiming, ...afterEvidence } = after;
     await db.query(`INSERT INTO audit_logs(actor_id,actor_kind,entity_type,entity_key,action,before_values,after_values,reason,request_id)
       VALUES($1,'user','batch',$2,$3,$4,$5,$6,$7)`, [actor,JSON.stringify({batchId:id}),d.decision,
-      JSON.stringify(before),JSON.stringify(after),d.reason?.trim() || null,randomUUID()]);
+      JSON.stringify(beforeEvidence),JSON.stringify(afterEvidence),d.reason?.trim() || null,randomUUID()]);
     await db.query("COMMIT");
     return after;
   } catch (e) { await db.query("ROLLBACK"); throw e; }

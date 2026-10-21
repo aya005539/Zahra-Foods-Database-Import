@@ -108,6 +108,7 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     await fixture.query(additional.replaceAll("public.", `${schema}.`));
     await fixture.query(`ALTER TABLE app_users ADD can_correct_approved boolean DEFAULT false, ADD access_version int DEFAULT 1`);
     await fixture.query(await readFile(new URL("../../../../lib/db/batch-registration.sql", import.meta.url), "utf8"));
+    await fixture.query(await readFile(new URL("../../../../lib/db/finished-lots.sql", import.meta.url), "utf8"));
     await fixture.query(`INSERT INTO production_lines VALUES(1,'Test Line',NULL),(2,'Other Line',NULL);
       INSERT INTO app_users(auth_subject,display_name,role) VALUES('worker','Fixture','production'),('admin','Fixture','admin'),('viewer','Fixture','quality'),('empty','Fixture','production');
       INSERT INTO user_line_assignments SELECT user_id,1 FROM app_users WHERE auth_subject IN ('worker','viewer');
@@ -147,12 +148,16 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     assert.equal(autoEdited.approvedInstant,auto.approvedInstant);
     assert.equal(autoEdited.approvalMethod,"automatic");
     assert.notEqual(autoEdited.producedInstant,auto.producedInstant);
+    assert.equal(autoEdited.enteredInstant,auto.enteredInstant);
+    assert.match(autoEdited.entryTiming.semantics,/corrections may have changed/);
+    assert.equal((await fixture.query("SELECT count(*)::int AS n FROM audit_logs WHERE before_values ? 'entryTiming' OR after_values ? 'entryTiming'")).rows[0].n,0);
     for (const owner of ["supervisor","worker"]) {
       const id = `DRAFT-${owner}`;
       await createRegistration(owner,{...draft(),batchId:id},fixture);
       const b = await readBatch(owner,id,fixture);
       assert.equal(b.registrationState,"draft");
       assert.equal(b.submittedInstant,null);
+      assert.equal(b.entryTiming.status,"Timing unknown");
       const completed = await editBatch("supervisor",id,correction(b,{mode:"complete",product:"Fixture product",
         shift:"Morning Shift",quantityKg:"1.123456789",productionLocal:"2026-10-20 09:00:00"}),fixture);
       assert.equal(completed.registrationState,owner==="supervisor" ? "approved" : "complete_unapproved");
@@ -215,6 +220,7 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     await fixture.query("ALTER TABLE audit_logs DROP CONSTRAINT review_failure");
     const approved = await reviewBatch("admin","OLD-PENDING",{version:oldEdited.editVersion,decision:"approve"},fixture);
     assert.equal(approved.approvalMethod,"manual");
+    assert.equal((await fixture.query("SELECT count(*)::int AS n FROM audit_logs WHERE before_values ? 'entryTiming' OR after_values ? 'entryTiming'")).rows[0].n,0);
     assert.equal(approved.submittedInstant,null);
     // Rerunning the upgrade never changes historical evidence or states.
     await fixture.query(await readFile(new URL("../../../../lib/db/batch-registration.sql", import.meta.url), "utf8"));
@@ -266,6 +272,11 @@ test("isolated schema: transactional saves, replay/concurrency, scope, revocatio
     assert.equal(saved.produced_qty_kg,"12.34567890");
     assert.equal(saved.state,"complete_unapproved");
     assert.ok(saved.entered_instant instanceof Date);
+    // Real save path copies the pg timestamp through JS Date, losing microseconds
+    // in entered_at only. The read assessment must not treat this as a conflict.
+    const timing = (await readBatch("worker",one,fixture)).entryTiming;
+    assert.notEqual(timing.reason,"Recorded wall-clock evidence is missing, invalid or conflicts with the absolute instants.");
+    assert.notEqual(timing.status,"Timing unknown");
     assert.ok(Math.abs(saved.entered_instant.valueOf()-Date.now()) < 10000);
     assert.equal(Number((await fixture.query("SELECT count(*) FROM audit_logs WHERE request_id=$1",[input.requestKey])).rows[0].count),1);
     await assert.rejects(createRegistration("worker",{...input,quantityKg:"2"},fixture), (e: unknown) => e instanceof RegistrationError && e.status===409);

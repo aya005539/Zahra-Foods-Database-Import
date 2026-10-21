@@ -770,6 +770,13 @@ export const CreateProductionBatchBody = zod.object({
 })
 
 export const CreateProductionBatchResponse = zod.object({
+  "entryTiming": zod.object({
+  "status": zod.enum(['Same-shift entry', 'Delayed entry', 'Timing unknown']),
+  "reason": zod.string(),
+  "window": zod.string().nullable(),
+  "schedule": zod.string(),
+  "semantics": zod.string()
+}),
   "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
   "creatorName": zod.string().nullish(),
@@ -827,6 +834,13 @@ export const ListProductionBatchesQueryParams = zod.object({
 
 export const ListProductionBatchesResponse = zod.object({
   "items": zod.array(zod.object({
+  "entryTiming": zod.object({
+  "status": zod.enum(['Same-shift entry', 'Delayed entry', 'Timing unknown']),
+  "reason": zod.string(),
+  "window": zod.string().nullable(),
+  "schedule": zod.string(),
+  "semantics": zod.string()
+}),
   "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
   "creatorName": zod.string().nullish(),
@@ -917,6 +931,13 @@ export const ReviewProductionBatchBody = zod.object({
 })
 
 export const ReviewProductionBatchResponse = zod.object({
+  "entryTiming": zod.object({
+  "status": zod.enum(['Same-shift entry', 'Delayed entry', 'Timing unknown']),
+  "reason": zod.string(),
+  "window": zod.string().nullable(),
+  "schedule": zod.string(),
+  "semantics": zod.string()
+}),
   "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
   "creatorName": zod.string().nullish(),
@@ -984,6 +1005,13 @@ export const UpdateProductionBatchBody = zod.object({
 })
 
 export const UpdateProductionBatchResponse = zod.object({
+  "entryTiming": zod.object({
+  "status": zod.enum(['Same-shift entry', 'Delayed entry', 'Timing unknown']),
+  "reason": zod.string(),
+  "window": zod.string().nullable(),
+  "schedule": zod.string(),
+  "semantics": zod.string()
+}),
   "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
   "creatorName": zod.string().nullish(),
@@ -1023,6 +1051,13 @@ export const GetProductionBatchParams = zod.object({
 })
 
 export const GetProductionBatchResponse = zod.object({
+  "entryTiming": zod.object({
+  "status": zod.enum(['Same-shift entry', 'Delayed entry', 'Timing unknown']),
+  "reason": zod.string(),
+  "window": zod.string().nullable(),
+  "schedule": zod.string(),
+  "semantics": zod.string()
+}),
   "editVersion": zod.string().optional(),
   "registrationState": zod.enum(['legacy_unknown', 'draft', 'complete_unapproved', 'approved', 'returned']),
   "creatorName": zod.string().nullish(),

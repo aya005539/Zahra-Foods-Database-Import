@@ -17,7 +17,10 @@ Order allocation is separate.
   to the current user (across their authorized lines). There is no fabricated
   product catalog and no inference that a product is compatible with a line.
   No accessible products means only a product-incomplete draft can be saved.
-- Shift choices are Morning Shift and Evening Shift, with no assigned hours.
+- Shift choices are Morning Shift and Evening Shift, with no assigned hours for
+  registration validation. The separate [informational entry timing assessment](entry-timing.md)
+  uses user-authorized provisional 06:00–14:00 / 14:00–22:00 Asia/Gaza assumptions
+  pending confirmation, not registration deadlines.
 - Quantities are positive plain decimal strings, persisted as exact PostgreSQL
   numeric values. There is no three-decimal limit. Signs, exponent notation,
   commas, nonfinite values and zero are invalid. PostgreSQL's storage limits
