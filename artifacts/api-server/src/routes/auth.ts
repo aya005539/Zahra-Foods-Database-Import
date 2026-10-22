@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import * as oidc from "openid-client";
-import { db, usersTable } from "@workspace/db";
+import { pool } from "@workspace/db";
+import { acceptInvitation } from "../lib/admin-invitations";
 import { GetCurrentAuthUserResponse } from "@workspace/api-zod";
 import { createSession, clearSession, getSessionId, getOidcConfig, SESSION_COOKIE, SESSION_TTL } from "../lib/auth";
 
@@ -51,10 +52,20 @@ router.get("/callback", async (req, res) => {
     firstName: stringOrNull(claims.first_name), lastName: stringOrNull(claims.last_name),
     profileImageUrl: stringOrNull(claims.profile_image_url ?? claims.picture),
   };
-  // Identity only. Never create an app_users row or grant any role on sign-in.
-  await db.insert(usersTable).values(identity).onConflictDoUpdate({
-    target: usersTable.id, set: { ...identity, updatedAt: new Date() },
-  });
+  // A prior explicit admin invitation is the only email-based access path.
+  // Identity, invitation consumption and access audit commit atomically.
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    await db.query("SELECT pg_advisory_xact_lock(73160421)");
+    await db.query(`INSERT INTO users(id,email,first_name,last_name,profile_image_url)
+      VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO UPDATE SET email=$2,first_name=$3,
+      last_name=$4,profile_image_url=$5,updated_at=now()`,
+      [identity.id,identity.email,identity.firstName,identity.lastName,identity.profileImageUrl]);
+    await acceptInvitation(claims,db);
+    await db.query("COMMIT");
+  } catch (error) { await db.query("ROLLBACK"); throw error; }
+  finally { db.release(); }
   await clearSession(res, getSessionId(req));
   const sid = await createSession({
     user: identity, access_token: tokens.access_token, refresh_token: tokens.refresh_token,

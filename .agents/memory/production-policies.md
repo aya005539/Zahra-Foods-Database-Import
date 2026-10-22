@@ -157,6 +157,20 @@ Do not replace the administrator with the first new Google login, grant roles
 from Google profile claims, or treat a matching display name as account ownership.
 Provider changes must follow the supported migration path, not overwrite grants.
 
+## Explicit pre-sign-in administrator invitations
+
+The user approved nominating an administrator by email before their first Replit
+sign-in. This is a narrow exception to the earlier no-role-on-sign-in policy,
+not permission to grant roles to arbitrary matching emails.
+
+**Why:** The user wants a nominated person to enter directly as admin without
+first copying their account identifier and waiting for a second approval.
+
+**How to apply:** Require an explicit active-admin invitation and verified
+ownership from the validated identity provider. Preserve existing access
+decisions, including disabled accounts; never infer ownership from display names
+or create a standing email rule that restores revoked privileges on later login.
+
 ## Manual customer orders
 
 Sales employees manually record customer orders received through WhatsApp or

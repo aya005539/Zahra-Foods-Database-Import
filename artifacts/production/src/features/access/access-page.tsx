@@ -18,6 +18,7 @@ import { useDocumentTitle } from '@/shared/ui/use-document-title';
 import { AccessGate, RetryButton } from '@/app/access-gate';
 import { errorMessage, errorStatus, retryPolicy } from '@/app/session';
 import { cn } from '@/lib/utils';
+import { AdminInvitationsSection } from './admin-invitations';
 
 const ROLES = Object.values(AccessGrantInputRole);
 const ROLE_LABEL: Record<string, string> = {
@@ -60,7 +61,14 @@ function AccessManagement({ access }: { access: AccessContext }) {
       </div>
     );
   }
-  return <Directory selfSubject={access.subject} />;
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-12">
+      <Directory selfSubject={access.subject} />
+      <div className="mx-auto w-full max-w-5xl">
+        <AdminInvitationsSection />
+      </div>
+    </div>
+  );
 }
 
 function Directory({ selfSubject }: { selfSubject: string }) {

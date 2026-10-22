@@ -17,7 +17,9 @@ and wait for my next task.
 Shared Express Replit Auth sign-in using OIDC/PKCE and server sessions; no custom
 password form. **Temporary MVP choice: every staff member needs a Replit account.**
 Account ownership alone grants no application permissions. A fresh identity is
-stored in `users`, without creating an `app_users` grant.
+stored in `users`, without creating an `app_users` grant unless a prior explicit
+administrator email invitation is eligible for acceptance. See
+`admin-email-invitations.md` for this narrowly scoped exception.
 
 The Production page requires an active application grant. Active administrators
 automatically receive every existing line and all Production capabilities.

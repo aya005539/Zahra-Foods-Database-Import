@@ -11,12 +11,14 @@ import reservationsRouter from "./reservations";
 import batchAllocationsRouter from "./batch-allocations";
 import rawMaterialsRouter from "./raw-materials";
 import qualityIncidentsRouter from "./quality-incidents";
+import adminInvitationsRouter from "./admin-invitations";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
 router.use(accessRouter);
+router.use(adminInvitationsRouter);
 router.use(batchesRouter);
 router.use(ordersRouter);
 router.use(capacityRouter);

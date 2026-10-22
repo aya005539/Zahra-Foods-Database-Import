@@ -11,6 +11,10 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /access/admin-invitations:
+    $ref: './admin-invitations.yaml#/paths/invitations'
+  /access/admin-invitations/{id}/cancel:
+    $ref: './admin-invitations.yaml#/paths/cancel'
   /batch-reservation-links:
     get:
       operationId: getBatchReservationLinks

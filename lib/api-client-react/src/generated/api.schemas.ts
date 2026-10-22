@@ -1032,6 +1032,53 @@ export interface HealthStatus {
   status: string;
 }
 
+export type AdminInvitationStatus = typeof AdminInvitationStatus[keyof typeof AdminInvitationStatus];
+
+
+export const AdminInvitationStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  revoked: 'revoked',
+  expired: 'expired',
+} as const;
+
+export interface AdminInvitation {
+  id: string;
+  email: string;
+  status: AdminInvitationStatus;
+  createdAt: string;
+  expiresAt: string;
+  /** @nullable */
+  acceptedAt: string | null;
+  /** @nullable */
+  acceptedSubject: string | null;
+  reason: string;
+}
+
+export interface AdminInvitationInput {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface AdminInvitationCancel {
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface AdminInvitationPage {
+  items: AdminInvitation[];
+  page: number;
+  hasMore: boolean;
+}
+
 export interface RawImportInput {
   /** @pattern ^[a-f0-9]{64}$ */
   token: string;
@@ -1199,6 +1246,26 @@ export interface RawEvidence {
   batches: RawEvidenceBatchesItem[];
   finishedLots: RawEvidenceFinishedLotsItem[];
 }
+
+export type ListAdminInvitationsParams = {
+/**
+ * @minimum 1
+ * @maximum 100000
+ */
+page?: number;
+};
+
+export type ListAdminInvitationsDefault = {
+  error: string;
+};
+
+export type CreateAdminInvitationDefault = {
+  error: string;
+};
+
+export type CancelAdminInvitationDefault = {
+  error: string;
+};
 
 export type GetBatchReservationLinksParams = {
 kind: GetBatchReservationLinksKind;

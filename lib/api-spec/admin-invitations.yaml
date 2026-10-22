@@ -1,0 +1,93 @@
+components:
+  schemas:
+    AdminInvitation:
+      type: object
+      required: [id, email, status, createdAt, expiresAt, acceptedAt, acceptedSubject, reason]
+      properties:
+        id: {type: string}
+        email: {type: string}
+        status: {type: string, enum: [pending, accepted, revoked, expired]}
+        createdAt: {type: string}
+        expiresAt: {type: string}
+        acceptedAt: {type: [string, "null"]}
+        acceptedSubject: {type: [string, "null"]}
+        reason: {type: string}
+    AdminInvitationInput:
+      type: object
+      additionalProperties: false
+      required: [email, reason]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        reason: {type: string, minLength: 1, maxLength: 1000}
+    AdminInvitationCancel:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 1000}
+    AdminInvitationPage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/AdminInvitation'}}
+        page: {type: integer}
+        hasMore: {type: boolean}
+  responses:
+    Error:
+      description: Request refused
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+paths:
+  invitations:
+    get:
+      operationId: listAdminInvitations
+      parameters:
+        - in: query
+          name: page
+          schema: {type: integer, minimum: 1, maximum: 100000, default: 1}
+      responses:
+        "200":
+          description: Admin email invitations, newest first
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminInvitationPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createAdminInvitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminInvitationInput'}
+      responses:
+        "201":
+          description: Invitation saved; no email sent
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminInvitation'}
+        default: {$ref: '#/components/responses/Error'}
+  cancel:
+    post:
+      operationId: cancelAdminInvitation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminInvitationCancel'}
+      responses:
+        "200":
+          description: Invitation revoked; existing access not changed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminInvitation'}
+        default: {$ref: '#/components/responses/Error'}

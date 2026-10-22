@@ -23,6 +23,10 @@ import type {
   AccessContext,
   AccessDirectory,
   AccessGrantInput,
+  AdminInvitation,
+  AdminInvitationCancel,
+  AdminInvitationInput,
+  AdminInvitationPage,
   ApplyRawNameImportDefault,
   AuthUserEnvelope,
   BatchEditInput,
@@ -32,8 +36,10 @@ import type {
   BatchReservationResult,
   BatchReservationView,
   BatchReviewInput,
+  CancelAdminInvitationDefault,
   CapacityLine,
   CapacitySchedules,
+  CreateAdminInvitationDefault,
   CreateRawReceipt409,
   CreateRawReceiptDefault,
   FinishedLotBatchChoices,
@@ -50,6 +56,8 @@ import type {
   GetRawSupplierParams,
   GetTraceRootParams,
   HealthStatus,
+  ListAdminInvitationsDefault,
+  ListAdminInvitationsParams,
   ListCapacitySchedulesParams,
   ListFinishedLotBatchChoicesParams,
   ListOrders200,
@@ -132,6 +140,249 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListAdminInvitationsUrl = (params?: ListAdminInvitationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/access/admin-invitations?${stringifiedParams}` : `/api/access/admin-invitations`
+}
+
+export const listAdminInvitations = async (params?: ListAdminInvitationsParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminInvitationPage> => {
+
+  return customFetch<AdminInvitationPage>(getListAdminInvitationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminInvitationsQueryKey = (params?: ListAdminInvitationsParams,) => {
+    return [
+    `/api/access/admin-invitations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminInvitationsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminInvitations>>, TError = ErrorType<ListAdminInvitationsDefault>>(params?: ListAdminInvitationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminInvitations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminInvitationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminInvitations>>> = ({ signal }) => listAdminInvitations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminInvitations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminInvitations>>>
+export type ListAdminInvitationsQueryError = ErrorType<ListAdminInvitationsDefault>
+
+
+
+export function useListAdminInvitations<TData = Awaited<ReturnType<typeof listAdminInvitations>>, TError = ErrorType<ListAdminInvitationsDefault>>(
+ params?: ListAdminInvitationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminInvitations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminInvitationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminInvitationUrl = () => {
+
+
+
+
+  return `/api/access/admin-invitations`
+}
+
+export const createAdminInvitation = async (adminInvitationInput: AdminInvitationInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminInvitation> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminInvitation>(getCreateAdminInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminInvitationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminInvitationMutationKey = () => ['createAdminInvitation'] as const;
+
+export const getCreateAdminInvitationMutationOptions = <TError = ErrorType<CreateAdminInvitationDefault>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminInvitation>>, TError,CreateAdminInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminInvitation>>, TError,CreateAdminInvitationMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminInvitation>>, CreateAdminInvitationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminInvitation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminInvitation>>>
+    export type CreateAdminInvitationMutationBody = BodyType<AdminInvitationInput>
+    export type CreateAdminInvitationMutationError = ErrorType<CreateAdminInvitationDefault>
+    export type CreateAdminInvitationMutationVariables = {data: BodyType<AdminInvitationInput>}
+
+    export const useCreateAdminInvitation = <TError = ErrorType<CreateAdminInvitationDefault>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminInvitation>>, TError,CreateAdminInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminInvitation>>,
+        TError,
+        CreateAdminInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminInvitationMutationOptions(options));
+    }
+
+export const getCancelAdminInvitationUrl = (id: string,) => {
+
+
+
+
+  return `/api/access/admin-invitations/${id}/cancel`
+}
+
+export const cancelAdminInvitation = async (id: string,
+    adminInvitationCancel: AdminInvitationCancel, options?: Parameters<typeof customFetch>[1]): Promise<AdminInvitation> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminInvitation>(getCancelAdminInvitationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminInvitationCancel)
+  }
+);}
+
+
+
+
+
+export const getCancelAdminInvitationMutationKey = () => ['cancelAdminInvitation'] as const;
+
+export const getCancelAdminInvitationMutationOptions = <TError = ErrorType<CancelAdminInvitationDefault>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAdminInvitation>>, TError,CancelAdminInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelAdminInvitation>>, TError,CancelAdminInvitationMutationVariables, TContext> => {
+
+const mutationKey = getCancelAdminInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelAdminInvitation>>, CancelAdminInvitationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cancelAdminInvitation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelAdminInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof cancelAdminInvitation>>>
+    export type CancelAdminInvitationMutationBody = BodyType<AdminInvitationCancel>
+    export type CancelAdminInvitationMutationError = ErrorType<CancelAdminInvitationDefault>
+    export type CancelAdminInvitationMutationVariables = {id: string;data: BodyType<AdminInvitationCancel>}
+
+    export const useCancelAdminInvitation = <TError = ErrorType<CancelAdminInvitationDefault>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAdminInvitation>>, TError,CancelAdminInvitationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelAdminInvitation>>,
+        TError,
+        CancelAdminInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelAdminInvitationMutationOptions(options));
+    }
 
 export const getGetBatchReservationLinksUrl = (params: GetBatchReservationLinksParams,) => {
   const normalizedParams = new URLSearchParams();

@@ -8,6 +8,78 @@
 import * as zod from 'zod';
 
 
+export const listAdminInvitationsQueryPageDefault = 1;
+export const listAdminInvitationsQueryPageMax = 100000;
+
+
+
+export const ListAdminInvitationsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(listAdminInvitationsQueryPageMax).default(listAdminInvitationsQueryPageDefault)
+})
+
+export const ListAdminInvitationsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'revoked', 'expired']),
+  "createdAt": zod.string(),
+  "expiresAt": zod.string(),
+  "acceptedAt": zod.string().nullable(),
+  "acceptedSubject": zod.string().nullable(),
+  "reason": zod.string()
+})),
+  "page": zod.number().int(),
+  "hasMore": zod.boolean()
+})
+
+
+export const createAdminInvitationBodyEmailMax = 254;
+
+export const createAdminInvitationBodyReasonMax = 1000;
+
+
+
+export const CreateAdminInvitationBody = zod.object({
+  "email": zod.string().email().max(createAdminInvitationBodyEmailMax),
+  "reason": zod.string().min(1).max(createAdminInvitationBodyReasonMax)
+})
+
+export const CreateAdminInvitationResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'revoked', 'expired']),
+  "createdAt": zod.string(),
+  "expiresAt": zod.string(),
+  "acceptedAt": zod.string().nullable(),
+  "acceptedSubject": zod.string().nullable(),
+  "reason": zod.string()
+})
+
+
+export const CancelAdminInvitationParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const cancelAdminInvitationBodyReasonMax = 1000;
+
+
+
+export const CancelAdminInvitationBody = zod.object({
+  "reason": zod.string().min(1).max(cancelAdminInvitationBodyReasonMax)
+})
+
+export const CancelAdminInvitationResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'revoked', 'expired']),
+  "createdAt": zod.string(),
+  "expiresAt": zod.string(),
+  "acceptedAt": zod.string().nullable(),
+  "acceptedSubject": zod.string().nullable(),
+  "reason": zod.string()
+})
+
+
 export const getBatchReservationLinksQueryIdMax = 200;
 
 export const getBatchReservationLinksQueryPageDefault = 1;
